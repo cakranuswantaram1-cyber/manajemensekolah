@@ -290,14 +290,15 @@ const M={
  jadwal:{t:'Jadwal',see:all,edit:['operator'],f:[['hari','Hari',['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu']],['jam','Jam'],['kelas','Kelas',["1A","1B","2A","2B","3A","3B","4A","4B","5A","5B","6A","6B"]],['mapel','Mata pelajaran'],['pengajar','Guru',async()=>(await db.list('guru')).map(g=>g.nama)]]},
  spp:{t:'SPP Siswa',see:['keuangan','kepsek'],edit:['keuangan'],noEdit:1,f:[['siswaId','Siswa',async()=>(await db.list('siswa')).sort((a,b)=>a.nama.localeCompare(b.nama)).map(x=>[x.id,x.nama+' (kelas '+x.kelas+')'])],['bulan','Untuk bulan','month'],['jumlah','Jumlah (Rp)','number'],['tanggal','Tanggal bayar','date']]},
  transaksi:{t:'Keuangan',see:['keuangan','kepsek'],edit:['keuangan'],month:1,f:[['tanggal','Tanggal','date'],['jenis','Jenis',['Pemasukan','Pengeluaran']],['kategori','Kategori',['BOS','SPP / Infaq','Donasi','Honor','ATK','Listrik & Air','Sarana','Lainnya']],['uraian','Uraian'],['jumlah','Jumlah (Rp)','number']]},
+ ptk:{t:'Data PTK',see:['operator','kepsek'],edit:['operator'],f:[['pegid','PEG ID'],['nama','Nama'],['nik','NIK'],['nip','NIP'],['nuptk','NUPTK'],['nrg','NRG'],['npk','NPK'],['fungsi','Fungsi'],['kepegawaian','Kepegawaian'],['status','Status'],['inpassing','Status Inpassing'],['lahir','Tanggal Lahir'],['sertifikasi','Status Sertifikasi']]},
  pengumuman:{t:'Pengumuman',see:all,edit:['operator','kepsek'],f:[['tanggal','Tanggal','date'],['judul','Judul'],['isi','Isi','textarea']]}
 };
 const MENU={
- operator:[['beranda','Beranda'],['hadir','Absen Saya'],['absen','Kehadiran Guru'],['guru','Data Guru'],['atur','Jam & Lokasi Absen'],['akun','Akun Pengguna'],['siswa','Data Siswa'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman']],
- kepsek:[['beranda','Beranda'],['absen','Kehadiran & Persetujuan'],['murid','Rekap Absen Siswa'],['transaksi','Laporan Keuangan'],['spp','Laporan SPP'],['guru','Data Guru'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman']],
+ operator:[['beranda','Beranda'],['hadir','Absen Saya'],['absen','Kehadiran Guru'],['guru','Data Guru'],['ptk','Data PTK Lengkap'],['atur','Jam & Lokasi Absen'],['akun','Akun Pengguna'],['siswa','Data Siswa'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman']],
+ kepsek:[['beranda','Beranda'],['absen','Kehadiran & Persetujuan'],['murid','Rekap Absen Siswa'],['transaksi','Laporan Keuangan'],['spp','Laporan SPP'],['guru','Data Guru'],['ptk','Data PTK Lengkap'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman']],
  guru:[['beranda','Beranda'],['hadir','Absen & Izin'],['murid','Absen Siswa'],['jadwal','Jadwal Mengajar'],['siswa','Data Siswa'],['pengumuman','Pengumuman']],
  keuangan:[['beranda','Beranda'],['spp','Pembayaran SPP'],['transaksi','Buku Kas'],['siswa','Data Siswa'],['hadir','Absen Saya'],['pengumuman','Pengumuman']]};
-const ICON={atur:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0',hadir:'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4',beranda:'M3 11l9-8 9 8M5 10v10h14V10',akun:'M15 8a4 4 0 11-8 0 4 4 0 018 0M3 21c0-7 16-7 16 0M19 8v6M16 11h6',guru:'M12 3l10 5-10 5L2 8zM6 10v6c3 3 9 3 12 0v-6',siswa:'M13 8a4 4 0 11-8 0 4 4 0 018 0M2 21c0-7 14-7 14 0M16 4a4 4 0 010 8M22 21c0-4-2-5-4-6',jadwal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',absen:'M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0',murid:'M9 4h6v3H9zM6 5H4v16h16V5h-2M8 14l3 3 5-6',transaksi:'M3 6h18v13H3zM3 10h18M16 15h2',spp:'M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6',pengumuman:'M3 10v4h4l9 5V5l-9 5zM19 9v6',keluar:'M9 4H4v16h5M15 8l4 4-4 4M19 12H9'};
+const ICON={ptk:'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3',atur:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0',hadir:'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4',beranda:'M3 11l9-8 9 8M5 10v10h14V10',akun:'M15 8a4 4 0 11-8 0 4 4 0 018 0M3 21c0-7 16-7 16 0M19 8v6M16 11h6',guru:'M12 3l10 5-10 5L2 8zM6 10v6c3 3 9 3 12 0v-6',siswa:'M13 8a4 4 0 11-8 0 4 4 0 018 0M2 21c0-7 14-7 14 0M16 4a4 4 0 010 8M22 21c0-4-2-5-4-6',jadwal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',absen:'M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0',murid:'M9 4h6v3H9zM6 5H4v16h16V5h-2M8 14l3 3 5-6',transaksi:'M3 6h18v13H3zM3 10h18M16 15h2',spp:'M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6',pengumuman:'M3 10v4h4l9 5V5l-9 5zM19 9v6',keluar:'M9 4H4v16h5M15 8l4 4-4 4M19 12H9'};
 const ico=k=>`<svg viewBox="0 0 24 24"><path d="${ICON[k]}"/></svg>`;
 
 /* ===== LOGIN ===== */
@@ -834,16 +835,18 @@ function kanvasJadwal(l,H,milik,judul){
   kotak(x,yy,lk,h,`hsl(${hu},65%,92%)`);g.fillStyle=`hsl(${hu},55%,42%)`;g.fillRect(x+3,yy+3,8,h-6);
   const kecil=h<80;tulis(b.nama,x+lk/2,tengah-(kecil?11:18),lk-30,kecil?20:25,800,'#14211c');tulis(b.ket,x+lk/2,tengah+(kecil?17:30),lk-30,kecil?16:19,500,'#4b5a54')}
  return c}
-/* PDF A4 mendatar berisi satu gambar, tanpa pustaka tambahan */
-function jadiPDF(c){
- const img=Uint8Array.from(atob(c.toDataURL('image/jpeg',.93).split(',')[1]),x=>x.charCodeAt(0)),enc=new TextEncoder(),bag=[],pos=[];let n=0;
+/* PDF A4 mendatar, satu gambar per halaman, tanpa pustaka tambahan */
+function jadiPDF(hal){
+ hal=[].concat(hal);
+ const enc=new TextEncoder(),bag=[],pos=[];let n=0;
  const tambah=v=>{const b=typeof v==='string'?enc.encode(v):v;bag.push(b);n+=b.length},obj=(i,...isi)=>{pos[i]=n;tambah(i+' 0 obj\n');isi.forEach(tambah);tambah('\nendobj\n')};
  const cmd='q 842 0 0 595 0 0 cm /I Do Q';
- tambah('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
- obj(3,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 842 595]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>');
- obj(4,`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>\nstream\n`,img,'\nendstream');
- obj(5,`<</Length ${cmd.length}>>\nstream\n${cmd}\nendstream`);
- const x=n;tambah('xref\n0 6\n0000000000 65535 f \n'+pos.slice(1).map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+ tambah('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,`<</Type/Pages/Kids[${hal.map((_,i)=>3+i*3+' 0 R').join(' ')}]/Count ${hal.length}>>`);
+ hal.forEach((c,i)=>{const p=3+i*3,img=Uint8Array.from(atob(c.toDataURL('image/jpeg',.93).split(',')[1]),x=>x.charCodeAt(0));
+  obj(p,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 842 595]/Resources<</XObject<</I ${p+1} 0 R>>>>/Contents ${p+2} 0 R>>`);
+  obj(p+1,`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>\nstream\n`,img,'\nendstream');
+  obj(p+2,`<</Length ${cmd.length}>>\nstream\n${cmd}\nendstream`)});
+ const x=n,jml=pos.length;tambah(`xref\n0 ${jml}\n0000000000 65535 f \n`+pos.slice(1).map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${jml}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
  return new Blob(bag,{type:'application/pdf'})}
 async function bagikanJadwal(jenis,data,milik){
  try{
@@ -886,6 +889,80 @@ function gambarJadwal(data,q,can){
  $('#tb').querySelectorAll('[data-kls]').forEach(b=>b.onclick=()=>{jKelas=b.dataset.kls;gambarJadwal(data,q,can)});
  $('#tb .jc.on')?.parentElement.scrollTo({left:$('#tb .jc.on').offsetLeft-60});
 }
+/* ===== DATA PTK: impor & unduh ===== */
+const simpanBerkas=(blob,nama)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
+/* .xlsx asli: semua sel teks supaya NIK, NIP, dan PEG ID tidak berubah jadi angka */
+function jadiXLSX(baris){
+ const x=v=>String(v).replace(/[<>&"]/g,c=>'&#'+c.charCodeAt(0)+';'),huruf=i=>String.fromCharCode(65+i);
+ const lebar=baris[0].map((_,i)=>Math.min(34,Math.max(...baris.map(r=>String(r[i]).length))+3));
+ const kepala='<?xml version="1.0" encoding="UTF-8"?>',ns='http://schemas.openxmlformats.org/',main=ns+'spreadsheetml/2006/main',rel=ns+'officeDocument/2006/relationships';
+ const berkas={
+ '[Content_Types].xml':`<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+ '_rels/.rels':`<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="r1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+ 'xl/workbook.xml':`<workbook xmlns="${main}" xmlns:r="${rel}"><sheets><sheet name="Data PTK" sheetId="1" r:id="r1"/></sheets></workbook>`,
+ 'xl/_rels/workbook.xml.rels':`<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="r1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="r2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
+ 'xl/styles.xml':`<styleSheet xmlns="${main}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`,
+ 'xl/worksheets/sheet1.xml':`<worksheet xmlns="${main}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews><cols>${lebar.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${baris.map((r,n)=>`<row r="${n+1}">${r.map((v,i)=>`<c r="${huruf(i)}${n+1}" t="inlineStr"${n?'':' s="1"'}><is><t>${x(v)}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`};
+ /* ZIP tanpa kompresi */
+ const enc=new TextEncoder(),crc=b=>{let c=~0;for(const v of b){c^=v;for(let k=0;k<8;k++)c=c>>>1^(0xedb88320&-(c&1))}return~c>>>0};
+ const le=(...p)=>{const out=[];for(const [v,n] of p)for(let i=0;i<n;i++)out.push(v>>>8*i&255);return new Uint8Array(out)};
+ const isi=[],dir=[];let pos=0;
+ for(const [nama,teks] of Object.entries(berkas)){const n=enc.encode(nama),d=enc.encode(kepala+teks),c=crc(d);
+  const h=[le([0x04034b50,4],[20,2],[0,2],[0,2],[0,2],[33,2],[c,4],[d.length,4],[d.length,4],[n.length,2],[0,2]),n,d];
+  dir.push(le([0x02014b50,4],[20,2],[20,2],[0,2],[0,2],[0,2],[33,2],[c,4],[d.length,4],[d.length,4],[n.length,2],[0,2],[0,2],[0,2],[0,2],[0,4],[pos,4]),n);
+  isi.push(...h);pos+=h.reduce((a,b)=>a+b.length,0)}
+ const besar=dir.reduce((a,b)=>a+b.length,0),jml=dir.length/2;
+ return new Blob([...isi,...dir,le([0x06054b50,4],[0,2],[0,2],[jml,2],[jml,2],[besar,4],[pos,4],[0,2])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+/* halaman siap cetak (A4 mendatar, 200 dpi); satuHalaman = gambar PNG panjang */
+function halamanPTK(baris,sekolah,satuHalaman){
+ const W=2339,T=1654,M0=70,TB=52,per=satuHalaman?baris.length-1:20,data=baris.slice(1);
+ const ukur=document.createElement('canvas').getContext('2d');ukur.font='22px sans-serif';
+ const alami=baris[0].map((_,i)=>Math.max(...baris.map(r=>ukur.measureText(String(r[i])).width))+20),skala=(W-2*M0)/alami.reduce((a,b)=>a+b,0),lebar=alami.map(w=>w*skala);
+ const jumlah=satuHalaman?1:Math.ceil(data.length/per)||1;
+ return Array.from({length:jumlah},(_,h)=>{
+  const bagian=data.slice(h*per,h*per+per),c=document.createElement('canvas'),akhir=h===jumlah-1;
+  c.width=W;c.height=satuHalaman?Math.max(T,330+(bagian.length+1)*TB+360):T;const g=c.getContext('2d');
+  const tulis=(t,x,y,uk,tebal='',rata='left',maks)=>{g.font=`${tebal} ${uk}px sans-serif`;g.fillStyle='#111';g.textAlign=rata;g.textBaseline='middle';g.fillText(t,x,y,maks)};
+  g.fillStyle='#fff';g.fillRect(0,0,W,c.height);
+  tulis('DATA PENDIDIK DAN TENAGA KEPENDIDIKAN',W/2,90,40,'bold','center');
+  if(sekolah)tulis(sekolah.toUpperCase(),W/2,142,34,'bold','center',W-2*M0);
+  g.fillStyle='#111';g.fillRect(M0,180,W-2*M0,5);g.fillRect(M0,190,W-2*M0,2);
+  tulis('Keadaan per '+new Date().toLocaleDateString('id-ID',{dateStyle:'long'}),M0,230,24);tulis('Jumlah: '+data.length+' orang',W-M0,230,24,'','right');
+  [baris[0],...bagian].forEach((r,n)=>{let x=M0;const y=260+n*TB;
+   r.forEach((v,i)=>{if(!n){g.fillStyle='#dbe9e2';g.fillRect(x,y,lebar[i],TB)}g.strokeStyle='#333';g.lineWidth=1.5;g.strokeRect(x,y,lebar[i],TB);
+    tulis(String(v),n?x+10*skala:x+lebar[i]/2,y+TB/2,22*Math.min(1,skala),n?'':'bold',n?'left':'center',lebar[i]-12);x+=lebar[i]})});
+  if(akhir){const y=260+(bagian.length+1)*TB+60,x=W-M0-520;
+   if(y+230<c.height){tulis('............................, ....................... '+new Date().getFullYear(),x,y,24);tulis('Kepala Madrasah,',x,y+40,24);tulis('(.......................................)',x,y+200,24)}}
+  if(!satuHalaman)tulis(`Halaman ${h+1} dari ${jumlah}`,W-M0,T-50,22,'','right');
+  return c})}
+function unduhPTK(data){
+ const d=$('#dlg');
+ d.innerHTML=`<h1>Unduh data PTK</h1><form id="fu"><label>Nama madrasah (untuk kop)<input name="sekolah" value="${esc(store.getItem('ms_kop')||'')}" placeholder="Contoh: MI ..."></label><label>Yang diunduh<select name="siapa"><option value="aktif">Hanya yang aktif</option><option value="semua">Semua, termasuk pensiun & meninggal</option></select></label><p class="ket">Berisi NIK dan tanggal lahir. Bagikan hanya kepada yang berwenang.</p><div class="bar"><button name="f" value="pdf">PDF siap cetak</button><button class="s" name="f" value="xlsx">Excel</button><button class="s" name="f" value="png">PNG</button><button type="button" class="s" id="batal">Tutup</button></div></form>`;
+ d.showModal();$('#batal').onclick=()=>d.close();
+ $('#fu').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target,e.submitter)),jenis=o.f;
+  try{store.setItem('ms_kop',o.sekolah.trim());
+   const l=data.filter(x=>o.siapa==='semua'||String(x.status).toLowerCase()==='aktif').sort((a,b)=>a.nama.localeCompare(b.nama));
+   if(!l.length)return alert('Belum ada data.');
+   const f=M.ptk.f,baris=[['No',...f.map(c=>c[1])],...l.map((x,i)=>[String(i+1),...f.map(c=>x[c[0]]||'-')])],nama='data-ptk-'+today()+'.'+jenis;
+   if(jenis==='xlsx')return simpanBerkas(jadiXLSX(baris),nama);
+   const hal=halamanPTK(baris,o.sekolah.trim(),jenis==='png');
+   simpanBerkas(jenis==='pdf'?jadiPDF(hal):await new Promise(r=>hal[0].toBlob(r,'image/png')),nama)
+  }catch(er){alert('Gagal membuat berkas: '+er.message)}};
+}
+function pasangPTK(data,can){
+ $('#csv').style.display=$('#print').style.display='none';
+ const tombol=(teks,aksi,kls='s')=>{const b=document.createElement('button');b.className=kls;b.textContent=teks;b.onclick=aksi;$('#csv').parentElement.append(b)};
+ tombol('Unduh / cetak',()=>unduhPTK(data),'');
+ if(!can)return;
+ const f=document.createElement('input');f.type='file';f.accept='.json';f.hidden=true;$('#csv').parentElement.append(f);
+ tombol('Impor data PTK',()=>f.click());
+ f.onchange=async()=>{try{const isi=JSON.parse(await f.files[0].text());
+   if(!Array.isArray(isi)||!isi.every(x=>x&&x.ptk&&x.id&&x.nama))throw Error('Pilih berkas data-ptk.json.');
+   if(!confirm(`Simpan data ${isi.length} orang? Data dengan PEG ID sama akan diperbarui.`))return;
+   for(const {id,ptk,...o} of isi)await db.set('ptk',id,o);
+   alert('Data PTK tersimpan.');crud('ptk')
+  }catch(e){alert('Gagal impor: '+e.message+(/permission/i.test(e.message)?' Tambahkan aturan koleksi ptk di Rules Firestore.':''))}};
+}
 async function crud(k,month=''){
  refresh=()=>crud(k,month);
  const m=M[k],can=m.edit.includes(user.role);
@@ -906,6 +983,7 @@ async function crud(k,month=''){
   if(k==='pengumuman')return gambarPengumuman(data,l,can);
   $('#tb').innerHTML=table([...m.f.map(f=>f[1]),...(ada?['<span class="act">Aksi</span>']:[])],l.map((x,n)=>(k==='guru'&&x.kelompok!==l[n-1]?.kelompok?`<tr class="grup"><td colspan="${m.f.length+(ada?1:0)}">${x.kelompok}<span>${l.filter(y=>y.kelompok===x.kelompok).length}</span></td></tr>`:'')+baris(x)))};
  draw();tools(k==='spp'?data.map(x=>({...x,siswaId:x.nama})):data,k==='guru'?[['kelompok','Kelompok'],...m.f]:m.f,k);
+ if(k==='ptk')pasangPTK(data,can);
  if(k==='pengumuman'){tandaiPengumuman();if(!can)$('#csv').style.display=$('#print').style.display='none'}
  if($('#imp')){$('#imp').onclick=()=>$('#berkas').click();$('#berkas').onchange=e=>impor(e.target.files[0])}
  $('#cari').oninput=e=>draw(e.target.value.toLowerCase());
@@ -1055,7 +1133,7 @@ async function lihatAkun(x){
 $('#tiru button').onclick=()=>{const u=asli;asli=null;pakai(u)};
 
 /* hiasan tampilan */
-const PENDEK={atur:'Jam Absen',hadir:'Absen',beranda:'Beranda',akun:'Akun',guru:'Guru',siswa:'Siswa',jadwal:'Jadwal',absen:'Kehadiran',murid:'Presensi',transaksi:'Kas',spp:'SPP',pengumuman:'Info'};
+const PENDEK={ptk:'PTK',atur:'Jam Absen',hadir:'Absen',beranda:'Beranda',akun:'Akun',guru:'Guru',siswa:'Siswa',jadwal:'Jadwal',absen:'Kehadiran',murid:'Presensi',transaksi:'Kas',spp:'SPP',pengumuman:'Info'};
 const tabs=document.createElement('nav');tabs.id='tabs';$('#app').append(tabs);
 tabs.onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.p?go(b.dataset.p):$('#app').classList.add('open')};
 $('#view').addEventListener('click',e=>{const b=e.target.closest('.tiles button');if(b)go(b.dataset.p)});
