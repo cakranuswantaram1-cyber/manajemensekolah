@@ -208,6 +208,26 @@ tbody tr:nth-child(4n+1) td.judul::before{background:#dcf3e8;color:#0b5c43}tbody
  .hd.beres path{stroke-dasharray:1;animation:gambar .8s .3s ease-out both}@keyframes gambar{from{stroke-dashoffset:1}}
  .matahari::before{animation:berputar 14s linear infinite}@keyframes berputar{to{transform:rotate(360deg)}}
  .radar i{animation:gelombang 2.4s ease-out infinite}.radar i+i{animation-delay:1.2s}}
+.bar.pk-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bar.pk-bar>*{margin:0;min-width:0;width:100%;box-sizing:border-box}.bar.pk-bar #cari{grid-column:1/-1;height:50px}.bar.pk-bar input[type=file]{display:none}.bar.pk-bar button{min-height:46px}.bar.pk-bar button:last-of-type{grid-column:1/-1}
+.pk-hero{background:linear-gradient(140deg,#083a2b,#0f6b4f 55%,#1a9a76);color:#fff;border-radius:22px;padding:20px;border-bottom:4px solid var(--emas);position:relative;overflow:hidden}
+.pk-hero::after{content:"";position:absolute;width:180px;height:180px;right:-60px;top:-80px;border-radius:50%;background:#ffffff14}
+.pk-atas{display:flex;justify-content:space-between;align-items:center;gap:12px}.pk-atas strong{display:block;font-size:52px;line-height:1;font-variant-numeric:tabular-nums}.pk-atas span{display:block;max-width:160px;color:#cfe9de;font-size:13px}
+.pk-cincin{position:relative;z-index:1;flex:none;width:100px;height:100px;display:grid;place-items:center;text-align:center}.pk-cincin svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}.pk-cincin circle{fill:none;stroke:#ffffff2b;stroke-width:9}.pk-cincin .isi{stroke:#ffd66b;stroke-linecap:round}.pk-cincin b{display:block;font-size:22px;line-height:1.1}.pk-cincin small{font-size:10px;color:#cfe9de}
+.pk-angka{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:16px}.pk-angka div{background:#ffffff1c;border-radius:12px;padding:8px 2px;text-align:center;min-width:0}.pk-angka b{display:block;font-size:20px}.pk-angka span{font-size:10px;color:#cfe9de}
+.pk-saring{display:flex;gap:8px;overflow-x:auto;padding:14px 0 10px;position:relative;scrollbar-width:none}
+#tb .pk-saring button{flex:none;margin:0;background:#fff;color:var(--m);border:1px solid var(--l);border-radius:30px;padding:8px 14px}#tb .pk-saring button.on{background:var(--p);color:#fff;border-color:var(--p)}.pk-saring i{font-style:normal;margin-left:7px;padding:0 7px;border-radius:20px;background:#8883;font-size:11px}
+.pk{background:#fff;border:1px solid var(--l);border-left:5px solid var(--w);border-radius:18px;margin-bottom:10px;box-shadow:0 10px 24px -18px #0b4d39aa;overflow:hidden}
+.pk summary{display:flex;gap:12px;align-items:center;padding:14px;cursor:pointer;list-style:none}.pk summary::-webkit-details-marker{display:none}.pk summary>div{flex:1;min-width:0}.pk summary b{display:block;font-size:15px;line-height:1.3;overflow-wrap:anywhere}.pk summary span{font-size:12px;color:var(--m)}.pk summary p{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.pk-av{flex:none;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;background:var(--w);color:#fff;font:800 16px system-ui}
+.pk em{font-style:normal;font-size:11px;font-weight:700;border-radius:20px;padding:1px 9px}.pk .hijau{background:#e3f4ec;color:#0f6b4f}.pk .merah{background:#fdeceb;color:#b42318}.pk .emas{background:#fff1cc;color:#805500}.pk.mati .pk-av{filter:grayscale(1);opacity:.7}
+.pk u{flex:none;width:9px;height:9px;border-right:2px solid var(--m);border-bottom:2px solid var(--m);transform:rotate(45deg);transition:transform .25s}.pk[open] u{transform:rotate(225deg)}
+.pk-isi{padding:0 12px 14px}.pk-kotak{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--l);padding-top:12px}
+#tb .pk-kotak button{margin:0;min-width:0;text-align:left;background:#f4f7f6;color:var(--t);border:1px solid transparent;border-radius:12px;padding:8px 10px;font-weight:700;font-size:13px;overflow-wrap:anywhere;opacity:1}
+.pk-kotak small{display:block;font-weight:400;font-size:11px;color:var(--m)}#tb .pk-kotak button.ok{border-color:var(--p);background:var(--soft)}.pk-kotak button.ok small::after{content:" · tersalin";color:var(--p)}
+.pk .ket{margin:8px 0}.pk-aksi{display:grid;grid-template-columns:1fr 1fr;gap:8px}#tb .pk-aksi button{margin:0}
+@media(prefers-reduced-motion:no-preference){
+ .pk-hero{animation:pgmasuk .5s ease both}.pk-cincin .isi{animation:putar 1.3s ease-out both}
+ .pk{animation:pgmasuk .45s ease both;animation-delay:calc(var(--i)*60ms)}.pk[open] .pk-isi{animation:pgmasuk .3s ease both}}
 </style></head><body>
 <div id="login"><div class="box" id="lb"><p>Memuat… Jika tulisan ini tidak hilang, buka file ini di Chrome (bukan pratinjau file).</p></div></div>
 <div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><button id="bel" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0"/></svg><em hidden></em></button><div id="who"></div><i id="av"></i></header><div id="tiru" hidden><span></span><button>Kembali ke operator</button></div><main id="view"></main></div>
@@ -935,6 +955,23 @@ function halamanPTK(baris,sekolah,satuHalaman){
    if(y+230<c.height){tulis('............................, ....................... '+new Date().getFullYear(),x,y,24);tulis('Kepala Madrasah,',x,y+40,24);tulis('(.......................................)',x,y+200,24)}}
   if(!satuHalaman)tulis(`Halaman ${h+1} dari ${jumlah}`,W-M0,T-50,22,'','right');
   return c})}
+let saringPTK='semua';
+function gambarPTK(data,l,can){
+ const aktif=x=>String(x.status).toLowerCase()==='aktif',serti=x=>/^sudah/i.test(x.sertifikasi),pns=x=>x.kepegawaian==='PNS';
+ const S={semua:['Semua',()=>true],aktif:['Aktif',aktif],pns:['PNS',pns],non:['Non PNS',x=>!pns(x)],serti:['Sertifikasi',serti],purna:['Tidak aktif',x=>!aktif(x)]};
+ const a=data.filter(aktif),sr=a.filter(serti).length,pr=a.length?Math.round(sr/a.length*100):0;
+ const hasil=l.filter(S[saringPTK][1]).sort((x,y)=>aktif(y)-aktif(x)||x.nama.localeCompare(y.nama));
+ const rapi=n=>String(n).toLowerCase().replace(/(^|[\s.-])\p{L}/gu,c=>c.toUpperCase());
+ const warna=['#0f6b4f','#1f55b5','#5b3ea8','#9a5b00','#a8376b','#0e7490'];
+ const buka=new Set([...document.querySelectorAll('.pk[open]')].map(x=>x.dataset.id));
+ $('#tb').innerHTML=`<section class="pk-hero"><div class="pk-atas"><div><strong data-naik="${data.length}">${data.length}</strong><span>pendidik & tenaga kependidikan</span></div><div class="pk-cincin"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42"/><circle class="isi" cx="50" cy="50" r="42" pathLength="100" style="stroke-dasharray:${pr} 100"/></svg><div><b>${pr}%</b><small>sertifikasi</small></div></div></div><div class="pk-angka">${[['Aktif',a.length],['PNS aktif',a.filter(pns).length],['Non PNS aktif',a.filter(x=>!pns(x)).length],['Tersertifikasi',sr]].map(([n,v])=>`<div><b data-naik="${v}">${v}</b><span>${n}</span></div>`).join('')}</div></section>
+ <div class="pk-saring">${Object.entries(S).map(([k,[n,f]])=>`<button data-saring="${k}" class="${k===saringPTK?'on':''}">${n}<i>${data.filter(f).length}</i></button>`).join('')}</div>`+
+ (hasil.map((x,i)=>`<details class="pk${aktif(x)?'':' mati'}" data-id="${esc(x.id)}"${buka.has(x.id)?' open':''} style="--i:${Math.min(i,10)};--w:${warna[[...x.nama].reduce((t,c)=>t+c.charCodeAt(0),0)%6]}"><summary><i class="pk-av">${esc(inisial(x.nama))}</i><div><b>${esc(rapi(x.nama))}</b><span>${esc(x.fungsi)} · ${esc(x.kepegawaian)}</span><p>${aktif(x)?'<em class="hijau">Aktif</em>':`<em class="merah">${esc(x.status)}</em>`}${serti(x)?'<em class="emas">✓ Sertifikasi</em>':''}</p></div><u></u></summary><div class="pk-isi"><div class="pk-kotak">${M.ptk.f.filter(f=>f[0]!=='nama').map(([k,n])=>{const v=x[k]||'-';return`<button type="button" ${v!=='-'?`data-salin="${esc(v)}"`:'disabled'}><small>${n}</small>${esc(v)}</button>`}).join('')}</div><p class="ket">Ketuk data untuk menyalin.</p>${can?`<div class="pk-aksi"><button class="s" data-e="${esc(x.id)}">Ubah</button><button class="d" data-d="${esc(x.id)}">Hapus</button></div>`:''}</div></details>`).join('')||'<div class="card" style="padding:28px;text-align:center">Tidak ada data yang cocok.</div>');
+ $('#tb').querySelectorAll('[data-saring]').forEach(b=>b.onclick=()=>{saringPTK=b.dataset.saring;gambarPTK(data,l,can)});
+ const jalur=$('#tb .pk-saring'),on=jalur.querySelector('.on');jalur.scrollLeft=on.offsetLeft-60;
+ $('#tb').querySelectorAll('[data-salin]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.salin);b.classList.add('ok');setTimeout(()=>b.classList.remove('ok'),1200)}catch{alert(b.dataset.salin)}});
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const mulai=performance.now(),el=[...$('#tb').querySelectorAll('[data-naik]')],jalan=t=>{const p=Math.max(0,Math.min(1,(t-mulai)/800));el.forEach(e=>e.textContent=Math.round(e.dataset.naik*p));if(p<1)requestAnimationFrame(jalan)};requestAnimationFrame(jalan)}
+}
 function unduhPTK(data){
  const d=$('#dlg');
  d.innerHTML=`<h1>Unduh data PTK</h1><form id="fu"><label>Nama madrasah (untuk kop)<input name="sekolah" value="${esc(store.getItem('ms_kop')||'')}" placeholder="Contoh: MI ..."></label><label>Yang diunduh<select name="siapa"><option value="aktif">Hanya yang aktif</option><option value="semua">Semua, termasuk pensiun & meninggal</option></select></label><p class="ket">Berisi NIK dan tanggal lahir. Bagikan hanya kepada yang berwenang.</p><div class="bar"><button name="f" value="pdf">PDF siap cetak</button><button class="s" name="f" value="xlsx">Excel</button><button class="s" name="f" value="png">PNG</button><button type="button" class="s" id="batal">Tutup</button></div></form>`;
@@ -950,6 +987,7 @@ function unduhPTK(data){
   }catch(er){alert('Gagal membuat berkas: '+er.message)}};
 }
 function pasangPTK(data,can){
+ $('#csv').parentElement.classList.add('pk-bar');$('#cari').placeholder='Cari nama, PEG ID, NIK…';
  $('#csv').style.display=$('#print').style.display='none';
  const tombol=(teks,aksi,kls='s')=>{const b=document.createElement('button');b.className=kls;b.textContent=teks;b.onclick=aksi;$('#csv').parentElement.append(b)};
  tombol('Unduh / cetak',()=>unduhPTK(data),'');
@@ -981,6 +1019,7 @@ async function crud(k,month=''){
  const baris=x=>`<tr>${m.f.map(f=>`<td>${f[0]==='jumlah'?rp(x.jumlah):esc(f[0]==='siswaId'?x.nama:x[f[0]])}</td>`).join('')}${ada?`<td class="act"><div class="aksi">${aksi(x)}</div></td>`:''}</tr>`;
  const draw=(q='')=>{if(k==='jadwal')return gambarJadwal(data,q,can);const l=data.filter(x=>[['nama'],...m.f].some(f=>String(x[f[0]]??'').toLowerCase().includes(q)));
   if(k==='pengumuman')return gambarPengumuman(data,l,can);
+  if(k==='ptk')return gambarPTK(data,l,can);
   $('#tb').innerHTML=table([...m.f.map(f=>f[1]),...(ada?['<span class="act">Aksi</span>']:[])],l.map((x,n)=>(k==='guru'&&x.kelompok!==l[n-1]?.kelompok?`<tr class="grup"><td colspan="${m.f.length+(ada?1:0)}">${x.kelompok}<span>${l.filter(y=>y.kelompok===x.kelompok).length}</span></td></tr>`:'')+baris(x)))};
  draw();tools(k==='spp'?data.map(x=>({...x,siswaId:x.nama})):data,k==='guru'?[['kelompok','Kelompok'],...m.f]:m.f,k);
  if(k==='ptk')pasangPTK(data,can);
@@ -1147,7 +1186,7 @@ function hias(){
   if(page==='beranda'){h.className='hero';h.insertAdjacentHTML('afterend','<div class="tiles">'+MENU[user.role].slice(1).map(([m])=>`<button data-p="${m}">${ico(m)}${PENDEK[m]}</button>`).join('')+'</div>')}}
  $('#view').querySelectorAll('table').forEach(rapikan);
  const n=$('#tb')&&$('#tb').querySelectorAll('tbody tr:not(.grup) td:not(.kosong):first-child').length;
- if(h&&$('#tb')&&page!=='jadwal'&&page!=='pengumuman'){let k=h.querySelector('small');if(!k)h.append(k=document.createElement('small'));if(k.textContent!==n+' data')k.textContent=n+' data'}
+ if(h&&$('#tb')&&page!=='jadwal'&&page!=='pengumuman'&&page!=='ptk'){let k=h.querySelector('small');if(!k)h.append(k=document.createElement('small'));if(k.textContent!==n+' data')k.textContent=n+' data'}
  pasangTanda();
 }
 /* daftar ringkas di HP: nama + keterangan singkat, ketuk untuk rincian */
