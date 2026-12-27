@@ -313,7 +313,7 @@ async function home(){
  const [g,s,info,jad]=await Promise.all(['guru','siswa','pengumuman','jadwal'].map(c=>db.list(c)));
  let h=stat('Guru',g.length)+stat('Siswa',s.length),c=[];
  if(r==='guru')c.push(card('Tugas mengajar saya',tugasMengajar(jad,user.nama),'jadwal'));
- c.push(card('Jadwal hari ini',jad.filter(x=>x.hari===HARI[new Date().getDay()]&&(r!=='guru'||x.pengajar===user.nama)).sort((a,b)=>a.jam.localeCompare(b.jam)).map(x=>esc(`${x.jam} · Kelas ${x.kelas} · ${x.mapel} · ${x.pengajar}`)),'jadwal'));
+ c.push(card('Jadwal hari ini',jad.filter(x=>x.hari===HARI[new Date().getDay()]&&(r!=='guru'||samaNama(x.pengajar,user.nama))).sort((a,b)=>a.jam.localeCompare(b.jam)).map(x=>esc(`${x.jam} · Kelas ${x.kelas} · ${x.mapel} · ${x.pengajar}`)),'jadwal'));
  c.push(bars('Siswa per kelas',['1','2','3','4','5','6'].map(k=>['Kelas '+k,s.filter(x=>x.kelas===k).length])));
  if(r!=='keuangan'){
   const a=await db.list('absen',mine()),now=a.filter(x=>x.tanggal===today()),m=(await db.list('absen_siswa')).filter(x=>x.tanggal===today());
@@ -628,9 +628,13 @@ async function tautkan(g){
 
 const KELOMPOK=['Kepala Madrasah','Guru PNS','Guru PPPK','Guru Non PNS · Sudah Sertifikasi','Guru Non PNS · Belum Sertifikasi','Guru Non PNS · Sertifikasi belum diisi','Tenaga Kependidikan (Staf)'];
 const kelompok=g=>KELOMPOK[g.mapel==='Kepala Madrasah'?0:g.mapel==='Staf'?6:g.status==='PNS'?1:g.status==='PPPK'?2:g.sertifikasi==='Sudah'?3:g.sertifikasi==='Belum'?4:5];
+const samaNama=(a,b)=>namaKunci(a||'').replace(/[^a-z]/g,'')===namaKunci(b||'').replace(/[^a-z]/g,'');
 /* wali kelas = guru dengan lebih dari separuh jam di kelas itu */
+const waliKelas=(jad,nama)=>[...new Set(jad.map(x=>x.kelas))].filter(k=>{const l=jad.filter(x=>x.kelas===k);return l.filter(x=>samaNama(x.pengajar,nama)).length*2>l.length}).sort();
+let lihatJadwal='saya';
 function tugasMengajar(jad,nama){
- const saya=jad.filter(x=>x.pengajar===nama);
+ if(!jad.length)return['Jadwal sekolah masih kosong. Operator perlu menekan <b>Isi jadwal 2026/2027</b> di menu Jadwal Pelajaran.'];
+ const saya=jad.filter(x=>samaNama(x.pengajar,nama));
  if(!saya.length)return[esc('Belum ada jadwal atas nama '+nama+'.')];
  const wali=[...new Set(saya.map(x=>x.kelas))].filter(k=>saya.filter(x=>x.kelas===k).length*2>jad.filter(x=>x.kelas===k).length).sort();
  const mapel={};
@@ -640,7 +644,10 @@ function tugasMengajar(jad,nama){
 async function crud(k,month=''){
  refresh=()=>crud(k,month);
  const m=M[k],can=m.edit.includes(user.role);
- const data=(await db.list(k)).filter(x=>k!=='jadwal'||user.role!=='guru'||x.pengajar===user.nama).filter(x=>!month||x.tanggal.startsWith(month)).sort((a,b)=>String(b.tanggal||a.nama||'').localeCompare(String(a.tanggal||b.nama||'')));
+ const pilihJadwal=k==='jadwal'&&user.role==='guru';
+ const mentah=await db.list(k),wk=pilihJadwal?waliKelas(mentah,user.nama):[];
+ if(!['saya','semua',...wk].includes(lihatJadwal))lihatJadwal='saya';
+ const data=mentah.filter(x=>!pilihJadwal||lihatJadwal==='semua'||(lihatJadwal==='saya'?samaNama(x.pengajar,user.nama):x.kelas===lihatJadwal)).filter(x=>!month||x.tanggal.startsWith(month)).sort((a,b)=>String(b.tanggal||a.nama||'').localeCompare(String(a.tanggal||b.nama||'')));
  if(k==='spp'){const s=await db.list('siswa');data.forEach(x=>x.nama=s.find(y=>y.id===x.siswaId)?.nama||x.nama)}
  if(k==='guru'){data.forEach(x=>x.kelompok=kelompok(x));data.sort((a,b)=>KELOMPOK.indexOf(a.kelompok)-KELOMPOK.indexOf(b.kelompok))}
  if(k==='jadwal'){const H=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];data.sort((a,b)=>a.kelas.localeCompare(b.kelas)||H.indexOf(a.hari)-H.indexOf(b.hari)||a.jam.localeCompare(b.jam))}
@@ -655,6 +662,7 @@ async function crud(k,month=''){
  $('#cari').oninput=e=>draw(e.target.value.toLowerCase());
  if(m.month)$('#bln').onchange=e=>crud(k,e.target.value);
  if(k==='jadwal'&&user.role==='guru'){const semua=await db.list('jadwal');if(page!==k)return;$('#view h1').insertAdjacentHTML('afterend',`<div class="card" style="padding:16px;margin-bottom:12px"><b>Tugas mengajar saya</b>${tugasMengajar(semua,user.nama).map(t=>`<p style="margin:6px 0 0">${t}</p>`).join('')}</div>`)}
+ if(pilihJadwal){const t=document.createElement('div');t.className='seg';t.innerHTML=[['saya','Jadwal saya'],...wk.map(w=>[w,'Kelas '+w]),['semua','Semua']].map(([v,l])=>`<button data-j="${v}" class="${v===lihatJadwal?'on':''}">${l}</button>`).join('');$('#cari').parentElement.before(t);t.querySelectorAll('button').forEach(b=>b.onclick=()=>{lihatJadwal=b.dataset.j;crud(k)})}
  if(can&&k==='jadwal'){const b=document.createElement('button');b.className='s';b.textContent='Isi jadwal 2026/2027';$('#add').after(' ',b);b.onclick=()=>isiJadwal(b)}
  if(can&&k==='guru'){const b=document.createElement('button');b.className='s';b.textContent='Buat semua akun';$('#add').after(' ',b);b.onclick=()=>akunSemua(b)}
  if(can)$('#add').onclick=()=>k==='guru'?akunForm('guru'):form(k,{},month);
@@ -727,7 +735,7 @@ async function susunNotif(){
   if(x.uid===user.uid&&x.persetujuan==='Diterima')n.push({id:'s:'+x.id+':Diterima',w:x.tanggal,judul:'Absen Anda diterima kepala sekolah',isi:tglID(x.tanggal),ke:'hadir'});
   if(x.uid===user.uid&&(x.persetujuan==='Disetujui'||x.persetujuan==='Ditolak'))n.push({id:'s:'+x.id+':'+x.persetujuan,w:x.tanggal,judul:`${x.status} Anda ${x.persetujuan.toLowerCase()}`,isi:tglID(x.tanggal),ke:'hadir'});
  }
- if(r==='guru')for(const x of jad||[])if(x.pengajar===user.nama)n.push({id:`j:${x.id}:${x.hari}:${x.jam}:${x.kelas}:${x.mapel}`,w:'',judul:'Jadwal mengajar',isi:`${x.hari} ${x.jam} · Kelas ${x.kelas} · ${x.mapel}`,ke:'jadwal'});
+ if(r==='guru')for(const x of jad||[])if(samaNama(x.pengajar,user.nama))n.push({id:`j:${x.id}:${x.hari}:${x.jam}:${x.kelas}:${x.mapel}`,w:'',judul:'Jadwal mengajar',isi:`${x.hari} ${x.jam} · Kelas ${x.kelas} · ${x.mapel}`,ke:'jadwal'});
  if(absenData&&['guru','operator','keuangan'].includes(r)&&!liburDi(today())&&bisaJam()&&!absenData.some(x=>x.uid===user.uid&&x.tanggal===today()))n.push({id:'r:'+today(),w:today(),judul:'Jangan lupa absen masuk',isi:`Batas pukul ${TUTUP.replace(':','.')}.`,ke:'hadir'});
  if((PB||PT)&&bisaPulang()&&absenData?.some(x=>x.uid===user.uid&&x.tanggal===today()&&x.masuk&&!x.pulang))n.push({id:'p:'+today(),w:today(),judul:'Jangan lupa absen pulang',isi:PT?'Batas pukul '+PT.replace(':','.')+'.':'Sudah waktunya pulang.',ke:'hadir'});
  return n.sort((a,b)=>b.w.localeCompare(a.w));
