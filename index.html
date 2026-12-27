@@ -107,9 +107,12 @@ header #bel{margin-left:auto;position:relative;background:none;color:var(--p);pa
 #toast{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;max-width:420px;margin-left:auto;z-index:20;background:#0a3427;color:#fff;border-left:4px solid var(--emas);border-radius:12px;padding:12px 16px;box-shadow:0 12px 30px #0005;cursor:pointer}#toast b,#toast span{display:block}#toast span{font-size:12.5px;color:#cfe5dc}
 .nlist{display:grid;gap:8px;max-height:48vh;overflow:auto;margin-bottom:12px}.nitem{background:#fff;color:var(--t);border-color:var(--l);text-align:left;display:block}.nitem.baru{background:var(--soft);border-color:#bfdccc}.nitem b,.nitem span{display:block}.nitem span{font-weight:400;font-size:12.5px;color:var(--m)}
 form.card label{display:block;margin-top:12px;font-weight:600;font-size:13px}.card button{margin-top:12px}.card .ket{margin:10px 0 0}
+#tiru{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fdf3d8;border-bottom:1px solid var(--emas);padding:8px 14px;font-size:13px;font-weight:600}#tiru button{padding:6px 12px;font-size:12px;flex:none}
+body.tiru header div#who{margin-left:auto}
+
 </style></head><body>
 <div id="login"><div class="box" id="lb"><p>Memuat… Jika tulisan ini tidak hilang, buka file ini di Chrome (bukan pratinjau file).</p></div></div>
-<div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><button id="bel" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0"/></svg><em hidden></em></button><div id="who"></div><i id="av"></i></header><main id="view"></main></div>
+<div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><button id="bel" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0"/></svg><em hidden></em></button><div id="who"></div><i id="av"></i></header><div id="tiru" hidden><span></span><button>Kembali ke operator</button></div><main id="view"></main></div>
 <div id="toast" role="status" hidden></div><dialog id="dlg"></dialog>
 <noscript><style>#lb p{display:none}tr.grup td{background:var(--soft);color:var(--p2);font-weight:800;font-size:13px}tr.grup span{display:inline-block;margin-left:8px;min-width:22px;padding:0 7px;border-radius:20px;background:var(--p);color:#fff;font-size:11px;text-align:center}
 @media(max-width:800px){tbody tr.grup{padding:9px 14px}tr.grup td{display:block;background:none;text-align:left;padding:0}tr.grup td::before{content:none}tbody tr.grup{background:var(--soft)}}
@@ -170,6 +173,14 @@ if(!CONFIG.apiKey){
  });
 }
 
+/* operator boleh mengisi/mengedit atas nama guru; isiannya diberi tanda. Buat akun & reset sandi tetap ditolak */
+for(const k of ['buat','reset']){const f=db[k];if(f)db[k]=(...a)=>user?.tiru?Promise.reject(Error('Keluar dari akun guru dulu.')):f(...a)}
+const simpanAsli=db.set;
+db.set=(c,id,d)=>{
+ if(user?.tiru&&(c==='absen'||c==='absen_siswa')){d={...d,diisiOleh:asli.nama};
+  if(c==='absen'&&d.ket!==undefined)d.ket=(d.ket?d.ket+' ':'')+'(diisi operator)'}
+ return simpanAsli(c,id,d)};
+
 /* ===== MODUL: f=[kunci,label,tipe/pilihan], see=boleh lihat, edit=boleh ubah ===== */
 const all=Object.keys(ROLE);
 const M={
@@ -225,7 +236,7 @@ $('#go').onclick=masuk;$('#pw').onkeydown=e=>{if(e.key==='Enter')masuk()};
 let refresh,dirty,deb,subs=[];
 function live(c,d){if(typeof c==='string'){cache[c]=d;if(c==='pengaturan')muatJam()}if(user)jadwalCek();clearTimeout(deb);deb=setTimeout(()=>{const a=document.activeElement;if(user&&!dirty&&!$('#dlg').open&&!/INPUT|SELECT|TEXTAREA/.test(a?.tagName))refresh?.()},400)}
 addEventListener('storage',live);
-function start(u){user=u;cache={};subs.forEach(f=>f());subs=db.watch?db.watch(live):[];$('#login').hidden=true;$('#app').hidden=false;
+function start(u){user=u;asli=null;document.body.classList.remove('tiru');$('#tiru').hidden=true;$('#bel').hidden=false;cache={};subs.forEach(f=>f());subs=db.watch?db.watch(live):[];$('#login').hidden=true;$('#app').hidden=false;
  $('#who').innerHTML=`<b>${esc(u.nama)}</b><small>${ROLE[u.role]}</small>`;$('#av').textContent=(u.nama||'?')[0].toUpperCase();go('beranda');mulaiNotif()}
 
 /* ===== AKUN (hanya operator) ===== */
@@ -248,9 +259,9 @@ async function akunForm(role,g){
 }
 async function akun(){
  refresh=akun;const u=await db.list('users');
- $('#view').innerHTML=`<h1>Akun Pengguna</h1><div class="bar"><button id="ag">+ Guru baru</button><button class="s" id="al">+ Akun lain</button></div>`+table(['Nama','Login','Peran','Aksi'],u.map(x=>`<tr><td>${esc(x.nama)}</td><td>${esc(namaLogin(x.email))}</td><td>${esc(ROLE[x.role])}</td><td>${(x.pid||x.id)===user.uid?'Akun Anda':`<button class="s" data-r="${esc(x.id)}">${idLogin(x.email)?'Reset sandi':db.demo?'Ganti sandi':'Kirim reset sandi'}</button> <button class="d" data-x="${esc(x.id)}">Cabut akses</button>`}</td></tr>`));
+ $('#view').innerHTML=`<h1>Akun Pengguna</h1><div class="bar"><button id="ag">+ Guru baru</button><button class="s" id="al">+ Akun lain</button></div>`+table(['Nama','Login','Peran','Aksi'],u.map(x=>`<tr><td>${esc(x.nama)}</td><td>${esc(namaLogin(x.email))}</td><td>${esc(ROLE[x.role])}</td><td>${(x.pid||x.id)===user.uid?'Akun Anda':`${x.role==='guru'?`<button class="s" data-l="${esc(x.id)}">Masuk akun</button> `:''}<button class="s" data-r="${esc(x.id)}">${idLogin(x.email)?'Reset sandi':db.demo?'Ganti sandi':'Kirim reset sandi'}</button> <button class="d" data-x="${esc(x.id)}">Cabut akses</button>`}</td></tr>`));
  $('#ag').onclick=()=>akunForm('guru');$('#al').onclick=()=>akunForm();
- $('#view').querySelectorAll('[data-r],[data-x]').forEach(b=>b.onclick=async()=>{const x=u.find(y=>y.id===(b.dataset.r||b.dataset.x));try{
+ $('#view').querySelectorAll('[data-r],[data-x],[data-l]').forEach(b=>b.onclick=async()=>{const x=u.find(y=>y.id===(b.dataset.r||b.dataset.x||b.dataset.l));if(b.dataset.l)return lihatAkun(x);try{
   if(b.dataset.x){if(confirm('Cabut akses '+x.nama+'?')){await db.del('users',x.id);akun()}}
   else if(idLogin(x.email)){if(confirm('Buat sandi baru untuk '+x.nama+'? Sandi lama tidak berlaku lagi.')){b.disabled=true;await resetSandi(x)}}
   else if(db.demo){const n=prompt('Kata sandi baru (min. 6)');if(n?.length>=6){await db.set('users',x.id,{pass:n});alert('Sandi diganti.')}}
@@ -343,9 +354,11 @@ async function muatJam(){
 const lewat=tgl=>tgl<today()||(tgl===today()&&jam()>TUTUP);
 const tglID=t=>new Date(t+'T00:00').toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 const lokasiKini=()=>new Promise((ok,no)=>{
+ if(!window.isSecureContext)return no(Error('Lokasi hanya bisa dibaca jika aplikasi dibuka lewat alamat https:// (bukan file di HP).'));
  if(!navigator.geolocation)return no(Error('HP/browser ini tidak mendukung lokasi.'));
- navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,akur:Math.round(p.coords.accuracy)}),
-  e=>no(Error(e.code===1?'Izin lokasi ditolak. Aktifkan izin Lokasi untuk aplikasi ini di pengaturan browser.':'Lokasi tidak terbaca. Nyalakan GPS lalu coba lagi.')),{enableHighAccuracy:true,timeout:20000,maximumAge:0})});
+ const baca=(teliti,gagal)=>navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,akur:Math.round(p.coords.accuracy)}),gagal,{enableHighAccuracy:teliti,timeout:20000,maximumAge:0});
+ const galatLok=e=>no(Error(e.code===1?'Izin lokasi ditolak. Aktifkan izin Lokasi untuk aplikasi ini di pengaturan browser.':'Lokasi tidak terbaca. Nyalakan GPS lalu coba lagi.'));
+ baca(true,e=>e.code===1?galatLok(e):baca(false,galatLok))});
 const jarak=(a,b)=>{const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lng-a.lng)*r/2)**2;return Math.round(12742000*Math.asin(Math.sqrt(x)))};
 const sekolah=async()=>{try{return(await db.list('pengaturan')).find(x=>x.id==='sekolah')}catch{return null}};
 function teksLokasi(l,s){
@@ -438,11 +451,17 @@ async function absen(mode='harian',val){
 async function atur(){
  refresh=null;await muatJam();const s=await sekolah();
  if(page!=='atur')return;
- $('#view').innerHTML=`<h1>Jam & Lokasi Absen</h1><div class="grid"><form class="card" id="fjam"><b>Jam absen masuk</b><label>Dibuka pukul<input type="time" name="buka" value="${BUKA}" required></label><label>Batas akhir pukul<input type="time" name="tutup" value="${TUTUP}" required></label><button>Simpan jam</button><p class="ket">Berlaku untuk semua guru dan staf. Absen pulang tidak dibatasi.</p></form><div class="card"><b>Lokasi sekolah</b><p>${s?.lat!=null?peta(s,null)+'Titik sekolah sudah ditetapkan.':'Belum ditetapkan. Selama kosong, absen dari mana saja diterima.'}</p><form id="frad"><label>Radius wilayah sekolah (meter)<input type="number" name="radius" min="30" max="1000" value="${radius(s)}" required></label><button>Simpan radius</button></form><button class="s" id="titik">${s?.lat!=null?'Perbarui':'Tetapkan'} titik dari lokasi HP ini</button></div></div>`;
+ $('#view').innerHTML=`<h1>Jam & Lokasi Absen</h1><div class="grid"><form class="card" id="fjam"><b>Jam absen masuk</b><label>Dibuka pukul<input type="time" name="buka" value="${BUKA}" required></label><label>Batas akhir pukul<input type="time" name="tutup" value="${TUTUP}" required></label><button>Simpan jam</button><p class="ket">Berlaku untuk semua guru dan staf. Absen pulang tidak dibatasi.</p></form><div class="card"><b>Lokasi sekolah</b><p>${s?.lat!=null?peta(s,null)+'Titik sekolah sudah ditetapkan.':'Belum ditetapkan. Selama kosong, absen dari mana saja diterima.'}</p><form id="frad"><label>Radius wilayah sekolah (meter)<input type="number" name="radius" min="30" max="1000" value="${radius(s)}" required></label><button>Simpan radius</button></form><button class="s" id="titik">${s?.lat!=null?'Perbarui':'Tetapkan'} titik dari lokasi HP ini</button> <button class="s" id="manual">Isi koordinat manual</button>${s?.lat!=null?' <button class="d" id="hapustitik">Hapus titik</button>':''}</div></div>`;
  $('#fjam').onsubmit=async e=>{e.preventDefault();const {buka,tutup}=Object.fromEntries(new FormData(e.target)),btn=e.target.querySelector('button'),menit=t=>{const [j,m]=t.split(':').map(Number);return j*60+m};
   if(tutup<=buka)return alert('Batas akhir harus lebih lambat dari jam dibuka.');btn.disabled=true;
   try{await db.set('pengaturan','absen',{buka,tutup,mulai:menit(buka),akhir:menit(tutup)});await atur();alert(`Jam absen masuk disimpan: ${jendela()}.`)}catch(er){btn.disabled=false;alert('Gagal menyimpan: '+er.message)}};
  $('#titik').onclick=()=>tetapkanLokasi($('#titik'),atur);
+ const simpanTitik=async(o,pesan)=>{try{await db.set('pengaturan','sekolah',o);await atur();alert(pesan)}catch(er){alert('Gagal menyimpan: '+er.message)}};
+ $('#manual').onclick=()=>{const t=prompt('Tempel koordinat sekolah dari Google Maps (contoh: -6.712345, 108.556789)',s?.lat!=null?s.lat+', '+s.lng:'');if(t===null)return;
+  const m=t.match(/^\s*\(?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)?\s*$/),lat=Number(m?.[1]),lng=Number(m?.[2]);
+  if(!m||Math.abs(lat)>90||Math.abs(lng)>180)return alert('Format salah. Gunakan titik untuk desimal dan koma sebagai pemisah: -6.712345, 108.556789');
+  simpanTitik({lat,lng,akur:null},'Titik sekolah disimpan.')};
+ const h=$('#hapustitik');if(h)h.onclick=()=>{if(confirm('Hapus titik sekolah? Selama kosong, absen dari mana saja diterima.'))simpanTitik({lat:null,lng:null,akur:null},'Titik sekolah dihapus.')};
  $('#frad').onsubmit=async e=>{e.preventDefault();try{await db.set('pengaturan','sekolah',{radius:Number(new FormData(e.target).get('radius'))});await atur();alert('Radius disimpan.')}catch(er){alert('Gagal menyimpan: '+er.message)}};
 }
 async function tetapkanLokasi(b,lanjut){
@@ -469,7 +488,7 @@ async function crud(k,month=''){
  if(k==='guru'){data.forEach(x=>x.kelompok=kelompok(x));data.sort((a,b)=>KELOMPOK.indexOf(a.kelompok)-KELOMPOK.indexOf(b.kelompok))}
  const i=sum(data,'Pemasukan'),o=sum(data,'Pengeluaran');
  $('#view').innerHTML=`<h1>${MENU[user.role].find(x=>x[0]===k)[1]}</h1>${m.month?`<div class="stats">${stat('Pemasukan',rp(i))}${stat('Pengeluaran',rp(o))}${stat('Selisih',rp(i-o))}</div>`:''}<div class="bar">${m.month?`<input type="month" id="bln" value="${month}" aria-label="Bulan">`:''}<input id="cari" placeholder="Cari…">${can?'<button id="add">+ Tambah</button>':''}${can&&k==='guru'?'<button class="s" id="imp">Impor data guru</button><input type="file" id="berkas" accept=".json" hidden>':''}${exp}</div><div id="tb"></div>`;
- const aksi=x=>[x.sppId?'Otomatis dari SPP':can?`${m.noEdit?'':`<button class="s" data-e="${esc(x.id)}">Ubah</button>`}<button class="d" data-d="${esc(x.id)}">Hapus</button>`:'',k==='guru'&&can&&!x.akunId&&x.mapel!=='Kepala Madrasah'?`<button class="s" data-a="${esc(x.id)}">Buat akun</button>`:'',k==='guru'&&can&&!x.akunId&&x.mapel!=='Kepala Madrasah'?`<button class="s" data-t="${esc(x.id)}">Tautkan akun</button>`:'',k==='siswa'?`<button class="s" data-v="${esc(x.id)}">Profil</button>`:''].join(''),ada=can||k==='siswa';
+ const aksi=x=>[x.sppId?'Otomatis dari SPP':can?`${m.noEdit?'':`<button class="s" data-e="${esc(x.id)}">Ubah</button>`}<button class="d" data-d="${esc(x.id)}">Hapus</button>`:'',k==='guru'&&can&&!x.akunId&&x.mapel!=='Kepala Madrasah'?`<button class="s" data-a="${esc(x.id)}">Buat akun</button>`:'',k==='guru'&&can&&!x.akunId&&x.mapel!=='Kepala Madrasah'?`<button class="s" data-t="${esc(x.id)}">Tautkan akun</button>`:'',k==='guru'&&can&&x.akunId&&x.mapel!=='Kepala Madrasah'?`<button class="s" data-l="${esc(x.akunId)}">Masuk akun</button>`:'',k==='siswa'?`<button class="s" data-v="${esc(x.id)}">Profil</button>`:''].join(''),ada=can||k==='siswa';
  const baris=x=>`<tr>${m.f.map(f=>`<td>${f[0]==='jumlah'?rp(x.jumlah):esc(f[0]==='siswaId'?x.nama:x[f[0]])}</td>`).join('')}${ada?`<td class="act"><div class="aksi">${aksi(x)}</div></td>`:''}</tr>`;
  const draw=(q='')=>{const l=data.filter(x=>[['nama'],...m.f].some(f=>String(x[f[0]]??'').toLowerCase().includes(q)));
   $('#tb').innerHTML=table([...m.f.map(f=>f[1]),...(ada?['<span class="act">Aksi</span>']:[])],l.map((x,n)=>(k==='guru'&&x.kelompok!==l[n-1]?.kelompok?`<tr class="grup"><td colspan="${m.f.length+(ada?1:0)}">${x.kelompok}<span>${l.filter(y=>y.kelompok===x.kelompok).length}</span></td></tr>`:'')+baris(x)))};
@@ -479,6 +498,7 @@ async function crud(k,month=''){
  if(m.month)$('#bln').onchange=e=>crud(k,e.target.value);
  if(can)$('#add').onclick=()=>k==='guru'?akunForm('guru'):form(k,{},month);
  $('#tb').onclick=async e=>{const d=e.target.dataset;
+  if(d.l)lihatAkun((await db.list('users')).find(u=>(u.pid||u.id)===d.l));
   if(d.t)tautkan(data.find(x=>x.id===d.t));
   if(d.a)akunForm('guru',data.find(x=>x.id===d.a));
   if(d.v)profil(data.find(x=>x.id===d.v));
@@ -555,7 +575,7 @@ function lencana(){
  e.textContent=n>99?'99+':n;e.hidden=!n;
 }
 async function cekNotif(){
- if(!user)return;const u=user.uid;let n;try{n=await susunNotif()}catch{return}
+ if(!user||user.tiru)return;const u=user.uid;let n;try{n=await susunNotif()}catch{return}
  if(!user||user.uid!==u)return;
  daftarNotif=n;lencana();
  const sudah=nbaca('kabar'),dibaca=nbaca('baca'),baru=n.filter(x=>!sudah.includes(x.id)&&!dibaca.includes(x.id));
@@ -589,6 +609,21 @@ function mulaiNotif(){
 }
 $('#bel').onclick=panelNotif;
 $('#toast').onclick=panelNotif;
+
+/* ===== LIHAT AKUN GURU (operator) ===== */
+let asli=null;
+function pakai(u){
+ user=u;$('#who').innerHTML=`<b>${esc(u.nama)}</b><small>${ROLE[u.role]}</small>`;$('#av').textContent=(u.nama||'?')[0].toUpperCase();
+ document.body.classList.toggle('tiru',!!u.tiru);$('#tiru').hidden=!u.tiru;$('#bel').hidden=!!u.tiru;$('#toast').hidden=true;
+ if(u.tiru)$('#tiru span').textContent=`Melihat akun ${u.nama} (bisa mengisi & mengedit)`;
+ if($('#dlg').open)$('#dlg').close();go('beranda');
+}
+async function lihatAkun(x){
+ if(user.role!=='operator'||!x)return;
+ if(x.role!=='guru')return alert('Hanya akun berperan Guru yang bisa dimasuki.');
+ asli=user;pakai({uid:x.pid||x.id,nama:x.nama,role:'guru',tiru:true});
+}
+$('#tiru button').onclick=()=>{const u=asli;asli=null;pakai(u)};
 
 /* hiasan tampilan */
 const PENDEK={atur:'Jam Absen',hadir:'Absen',beranda:'Beranda',akun:'Akun',guru:'Guru',siswa:'Siswa',jadwal:'Jadwal',absen:'Kehadiran',murid:'Presensi',transaksi:'Kas',spp:'SPP',pengumuman:'Info'};
