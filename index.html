@@ -239,6 +239,11 @@ tbody tr:nth-child(4n+1) td.judul::before{background:#dcf3e8;color:#0b5c43}tbody
 .ab-ingat{background:#fff6e5;border:1px solid #efcf8a;border-radius:16px;padding:14px;margin-bottom:12px;color:#7a4a00}.ab-ingat small{display:block;margin:4px 0 10px}.ab-ingat div{display:flex;flex-wrap:wrap;gap:6px}
 .ab-simpan{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:100%;min-height:50px;box-shadow:0 10px 24px -8px #0b4d39aa;z-index:3}
 @media(prefers-reduced-motion:no-preference){.ab{animation:swm .4s ease backwards;animation-delay:calc(var(--i)*40ms)}}
+.ac{margin:0 0 12px;padding:14px;border-radius:18px;color:#fff;background:linear-gradient(135deg,#7a4a00,#c98212);box-shadow:0 10px 24px -14px #7a4a00}.ac header-ac{display:block}.ac header-ac b{display:block;font-size:15px}.ac header-ac small{opacity:.9}.ac p{margin-top:8px;font-weight:800}.ac-angka{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.ac-angka span{text-align:center;font-size:11px;background:#ffffff2b;border-radius:12px;padding:6px 0}.ac-angka b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+@media print{#acara{display:none}}
+.ac-pilih{max-height:200px;overflow:auto;border:1px solid var(--l);border-radius:12px;padding:6px 10px;margin-bottom:12px}.ac-pilih label{display:flex;gap:8px;align-items:center;margin:0;padding:7px 0}.ac-pilih input{width:auto}
+#ac-muncul{position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:24px;background:#0008}#ac-muncul>div{width:100%;max-width:340px;text-align:center;padding:26px 20px;border-radius:24px;background:#fff;color:var(--t)}#ac-muncul i{display:inline-block;font-style:normal;font-size:52px}#ac-muncul small{display:block;color:#9a5b00;font-weight:800}#ac-muncul h2{margin:6px 0}#ac-muncul p{margin-bottom:8px}#ac-muncul button{width:100%;margin-top:10px}
+@media(prefers-reduced-motion:no-preference){#ac-muncul>div{animation:swm .35s ease both}#ac-muncul i{animation:goyang 1.6s ease-in-out infinite}}
 </style></head><body>
 <div id="login"><div class="box" id="lb"><p>Memuat… Jika tulisan ini tidak hilang, buka file ini di Chrome (bukan pratinjau file).</p></div></div>
 <div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><button id="bel" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0"/></svg><em hidden></em></button><div id="who"></div><i id="av"></i></header><div id="tiru" hidden><span></span><button>Kembali ke operator</button></div><main id="view"></main></div>
@@ -437,7 +442,7 @@ function pasangTanda(){
 async function tandaiPengumuman(){
  if(!user)return;const u=user.uid;
  try{const info=await db.list('pengumuman');if(user?.uid!==u)return;
-  const b=sudahBaca();jmlBaru=info.filter(x=>!b.includes(x.id)).length;pasangTanda()}catch{}}
+  const b=sudahBaca();jmlBaru=info.filter(x=>untukSaya(x)&&!b.includes(x.id)).length;pasangTanda()}catch{}}
 function gambarPengumuman(data,l,can){
  const b=sudahBaca();data.forEach(x=>{if(!b.includes(x.id))tampilBaru.add(x.id)});
  store.setItem(kunciBaca(),JSON.stringify([...new Set([...b,...data.map(x=>x.id)])]));
@@ -510,7 +515,7 @@ async function home(){
   const belum=s.filter(x=>!p.some(y=>y.siswaId===x.id&&y.bulan===bln));
   c.push(card(`Belum bayar SPP bulan ini (${belum.length})`,belum.slice(0,6).map(x=>esc(`${x.nama} · kelas ${x.kelas}`)),'spp'));
  }
- c.push(card('Pengumuman terbaru',info.sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).slice(0,3).map(x=>`<b>${esc(x.judul)}</b> (${esc(x.tanggal)})<br>${esc(x.isi)}`),'pengumuman'));
+ c.push(card('Pengumuman terbaru',info.filter(untukSaya).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).slice(0,3).map(x=>`<b>${esc(x.judul)}</b> (${esc(x.tanggal)})<br>${esc(x.isi)}`),'pengumuman'));
  if(page!=='beranda')return;
  $('#view').innerHTML=`<h1>Assalamu’alaikum, ${esc(user.nama)}<small>${new Date().toLocaleDateString('id-ID',{dateStyle:'full'})}</small></h1><div class="stats">${h}</div><div class="grid">${c.join('')}</div>`;
  $('#view').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
@@ -1158,6 +1163,51 @@ async function imporGtk(berkas,halaman){
    alert('Data GTK tersimpan.'+(lewat.length?'\nTidak ditemukan di Data Guru (hanya masuk Data PTK):\n'+lewat.join('\n'):''));crud(halaman)
   }catch(e){alert('Gagal impor: '+e.message+(/permission/i.test(e.message)?' Periksa aturan koleksi guru dan ptk di Rules Firestore.':''))}
 }
+/* pengingat acara: disimpan di koleksi pengumuman (terbaca semua akun), hitung mundur tampil di setiap halaman */
+let dataAcara=[],muatAcaraPada=0,pemilikAcara=null;
+async function formAcara(x){
+ const d=$('#dlg'),guru=(await db.list('guru')).map(g=>g.nama).sort((a,b)=>a.localeCompare(b)),pilih=x.untuk||[];
+ d.innerHTML=`<form id="fa"><h1>${x.id?'Ubah':'Tambah'} pengingat acara</h1><label>Nama acara<input name="judul" required value="${esc(x.judul||'')}" placeholder="Contoh: HAB Kemenag"></label><label>Tanggal acara<input type="date" name="acara" required min="${today()}" value="${esc(x.acara||'')}"></label><label>Jam mulai<input type="time" name="jam" required value="${esc(x.jam||'07:00')}"></label><label>Keterangan<textarea name="isi" required placeholder="Tempat, seragam, dan lainnya">${esc(x.isi||'')}</textarea></label><label>Dibagikan kepada<select id="kepada"><option value="semua">Semua guru & staf</option><option value="pilih"${pilih.length?' selected':''}>Beberapa guru</option></select></label><div class="ac-pilih"${pilih.length?'':' hidden'}>${guru.map(n=>`<label><input type="checkbox" value="${esc(n)}"${pilih.some(p=>samaNama(p,n))?' checked':''}> ${esc(n)}</label>`).join('')}</div><div class="bar"><button>Bagikan</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
+ d.showModal();$('#batal').onclick=()=>d.close();
+ $('#kepada').onchange=e=>d.querySelector('.ac-pilih').hidden=e.target.value!=='pilih';
+ $('#fa').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target)),untuk=$('#kepada').value==='pilih'?[...d.querySelectorAll('.ac-pilih input:checked')].map(c=>c.value):[];
+  if($('#kepada').value==='pilih'&&!untuk.length)return alert('Pilih minimal satu guru.');
+  try{await db.set('pengumuman',x.id||'acara_'+uuid(),{...o,untuk,tanggal:x.tanggal||today()});d.close();muatAcaraPada=0;crud('pengumuman')}catch(er){alert('Gagal menyimpan: '+er.message)}};
+}
+function sisaWaktu(x,kini=Date.now()){
+ let t=Math.max(0,Math.floor((new Date(x.acara+'T'+(x.jam||'07:00'))-kini)/1000));
+ return[['hari',86400],['jam',3600],['menit',60],['detik',1]].map(([n,u])=>{const v=Math.floor(t/u);t%=u;return[v,n]});
+}
+/* muncul sekali di tiap tahap: acara baru, H-1, 1 jam lagi, mulai */
+function ingatkanAcara(l){
+ if(user.tiru||$('#ac-muncul'))return;
+ for(const x of l){
+  const sisa=new Date(x.acara+'T'+(x.jam||'07:00'))-Date.now();
+  if(sisa<=0&&x.acara!==today())continue;
+  const [tahap,judul]=sisa<=0?['mulai','Acara dimulai']:sisa<=36e5?['j1','Kurang dari 1 jam lagi']:sisa<=864e5?['h1','Kurang dari 24 jam lagi']:['baru','Ada acara baru'];
+  const kunci=[x.id,x.acara,x.jam,tahap].join('|');
+  if(nbaca('acara').includes(kunci))continue;
+  nsimpan('acara',[...nbaca('acara'),kunci]);
+  const el=document.createElement('div');el.id='ac-muncul';el.setAttribute('role','alertdialog');
+  el.innerHTML=`<div><i>🔔</i><small>${judul}</small><h2>${esc(x.judul)}</h2><p>${esc(tglID(x.acara))} · pukul ${esc(String(x.jam||'07:00').replace(':','.'))}</p><p>${esc(x.isi)}</p><button>Oke, siap</button></div>`;
+  document.body.append(el);el.querySelector('button').onclick=()=>el.remove();
+  bunyi();
+  if(!audio||audio.state!=='running')addEventListener('pointerdown',()=>setTimeout(bunyi,150),{once:true});
+  if(document.hidden&&window.Notification?.permission==='granted')navigator.serviceWorker?.getRegistration().then(g=>g?.showNotification(judul+': '+x.judul,{body:x.isi,icon:'icons/icon-192.png',tag:kunci})).catch(()=>{});
+  return;
+ }
+}
+async function detakAcara(){
+ let el=$('#acara');
+ if(!el){el=document.createElement('section');el.id='acara';$('#view').before(el)}
+ if(!user){el.innerHTML='';$('#ac-muncul')?.remove();dataAcara=[];pemilikAcara=null;return}
+ if(pemilikAcara!==user||Date.now()-muatAcaraPada>60000){pemilikAcara=user;muatAcaraPada=Date.now();try{dataAcara=(await db.list('pengumuman')).filter(x=>x.acara)}catch(e){}}
+ const l=dataAcara.filter(x=>x.acara>=today()&&untukSaya(x)).sort((a,b)=>(a.acara+a.jam).localeCompare(b.acara+b.jam)).slice(0,3);
+ const html=l.map(x=>{const w=sisaWaktu(x),mulai=w.every(v=>!v[0]);return`<div class="ac"><header-ac><b>📅 ${esc(x.judul)}</b><small>${esc(tglID(x.acara))} · pukul ${esc(String(x.jam||'07:00').replace(':','.'))}</small></header-ac>${mulai?'<p>Acara berlangsung hari ini</p>':`<div class="ac-angka">${w.map(([v,n])=>`<span><b>${pad(v)}</b>${n}</span>`).join('')}</div>`}</div>`}).join('');
+ if(el.innerHTML!==html)el.innerHTML=html;
+ ingatkanAcara(l);
+}
+setInterval(detakAcara,1000);
 async function crud(k,month=''){
  refresh=()=>crud(k,month);
  const m=M[k],can=m.edit.includes(user.role);
@@ -1180,6 +1230,7 @@ async function crud(k,month=''){
   if(k==='siswa')return gambarSiswa(data,l,q,can);
   $('#tb').innerHTML=table([...m.f.map(f=>f[1]),...(ada?['<span class="act">Aksi</span>']:[])],l.map((x,n)=>(k==='guru'&&x.kelompok!==l[n-1]?.kelompok?`<tr class="grup"><td colspan="${m.f.length+(ada?1:0)}">${x.kelompok}<span>${l.filter(y=>y.kelompok===x.kelompok).length}</span></td></tr>`:'')+baris(k==='guru'||k==='ptk'?{...x,nama:denganGelar(x)}:x)))};
  if(k==='siswa'){const w=await kelasWali();if(w.length)data.splice(0,data.length,...data.filter(x=>w.includes(x.kelas)))}
+ if(k==='pengumuman')data.splice(0,data.length,...data.filter(untukSaya));
  draw();tools(k==='spp'?data.map(x=>({...x,siswaId:x.nama})):data,k==='guru'?[['kelompok','Kelompok'],...m.f]:m.f,k);
  if(k==='ptk')pasangPTK(data,can);
  if(k==='siswa'){$('#print').textContent='Cetak PDF / PNG';$('#print').onclick=()=>unduhSiswa(data);if(can)pasangImporSiswa(data)}
@@ -1190,6 +1241,7 @@ async function crud(k,month=''){
  if(k==='jadwal'&&user.role==='guru'){const semua=await db.list('jadwal');if(page!==k)return;$('#view h1').insertAdjacentHTML('afterend',kartuTugas(semua,user.nama))}
  if(pilihJadwal){const t=document.createElement('div');t.className='seg';t.innerHTML=[['saya','Jadwal saya'],...wk.map(w=>[w,'Kelas '+w]),['semua','Semua']].map(([v,l])=>`<button data-j="${v}" class="${v===lihatJadwal?'on':''}">${l}</button>`).join('');$('#cari').parentElement.before(t);t.querySelectorAll('button').forEach(b=>b.onclick=()=>{lihatJadwal=b.dataset.j;crud(k)})}
  if(can&&k==='jadwal'){const b=document.createElement('button');b.className='s';b.textContent='Isi jadwal 2026/2027';$('#add').after(' ',b);b.onclick=()=>isiJadwal(b)}
+ if(can&&k==='pengumuman'){const b=document.createElement('button');b.textContent='+ Pengingat acara';b.onclick=()=>formAcara({});$('#add').after(' ',b)}
  if(can&&k==='guru')pasangImporGtk();
  if(can&&k==='guru'){const b=document.createElement('button');b.className='s';b.textContent='Buat semua akun';$('#add').after(' ',b);b.onclick=()=>akunSemua(b)}
  if(can)$('#add').onclick=()=>k==='guru'?akunForm('guru'):form(k,{},month);
@@ -1198,7 +1250,7 @@ async function crud(k,month=''){
   if(d.t)tautkan(data.find(x=>x.id===d.t));
   if(d.a)akunForm('guru',data.find(x=>x.id===d.a));
   if(d.v)profil(data.find(x=>x.id===d.v));
-  if(d.e)form(k,data.find(x=>x.id===d.e),month);
+  if(d.e){const x=data.find(y=>y.id===d.e);k==='pengumuman'&&x.acara?formAcara(x):form(k,x,month)}
   if(d.d&&confirm('Hapus data ini?'))try{if(k==='spp')await db.del('transaksi','spp_'+d.d);const g=k==='guru'&&data.find(x=>x.id===d.d);if(g&&g.akunId){const u=(await db.list('users')).find(u=>(u.pid||u.id)===g.akunId);if(u?.role==='guru')await db.del('users',u.id)}await db.del(k,d.d);crud(k,month)}catch(er){alert(er.message)}};
 }
 /* impor guru dari berkas JSON; yang sudah ada (id/nama sama) dilewati */
@@ -1247,6 +1299,7 @@ async function form(k,x,month){
 
 /* ===== NOTIFIKASI ===== */
 let cache={},ntimer,ncek,daftarNotif=[],audio;
+const untukSaya=x=>!x.untuk?.length||['operator','kepsek'].includes(user.role)||x.untuk.some(n=>samaNama(n,user.nama));
 const nbaca=k=>{try{return JSON.parse(store.getItem('ms_n_'+k+'_'+user.uid))||[]}catch{return[]}};
 const nsimpan=(k,v)=>{try{store.setItem('ms_n_'+k+'_'+user.uid,JSON.stringify(v.slice(-400)))}catch{}};
 const bersuara=()=>store.getItem('ms_bunyi')!=='mati';
@@ -1263,7 +1316,7 @@ async function susunNotif(){
  const [info,absenData,jad]=await Promise.all(['pengumuman','absen','jadwal'].map(dataN)),n=[],r=user.role;
  const d=new Date();d.setDate(d.getDate()-30);const batas=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
  const buka=p=>MENU[r].some(m=>m[0]===p)?p:'beranda';
- for(const x of info||[])if(x.tanggal>=batas)n.push({id:'p:'+x.id,w:x.tanggal,judul:'Pengumuman: '+x.judul,isi:x.isi,ke:buka('pengumuman')});
+ for(const x of info||[])if(x.tanggal>=batas&&untukSaya(x))n.push({id:'p:'+x.id,w:x.tanggal,judul:'Pengumuman: '+x.judul,isi:x.isi,ke:buka('pengumuman')});
  for(const x of absenData||[]){
   if(x.tanggal<batas)continue;
   if((r==='kepsek'||r==='operator')&&x.persetujuan==='Menunggu'&&x.uid!==user.uid)n.push({id:'i:'+x.id+':'+x.status,w:x.tanggal,judul:`Pengajuan ${x.status.toLowerCase()} dari ${x.nama}`,isi:`${tglID(x.tanggal)} · ${x.ket}`,ke:'absen'});
