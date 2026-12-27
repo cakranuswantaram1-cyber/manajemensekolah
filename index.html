@@ -468,6 +468,32 @@ async function tetapkanLokasi(b,lanjut){
  if(!confirm('Gunakan lokasi HP ini sekarang sebagai titik sekolah? Lakukan hanya saat berada di sekolah.'))return;b.disabled=true;
  try{const l=await lokasiKini();await db.set('pengaturan','sekolah',{lat:l.lat,lng:l.lng,akur:l.akur});alert(`Lokasi sekolah tersimpan (ketelitian ±${l.akur} m).`);await lanjut()}catch(er){b.disabled=false;alert('Gagal: '+er.message)}
 }
+/* operator: buat akun untuk semua guru yang belum punya */
+async function akunSemua(b){
+ const [guru,users]=await Promise.all([db.list('guru'),db.list('users')]);
+ const belum=guru.filter(g=>!g.akunId&&g.mapel!=='Kepala Madrasah');
+ if(!belum.length)return alert('Semua guru sudah punya akun.');
+ if(!confirm(`Buat akun untuk ${belum.length} guru? Login memakai NIP / PEG ID, sandi acak 6 angka.`))return;
+ const jadi=[],lewat=[];b.disabled=true;
+ for(const [i,g] of belum.entries()){
+  b.textContent=`Membuat ${i+1}/${belum.length}…`;
+  try{
+   const id=idLogin(keEmail(g.nip||''));
+   if(!id)throw Error('NIP / PEG ID kosong atau bukan angka');
+   if(users.some(u=>idLogin(u.email)===id))throw Error('NIP sudah punya akun, pakai Tautkan akun');
+   const pass=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000),{uid,email}=await buatID(id,pass);
+   await db.set('users',uid,{nama:g.nama,email,role:'guru',...(db.demo?{pass}:{})});
+   users.push({email});
+   await db.set('guru',g.id,{akunId:uid,email:id});
+   jadi.push([g.nama,id,pass]);
+  }catch(e){lewat.push(g.nama+': '+e.message)}
+ }
+ await go('guru');
+ const d=$('#dlg'),teks=jadi.map(x=>x[0]+' | login: '+x[1]+' | sandi: '+x[2]).join('\n');
+ d.innerHTML=`<h1>${jadi.length} akun dibuat</h1><p>Simpan daftar ini sekarang, sandi tidak ditampilkan lagi.</p><textarea rows="8" readonly style="width:100%">${esc(teks)}</textarea>${lewat.length?`<p><b>Dilewati:</b><br>${lewat.map(esc).join('<br>')}</p>`:''}<div class="bar"><button id="salin">Salin daftar</button><button class="s" id="batal">Tutup</button></div>`;
+ d.showModal();$('#batal').onclick=()=>d.close();
+ $('#salin').onclick=async()=>{try{await navigator.clipboard.writeText(teks);alert('Daftar disalin.')}catch{d.querySelector('textarea').select();alert('Salin manual teks yang terpilih.')}};
+}
 /* operator: menautkan akun yang sudah ada ke data guru */
 async function tautkan(g){
  const d=$('#dlg'),[u,guru]=await Promise.all([db.list('users'),db.list('guru')]);
@@ -496,6 +522,7 @@ async function crud(k,month=''){
  if($('#imp')){$('#imp').onclick=()=>$('#berkas').click();$('#berkas').onchange=e=>impor(e.target.files[0])}
  $('#cari').oninput=e=>draw(e.target.value.toLowerCase());
  if(m.month)$('#bln').onchange=e=>crud(k,e.target.value);
+ if(can&&k==='guru'){const b=document.createElement('button');b.className='s';b.textContent='Buat semua akun';$('#add').after(' ',b);b.onclick=()=>akunSemua(b)}
  if(can)$('#add').onclick=()=>k==='guru'?akunForm('guru'):form(k,{},month);
  $('#tb').onclick=async e=>{const d=e.target.dataset;
   if(d.l)lihatAkun((await db.list('users')).find(u=>(u.pid||u.id)===d.l));
