@@ -443,9 +443,34 @@ async function absen(mode='harian',val){
  <div class="bar"><input type="${mode==='harian'?'date':'month'}" id="tg" value="${val}" aria-label="Periode">${exp}</div>${mode==='bulanan'?'<p class="ket">Angka di atas adalah kehadiran hari ini.</p>':''}`+tabel;
  tools(rows.map(x=>({...x,tanggal:x.tanggal||val,status:x.status||x.kel,lokasi:x.lok?`https://www.google.com/maps?q=${x.lok.lat},${x.lok.lng}`:''})),[['tanggal','Tanggal'],['nama','Nama'],['status','Status'],['masuk','Masuk'],['pulang','Pulang'],['lokasi','Lokasi masuk'],['ket','Keterangan'],['persetujuan','Persetujuan']],'kehadiran');
  $('#tg').onchange=e=>absen(mode,e.target.value);
+ if(user.role==='operator'){const b=document.createElement('button');b.className='d';b.textContent='Hapus absen';$('#tg').parentElement.append(b);b.onclick=()=>hapusAbsen(()=>absen(mode,val))}
  $('#view').querySelectorAll('[data-terima]').forEach(b=>b.onclick=async()=>{if(!confirm('Terima absen ini sebagai hadir (misalnya tugas di luar atau GPS meleset)?'))return;b.disabled=true;try{await db.set('absen',b.dataset.terima,{persetujuan:'Diterima'});await absen(mode,val)}catch(e){b.disabled=false;alert('Gagal menyimpan: '+e.message)}});
  $('#view').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>absen(b.dataset.m));
  $('#view').querySelectorAll('[data-ok],[data-no]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await db.set('absen',b.dataset.ok||b.dataset.no,{persetujuan:b.dataset.ok?'Disetujui':'Ditolak'});await absen(mode,val)}catch(e){b.disabled=false;alert('Gagal menyimpan: '+e.message)}});
+}
+/* operator: hapus absen per orang / semua, per hari / bulan / seluruhnya */
+async function hapusAbsen(lanjut){
+ if(user.role!=='operator')return;
+ const [g,m,siswa]=await Promise.all(['absen','absen_siswa','siswa'].map(c=>db.list(c)));
+ const nama=Object.fromEntries(siswa.map(x=>[x.id,x.nama+' (kelas '+x.kelas+')']));
+ const d=$('#dlg');
+ d.innerHTML=`<form><h1>Hapus absen</h1><label>Jenis<select id="hj"><option value="absen">Guru & Tendik</option><option value="absen_siswa">Siswa</option></select></label><label>Siapa<select id="ho"></select></label><label>Rentang<select id="hr"><option value="hari">Per hari</option><option value="bulan">Per bulan</option><option value="semua">Seluruh waktu</option></select></label><label id="hl">Tanggal / bulan<input id="ht" type="date" value="${today()}"></label><p id="hn" class="ket"></p><div class="bar"><button class="d" id="hk">Hapus</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
+ const kunci=x=>$('#hj').value==='absen'?x.uid:x.siswaId;
+ const sumber=()=>$('#hj').value==='absen'?g:m;
+ const pilih=()=>{const o=$('#ho').value,r=$('#hr').value,t=$('#ht').value;return sumber().filter(x=>(!o||kunci(x)===o)&&(r==='semua'||(t&&String(x.tanggal).startsWith(t))))};
+ const hitung=()=>{const n=pilih().length;$('#hn').textContent=n+' catatan akan dihapus.';$('#hk').disabled=!n};
+ const orang=()=>{const a=new Map(sumber().map(x=>[kunci(x),$('#hj').value==='absen'?x.nama:nama[x.siswaId]||'(siswa sudah dihapus)']));
+  $('#ho').innerHTML='<option value="">Semua orang</option>'+[...a].sort((x,y)=>String(x[1]).localeCompare(String(y[1]))).map(([k,v])=>`<option value="${esc(k)}">${esc(v)}</option>`).join('');hitung()};
+ $('#hj').onchange=orang;$('#ho').onchange=hitung;$('#ht').oninput=hitung;
+ $('#hr').onchange=()=>{const r=$('#hr').value,t=$('#ht');$('#hl').hidden=r==='semua';if(r!=='semua'){t.type=r==='hari'?'date':'month';t.value=r==='hari'?today():today().slice(0,7)}hitung()};
+ $('#batal').onclick=()=>d.close();
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();const data=pilih(),c=$('#hj').value;
+  if(!$('#ho').value&&$('#hr').value==='semua'){if(prompt(`Seluruh absen (${data.length}) akan hilang permanen. Ketik HAPUS untuk melanjutkan.`)!=='HAPUS')return}
+  else if(!confirm(`Hapus permanen ${data.length} catatan absen?`))return;
+  $('#hk').disabled=true;$('#hk').textContent='Menghapus…';
+  try{for(let i=0;i<data.length;i+=50)await Promise.all(data.slice(i,i+50).map(x=>db.del(c,x.id)));d.close();await lanjut();alert(data.length+' catatan dihapus.')}
+  catch(er){d.close();await lanjut();alert('Gagal menghapus: '+er.message)}};
+ d.showModal();orang();
 }
 /* operator: jam absen masuk & lokasi sekolah */
 async function atur(){
