@@ -259,7 +259,14 @@ tbody tr:nth-child(4n+1) td.judul::before{background:#dcf3e8;color:#0b5c43}tbody
 @keyframes knputar{from{transform:rotate(-90deg) scale(.6);opacity:0}}@keyframes knpop{from{transform:scale(.7);opacity:0}}@keyframes knmasuk{from{opacity:0;transform:translateX(24px)}}@keyframes kncek{from{stroke-dashoffset:40}}@keyframes knjatuh{0%{opacity:1}100%{opacity:1;transform:translateY(105vh) rotate(540deg)}}}
 .tt{background:#fff;border:1px solid var(--l);border-radius:18px;overflow:hidden}.tt summary{display:flex;gap:12px;align-items:center;padding:12px;cursor:pointer;list-style:none}.tt summary>i{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:15px;background:linear-gradient(135deg,#0f6b4f,#2bb98a);color:#fff;font-style:normal;font-weight:800}.tt summary p{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0}.tt summary span{padding:3px 8px;border-radius:99px;background:#fdf0cf;color:#7a5a12;font-size:11px;font-weight:700}.tt>div{display:grid;gap:10px;padding:0 12px 12px}.tt select,.tt input{width:100%;padding:11px;border:1px solid var(--l);border-radius:12px;background:#fff}.tt-pil{display:flex;flex-wrap:wrap;gap:6px}.tt-pil button{padding:8px 12px;border-radius:99px;background:var(--soft);color:var(--p);font-size:12px}.tt-pil button.on{background:var(--p);color:#fff}
 @media(prefers-reduced-motion:no-preference){.tt{animation:knmasuk .4s ease backwards;animation-delay:calc(var(--i)*40ms)}}
+.kas-aksi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}.kas-aksi button{padding:14px}.kas-aksi button+button{background:#b9741a}
+.kas-tren{grid-template-columns:repeat(6,1fr)!important}.am-grafik .kas-tren s{gap:3px;padding:0 3px}.am-grafik .kas-tren s i+i{background:linear-gradient(#f1d27d,#c79a3b)}
+.kas-donat{display:grid;place-items:center;width:180px;height:180px;margin:14px auto;border-radius:50%}.kas-donat span{display:grid;place-content:center;text-align:center;width:128px;height:128px;border-radius:50%;background:#fff;font-weight:800;font-size:14px}.kas-donat small{color:var(--m);font-weight:500}
+.kas-leg{display:grid;grid-template-columns:10px 1fr auto;gap:4px 8px;align-items:center;margin-top:10px;font-size:12px}.kas-leg i{width:10px;height:10px;border-radius:3px}.kas-leg u{grid-column:1/-1;height:6px;border-radius:9px;background:var(--soft);overflow:hidden}.kas-leg s{display:block;height:100%}
+.kn-list button.kas-item{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;width:100%;padding:12px;text-align:left;background:#fff;color:var(--t);border:1px solid var(--l);border-radius:18px;opacity:1}.kas-item>i{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:#e3f4ec;color:#0f8a63;font-style:normal;font-size:20px}.kas-item.keluar>i{background:#fdf0cf;color:#a96b08}.kas-item b{display:block;font-size:13px}.kas-item small{display:block;color:var(--m);font-size:11px;font-weight:500}.kas-item>span+span{text-align:right}.kas-item>span+span b{color:#0f8a63}.kas-item.keluar>span+span b{color:#a96b08}
+@media(prefers-reduced-motion:no-preference){.kas-donat{animation:knputar .9s ease both}.kas-leg s{animation:melebar 1s ease both;transform-origin:left}.kas-item{animation:knmasuk .4s ease backwards;animation-delay:calc(var(--i)*40ms)}}
 /* amal jumat */
+
 .am-cetak select{width:100%;min-width:0;padding:12px;border:1px solid var(--l);border-radius:12px;background:#fff}
 .am-cetak{margin:14px 0}.am-cetak>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.am-cetak button{padding:11px 4px;font-size:13px}
 .am-petugas,.am-grafik,.am-jumat,.am-kls{background:#fff;border:1px solid var(--l);border-radius:20px;box-shadow:0 10px 26px -18px #0b4d3966}
@@ -282,6 +289,8 @@ tbody tr:nth-child(4n+1) td.judul::before{background:#dcf3e8;color:#0b5c43}tbody
 .am-total{position:sticky;z-index:3;display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:14px 18px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#0b4d39,#17895f);box-shadow:0 12px 28px -10px #0b4d39aa}.am-total strong{display:block;font-size:24px}.am-total button{background:#fff;color:var(--p)}
 @media(prefers-reduced-motion:no-preference){.am-hero{animation:amkilau 8s ease-in-out infinite alternate}.am-grafik s i{animation:amnaik .9s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:calc(var(--i)*60ms)}.am-kls{animation:ammasuk .4s ease backwards;animation-delay:calc(var(--i)*35ms)}.am-jumat[open]>div,.aktif .am-pilih{animation:ammasuk .25s ease}@keyframes amkilau{to{background-position:100% 0}}@keyframes amnaik{from{transform:scaleY(0)}}@keyframes ammasuk{from{opacity:0;transform:translateY(8px)}}}
 @media print{.am-petugas{display:none}.am-hero{color:#000;background:none;border:1px solid #ccc}.am-grafik s i{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+/* grafik kas: jangan ikut aturan grafik batang amal */
+.am-grafik>div.kas-donat{display:grid;grid-template-columns:1fr;place-items:center;margin:14px auto;gap:0}.am-grafik>div.kas-leg{grid-template-columns:10px 1fr auto;margin-top:10px;gap:4px 8px}.am-grafik .kas-leg span{text-align:left}.am-grafik .kas-leg s{display:block;height:100%;margin:0;border-radius:9px}
 </style></head><body>
 <div id="login"><div class="box" id="lb"><p>Memuat… Jika tulisan ini tidak hilang, buka file ini di Chrome (bukan pratinjau file).</p></div></div>
 <div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><button id="bel" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0"/></svg><em hidden></em></button><div id="who"></div><i id="av"></i></header><div id="tiru" hidden><span></span><button>Kembali ke operator</button></div><main id="view"></main></div>
@@ -496,7 +505,7 @@ async function go(p){
  page=p;$('#app').classList.remove('open');dirty=false;clearInterval(timer);refresh=p==='beranda'?home:null;
  $('#nav').innerHTML=`<b>${esc(NAMA_SEKOLAH)}</b>`+MENU[user.role].map(([k,v])=>`<button data-p="${k}" class="${k===p?'on':''}">${ico(k)}${v}</button>`).join('')+`<button data-out>${ico('keluar')}Keluar</button>`;
  $('#view').innerHTML='Memuat…';
- try{await muatJam();await(p==='beranda'?home():p==='hadir'?hadir():p==='atur'?atur():p==='absen'?absen():p==='murid'?murid():p==='akun'?akun():p==='amal'?amal():p==='amalp'?amalPetugas():p==='kelas'?kenaikan():p==='tugas'?tugasTambahan():p==='identitas'?identitas():crud(p))}
+ try{await muatJam();await(p==='beranda'?home():p==='hadir'?hadir():p==='atur'?atur():p==='absen'?absen():p==='murid'?murid():p==='akun'?akun():p==='amal'?amal():p==='amalp'?amalPetugas():p==='kelas'?kenaikan():p==='tugas'?tugasTambahan():p==='transaksi'?bukuKas():p==='identitas'?identitas():crud(p))}
  catch(e){$('#view').innerHTML=`<p>Data gagal dimuat: ${esc(e.message)}. Cek koneksi dan aturan Firestore.</p>`}
  tandaiPengumuman();
 }
@@ -716,6 +725,75 @@ async function tugasTambahan(buka=''){
  });
  $('#tt-cari').oninput=e=>{const q=e.target.value.toLowerCase();kartu.forEach(k=>k.hidden=!k.dataset.cari.includes(q))};
  tools(guru.map(g=>({nama:g.nama,tugas:(g.tugas||[]).join(', ')})),[['nama','Nama guru'],['tugas','Tugas tambahan']],'tugas-tambahan');
+}
+
+/* ===== BUKU KAS LENGKAP ===== */
+var kasJenis='B',kasKunci='';
+const kasKel=(j,t)=>j==='A'?'semua':kunciAm(j,t),kasNama=(j,k)=>j==='A'?'Semua periode':namaAm(j,k);
+const kasWarna=['#0f8a63','#c79a3b','#2f6fd0','#8a66d6','#d9575f','#e07a1f','#1aa3a3','#7d8b85','#b23a78'];
+const kasMasuk=x=>x.jenis==='Pemasukan',kasNilai=x=>(kasMasuk(x)?1:-1)*(Number(x.jumlah)||0);
+function kasDonat(judul,data){
+ const g={};data.forEach(x=>g[x.kategori]=(g[x.kategori]||0)+Number(x.jumlah));
+ const l=Object.entries(g).sort((a,b)=>b[1]-a[1]),t=l.reduce((n,x)=>n+x[1],0);let a=0;
+ const arc=l.map(([,v],i)=>`${kasWarna[i%9]} ${a}% ${a+=v/t*100}%`).join(',');
+ return`<div class="am-grafik"><b>${judul}</b>${t?`<div class="kas-donat" style="background:conic-gradient(${arc})"><span><small>Total</small>${rp(t)}</span></div>${l.map(([k,v],i)=>`<div class="kas-leg"><i style="background:${kasWarna[i%9]}"></i><span>${esc(k)} · ${Math.round(v/t*100)}%</span><b>${rp(v)}</b><u><s style="width:${v/l[0][1]*100}%;background:${kasWarna[i%9]}"></s></u></div>`).join('')}`:'<small>Belum ada data.</small>'}</div>`;
+}
+function kasKanvas(data,awal,periode,bendahara,kepala){
+ const W=1754,T=1240,per=16,n=Math.max(1,Math.ceil(data.length/per)),kol=[70,170,520,230,205,205,214];let saldo=awal;
+ return Array.from({length:n},(_,h)=>{
+  const c=document.createElement('canvas'),g=c.getContext('2d');c.width=W;c.height=T;
+  const tulis=(t,x,y,uk,tebal=500,warna='#14211c',rata='center',lebar)=>{g.fillStyle=warna;g.textAlign=rata;g.textBaseline='middle';g.font=`${tebal} ${uk}px "Plus Jakarta Sans",sans-serif`;g.fillText(t,x,y,lebar)};
+  const baris=(y,isi,latar,warna='#14211c',tebal=500)=>{let x=70;kol.forEach((w,i)=>{g.fillStyle=latar;g.fillRect(x,y,w,44);g.strokeStyle='#c9d6d0';g.strokeRect(x,y,w,44);const r=i>3?'right':i===2||i===3?'left':'center';tulis(isi[i]??'',r==='right'?x+w-10:r==='left'?x+10:x+w/2,y+23,20,tebal,warna,r,w-16);x+=w})};
+  g.fillStyle='#fff';g.fillRect(0,0,W,T);g.fillStyle='#0b4d39';g.fillRect(0,0,W,140);g.fillStyle='#c79a3b';g.fillRect(0,140,W,7);
+  tulis('BUKU KAS UMUM',W/2,55,44,800,'#fff');tulis(NAMA_SEKOLAH+'  ·  '+periode,W/2,108,24,500,'#dcefe6');
+  baris(175,['No','Tanggal','Uraian','Kategori','Pemasukan','Pengeluaran','Saldo'],'#0f6b4f','#fff',700);
+  baris(219,['','','Saldo awal','','','',rp(awal)],'#fdf0cf','#14211c',700);
+  data.slice(h*per,(h+1)*per).forEach((x,i)=>{saldo+=kasNilai(x);baris(263+i*44,[h*per+i+1,x.tanggal.split('-').reverse().join('/'),x.uraian,x.kategori,kasMasuk(x)?rp(x.jumlah):'-',kasMasuk(x)?'-':rp(x.jumlah),rp(saldo)],i%2?'#f1f6f3':'#fff')});
+  if(h===n-1){const y=263+(data.length-h*per)*44;baris(y,['','','JUMLAH','',rp(sum(data,'Pemasukan')),rp(sum(data,'Pengeluaran')),rp(saldo)],'#fdf0cf','#14211c',800);
+   [['Mengetahui, Kepala Madrasah',kepala,360],['Bendahara',bendahara,W-360]].forEach(([j,nm,x])=>{tulis(j,x,1040,22,700);tulis('( '+(nm||'..............................')+' )',x,1170,22,700,'#14211c','center',520)})}
+  tulis(`Halaman ${h+1} dari ${n}`,W-70,1215,18,500,'#66756e','right');return c});
+}
+function kasForm(x){
+ const d=$('#dlg'),kat=[...new Set([...M.transaksi.f[2][2],x.kategori].filter(Boolean))];
+ d.innerHTML=`<form><h1>${x.id?'Ubah':'Tambah'} transaksi</h1><label>Jenis<select name="jenis">${['Pemasukan','Pengeluaran'].map(v=>`<option ${v===x.jenis?'selected':''}>${v}</option>`).join('')}</select></label><label>Tanggal<input type="date" name="tanggal" value="${esc(x.tanggal||today())}" required></label><label>Kategori<select name="kategori">${kat.map(v=>`<option ${v===x.kategori?'selected':''}>${esc(v)}</option>`).join('')}</select></label><label>Uraian<input name="uraian" value="${esc(x.uraian)}" required></label><label>Jumlah (Rp)<input id="kas-jml" inputmode="numeric" value="${x.jumlah?titikAm(x.jumlah):''}" required></label><div class="tt-pil">${[5000,10000,50000,100000,500000,1000000].map(v=>`<button type="button" data-n="${v}">+${titikAm(v)}</button>`).join('')}</div><button id="kas-ok" style="margin-top:12px">Simpan</button> ${x.id?'<button type="button" class="d" id="kas-hapus">Hapus</button>':''} <button type="button" class="s" id="kas-batal">Batal</button></form>`;
+ d.showModal();const j=$('#kas-jml'),angka=()=>Number(j.value.replace(/\D/g,''))||0;
+ j.oninput=()=>j.value=angka()?titikAm(angka()):'';d.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>j.value=titikAm(angka()+Number(b.dataset.n)));
+ $('#kas-batal').onclick=()=>d.close();
+ const h=$('#kas-hapus');if(h)h.onclick=async()=>{if(!confirm('Hapus transaksi ini?'))return;try{await db.del('transaksi',x.id);d.close();await bukuKas()}catch(e){alert('Gagal menghapus: '+e.message)}};
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();const o={...Object.fromEntries(new FormData(e.target)),jumlah:angka()};if(!o.jumlah)return alert('Jumlah belum diisi.');$('#kas-ok').disabled=true;
+  try{await db.set('transaksi',x.id,o);d.close();kasKunci=kasKel(kasJenis,o.tanggal);await bukuKas()}catch(er){$('#kas-ok').disabled=false;alert('Gagal menyimpan: '+er.message)}};
+}
+async function bukuKas(){
+ refresh=bukuKas;
+ const can=M.transaksi.edit.includes(user.role),semua=(await db.list('transaksi')).filter(x=>x.tanggal).sort((a,b)=>a.tanggal.localeCompare(b.tanggal));
+ const j=kasJenis;if(!kasKunci)kasKunci=kasKel(j,today());const k=kasKunci;
+ const data=semua.filter(x=>kasKel(j,x.tanggal)===k),awal=j==='A'?0:semua.filter(x=>kasKel(j,x.tanggal)<k).reduce((n,x)=>n+kasNilai(x),0);
+ const masuk=sum(data,'Pemasukan'),keluar=sum(data,'Pengeluaran'),akhir=awal+masuk-keluar;
+ const ujung=(k===kasKel(j,today())?today():data.at(-1)?.tanggal||today()).slice(0,7);
+ const tren=[5,4,3,2,1,0].map(i=>{const d=new Date(ujung+'-15T12:00');d.setMonth(d.getMonth()-i);const b=d.getFullYear()+'-'+pad(d.getMonth()+1),l=semua.filter(x=>x.tanggal.startsWith(b));return[blnAm(b,{month:'short'}),sum(l,'Pemasukan'),sum(l,'Pengeluaran')]}),maks=Math.max(1,...tren.flatMap(x=>[x[1],x[2]]));
+ let saldo=awal;const baris=data.map(x=>({x,saldo:saldo+=kasNilai(x)})).reverse();
+ const periode=[...new Set([k,kasKel(j,today()),...semua.map(x=>kasKel(j,x.tanggal))])].sort().reverse();
+ $('#view').innerHTML=`<h1>${user.role==='kepsek'?'Laporan Keuangan':'Buku Kas'}</h1>
+ <div class="bar"><select id="kas-j" aria-label="Jenis periode">${[['B','Bulanan'],['S','Semester'],['T','Tahun pelajaran'],['K','Tahun kalender'],['A','Semua']].map(([v,l])=>`<option value="${v}" ${v===j?'selected':''}>${l}</option>`).join('')}</select><select id="kas-k" aria-label="Periode">${periode.map(v=>`<option value="${v}" ${v===k?'selected':''}>${kasNama(j,v)}</option>`).join('')}</select></div>
+ <div class="am-hero"><small>Saldo akhir · ${kasNama(j,k)}</small><strong data-am="${akhir}">${rp(akhir)}</strong><div><span><b>${rp(awal)}</b>Saldo awal</span><span><b data-am="${masuk}">${rp(masuk)}</b>▲ Masuk</span><span><b data-am="${keluar}">${rp(keluar)}</b>▼ Keluar</span></div></div>
+ ${can?'<div class="kas-aksi"><button data-baru="Pemasukan">＋ Pemasukan</button><button data-baru="Pengeluaran">－ Pengeluaran</button></div>':''}
+ <div class="am-grafik"><b>Arus kas 6 bulan</b><small>hijau: masuk · emas: keluar</small><div class="kas-tren">${tren.map(([l,a,b],i)=>`<span style="--i:${i}"><s><i style="height:${a/maks*100}%" title="${rp(a)}"></i><i style="height:${b/maks*100}%" title="${rp(b)}"></i></s>${l}</span>`).join('')}</div></div>
+ ${kasDonat('Pemasukan per kategori',data.filter(kasMasuk))}${kasDonat('Pengeluaran per kategori',data.filter(x=>!kasMasuk(x)))}
+ <h2 class="am-judul">Rincian transaksi (${data.length})</h2><div class="bar"><input id="kas-cari" placeholder="Cari uraian atau kategori…"><select id="kas-f" aria-label="Saring jenis"><option value="">Semua jenis</option><option>Pemasukan</option><option>Pengeluaran</option></select></div>
+ <div class="kn-list">${baris.map(({x,saldo},i)=>`<button type="button" class="kas-item ${kasMasuk(x)?'':'keluar'}" style="--i:${Math.min(i,14)}" data-id="${esc(x.id)}" data-j="${esc(x.jenis)}" data-c="${esc((x.uraian+' '+x.kategori).toLowerCase())}" ${can?'':'disabled'}><i>${kasMasuk(x)?'↓':'↑'}</i><span><b>${esc(x.uraian)}</b><small>${tglID(x.tanggal)} · ${esc(x.kategori)}</small></span><span><b>${kasMasuk(x)?'+':'−'} ${rp(x.jumlah)}</b><small>Saldo ${rp(saldo)}</small></span></button>`).join('')||'<p class="am-ket">Belum ada transaksi pada periode ini.</p>'}</div>
+ <div class="am-petugas am-cetak"><b>🖨 Buku Kas Umum (A4)</b><div><button data-ct="pdf">Unduh PDF</button><button class="s" data-ct="png">Unduh PNG</button><button class="s" id="csv">Excel (CSV)</button></div></div>`;
+ naikAm();
+ $('#kas-j').onchange=e=>{kasJenis=e.target.value;kasKunci='';bukuKas()};$('#kas-k').onchange=e=>{kasKunci=e.target.value;bukuKas()};
+ $('#view').querySelectorAll('[data-baru]').forEach(b=>b.onclick=()=>kasForm({jenis:b.dataset.baru}));
+ $('#view').querySelectorAll('.kas-item').forEach(b=>b.onclick=()=>kasForm(data.find(x=>x.id===b.dataset.id)));
+ const saring=()=>{const q=$('#kas-cari').value.toLowerCase(),f=$('#kas-f').value;$('#view').querySelectorAll('.kas-item').forEach(b=>b.style.display=b.dataset.c.includes(q)&&(!f||b.dataset.j===f)?'':'none')};
+ $('#kas-cari').oninput=saring;$('#kas-f').onchange=saring;
+ /* tools() butuh tombol cetak; dipakai hanya untuk CSV */
+ $('#view').insertAdjacentHTML('beforeend','<button id="print" hidden></button>');
+ tools(data,[['tanggal','Tanggal'],['jenis','Jenis'],['kategori','Kategori'],['uraian','Uraian'],['jumlah','Jumlah (Rp)']],'buku-kas');
+ $('#view').querySelectorAll('[data-ct]').forEach(b=>b.onclick=async()=>{try{let kepala='';try{const g=(await db.list('guru')).find(x=>x.mapel==='Kepala Madrasah');kepala=g?g.nama+(g.gelar?', '+g.gelar:''):''}catch{}
+  await document.fonts?.ready;const hal=kasKanvas(data,awal,kasNama(j,k),can?user.nama:'',kepala),simpan=(blob,nm)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
+  if(b.dataset.ct==='pdf')simpan(jadiPDF(hal),`buku-kas-${k}.pdf`);else for(const[i,c]of hal.entries())simpan(await new Promise(r=>c.toBlob(r,'image/png')),`buku-kas-${k}-${i+1}.png`)}catch(e){alert('Gagal membuat berkas: '+e.message)}});
 }
 
 /* ===== AMAL JUMAT ===== */
