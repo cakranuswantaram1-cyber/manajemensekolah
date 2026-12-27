@@ -101,10 +101,16 @@ tr.grup td{background:var(--soft);color:var(--p2);font-weight:800;font-size:13px
 .ajuan{margin-bottom:16px;border-color:var(--emas)}.aju{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--l)}.aju:last-child{border:0;padding-bottom:0}.aju span{display:block;font-size:12.5px;color:var(--m)}
 .seg{display:flex;gap:4px;background:#e7ecea;border-radius:12px;padding:4px;margin-bottom:10px}.seg button{flex:1;background:none;color:var(--m)}.seg button.on{background:#fff;color:var(--p)}
 .ket{color:var(--m);font-size:12px;margin:-6px 0 10px}
+.sandi{font-size:34px;font-weight:800;letter-spacing:.18em;text-align:center;background:var(--soft);border-radius:12px;padding:14px;margin:12px 0;user-select:all}dialog .ket{margin:0 0 14px}
+header #bel{margin-left:auto;position:relative;background:none;color:var(--p);padding:6px}header #bel svg{width:24px;height:24px;display:block}header div#who{margin-left:0}
+#bel em{position:absolute;top:0;right:-2px;background:var(--r);color:#fff;font:700 10px/17px system-ui;min-width:17px;padding:0 4px;border-radius:20px}
+#toast{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;max-width:420px;margin-left:auto;z-index:20;background:#0a3427;color:#fff;border-left:4px solid var(--emas);border-radius:12px;padding:12px 16px;box-shadow:0 12px 30px #0005;cursor:pointer}#toast b,#toast span{display:block}#toast span{font-size:12.5px;color:#cfe5dc}
+.nlist{display:grid;gap:8px;max-height:48vh;overflow:auto;margin-bottom:12px}.nitem{background:#fff;color:var(--t);border-color:var(--l);text-align:left;display:block}.nitem.baru{background:var(--soft);border-color:#bfdccc}.nitem b,.nitem span{display:block}.nitem span{font-weight:400;font-size:12.5px;color:var(--m)}
+form.card label{display:block;margin-top:12px;font-weight:600;font-size:13px}.card button{margin-top:12px}.card .ket{margin:10px 0 0}
 </style></head><body>
 <div id="login"><div class="box" id="lb"><p>Memuat… Jika tulisan ini tidak hilang, buka file ini di Chrome (bukan pratinjau file).</p></div></div>
-<div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><div id="who"></div><i id="av"></i></header><main id="view"></main></div>
-<dialog id="dlg"></dialog>
+<div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><button id="bel" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0"/></svg><em hidden></em></button><div id="who"></div><i id="av"></i></header><main id="view"></main></div>
+<div id="toast" role="status" hidden></div><dialog id="dlg"></dialog>
 <noscript><style>#lb p{display:none}tr.grup td{background:var(--soft);color:var(--p2);font-weight:800;font-size:13px}tr.grup span{display:inline-block;margin-left:8px;min-width:22px;padding:0 7px;border-radius:20px;background:var(--p);color:#fff;font-size:11px;text-align:center}
 @media(max-width:800px){tbody tr.grup{padding:9px 14px}tr.grup td{display:block;background:none;text-align:left;padding:0}tr.grup td::before{content:none}tbody tr.grup{background:var(--soft)}}
 </style></noscript>
@@ -139,7 +145,9 @@ if(!CONFIG.apiKey){
   list:async(c,uid)=>Object.entries(get(c)).map(([id,d])=>({...d,id})).filter(d=>!uid||d.uid===uid),
   set:async(c,id,d)=>{const o=get(c);id=id||uuid();o[id]={...o[id],...d};put(c,o)},
   del:async(c,id)=>{const o=get(c);delete o[id];put(c,o)},
-  logout:async()=>{user=null;clearInterval(timer);$('#app').hidden=true;$('#login').hidden=false;$('#em').value=$('#pw').value=''}};
+  versi:async id=>get('login')[id]?.v||0,
+  buat:async e=>{if([...Object.values(get('auth')),...Object.values(get('users'))].some(x=>x.email===e))throw Object.assign(Error('Sudah terdaftar.'),{code:'auth/email-already-in-use'});const id=uuid();await db.set('auth',id,{email:e});return id},
+  logout:async()=>{user=null;clearInterval(timer);clearInterval(ntimer);$('#app').hidden=true;$('#login').hidden=false;$('#em').value=$('#pw').value=''}};
 }else{
  const v='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
  const [A,U,F]=await Promise.all(['app','auth','firestore'].map(m=>import(v+m+'.js')));
@@ -148,16 +156,17 @@ if(!CONFIG.apiKey){
   list:async(c,uid)=>{const r=F.collection(fs,c);const s=await F.getDocs(uid?F.query(r,F.where('uid','==',uid)):r);return s.docs.map(d=>({...d.data(),id:d.id}))},
   set:(c,id,d)=>F.setDoc(id?F.doc(fs,c,id):F.doc(F.collection(fs,c)),d,{merge:true}),
   del:(c,id)=>F.deleteDoc(F.doc(fs,c,id)),
+  versi:async id=>{try{const d=await F.getDoc(F.doc(fs,'login',id));return d.exists()?d.data().v:0}catch{return 0}},
   login:(e,p)=>U.signInWithEmailAndPassword(auth,e,p),
   buat:async(e,p)=>{const x=A.initializeApp(CONFIG,'buat'+Date.now()),a=U.getAuth(x);await U.setPersistence(a,U.inMemoryPersistence);try{return(await U.createUserWithEmailAndPassword(a,e,p)).user.uid}finally{await A.deleteApp(x)}},
   reset:e=>U.sendPasswordResetEmail(auth,e),
-  logout:()=>{subs.forEach(f=>f());subs=[];return U.signOut(auth)},
-  watch:cb=>['guru','siswa','jadwal','pengumuman','pengaturan','absen','absen_siswa','spp','transaksi'].map(c=>F.onSnapshot(c==='absen'&&(user.role==='guru'||user.role==='keuangan')?F.query(F.collection(fs,c),F.where('uid','==',user.uid)):F.collection(fs,c),cb,()=>{}))};
+  logout:()=>{user=null;clearInterval(ntimer);subs.forEach(f=>f());subs=[];return U.signOut(auth)},
+  watch:cb=>['guru','siswa','jadwal','pengumuman','pengaturan','absen','absen_siswa','spp','transaksi'].map(c=>F.onSnapshot(c==='absen'&&(user.role==='guru'||user.role==='keuangan')?F.query(F.collection(fs,c),F.where('uid','==',user.uid)):F.collection(fs,c),s=>cb(c,s.docs.map(d=>({...d.data(),id:d.id}))),()=>{}))};
  U.onAuthStateChanged(auth,async u=>{
   if(!u){$('#app').hidden=true;$('#login').hidden=false;return}
   let s;try{s=await F.getDoc(F.doc(fs,'users',u.uid))}catch(e){alert('Gagal membaca akun: '+e.message+'. Periksa Rules Firestore.');return db.logout()}
   if(!s.exists()||!ROLE[s.data().role]){alert('Akun belum diberi peran. Hubungi operator.');return db.logout()}
-  start({uid:u.uid,...s.data()});
+  start({...s.data(),uid:s.data().pid||u.uid});
  });
 }
 
@@ -172,53 +181,80 @@ const M={
  pengumuman:{t:'Pengumuman',see:all,edit:['operator','kepsek'],f:[['tanggal','Tanggal','date'],['judul','Judul'],['isi','Isi','textarea']]}
 };
 const MENU={
- operator:[['beranda','Beranda'],['hadir','Absen Saya'],['absen','Kehadiran Guru'],['guru','Data Guru'],['akun','Akun Pengguna'],['siswa','Data Siswa'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman']],
+ operator:[['beranda','Beranda'],['hadir','Absen Saya'],['absen','Kehadiran Guru'],['guru','Data Guru'],['atur','Jam & Lokasi Absen'],['akun','Akun Pengguna'],['siswa','Data Siswa'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman']],
  kepsek:[['beranda','Beranda'],['absen','Kehadiran & Persetujuan'],['murid','Rekap Absen Siswa'],['transaksi','Laporan Keuangan'],['spp','Laporan SPP'],['guru','Data Guru'],['pengumuman','Pengumuman']],
  guru:[['beranda','Beranda'],['hadir','Absen & Izin'],['murid','Absen Siswa'],['jadwal','Jadwal Mengajar'],['siswa','Data Siswa'],['pengumuman','Pengumuman']],
  keuangan:[['beranda','Beranda'],['spp','Pembayaran SPP'],['transaksi','Buku Kas'],['siswa','Data Siswa'],['hadir','Absen Saya'],['pengumuman','Pengumuman']]};
-const ICON={hadir:'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4',beranda:'M3 11l9-8 9 8M5 10v10h14V10',akun:'M15 8a4 4 0 11-8 0 4 4 0 018 0M3 21c0-7 16-7 16 0M19 8v6M16 11h6',guru:'M12 3l10 5-10 5L2 8zM6 10v6c3 3 9 3 12 0v-6',siswa:'M13 8a4 4 0 11-8 0 4 4 0 018 0M2 21c0-7 14-7 14 0M16 4a4 4 0 010 8M22 21c0-4-2-5-4-6',jadwal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',absen:'M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0',murid:'M9 4h6v3H9zM6 5H4v16h16V5h-2M8 14l3 3 5-6',transaksi:'M3 6h18v13H3zM3 10h18M16 15h2',spp:'M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6',pengumuman:'M3 10v4h4l9 5V5l-9 5zM19 9v6',keluar:'M9 4H4v16h5M15 8l4 4-4 4M19 12H9'};
+const ICON={atur:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0',hadir:'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4',beranda:'M3 11l9-8 9 8M5 10v10h14V10',akun:'M15 8a4 4 0 11-8 0 4 4 0 018 0M3 21c0-7 16-7 16 0M19 8v6M16 11h6',guru:'M12 3l10 5-10 5L2 8zM6 10v6c3 3 9 3 12 0v-6',siswa:'M13 8a4 4 0 11-8 0 4 4 0 018 0M2 21c0-7 14-7 14 0M16 4a4 4 0 010 8M22 21c0-4-2-5-4-6',jadwal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',absen:'M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0',murid:'M9 4h6v3H9zM6 5H4v16h16V5h-2M8 14l3 3 5-6',transaksi:'M3 6h18v13H3zM3 10h18M16 15h2',spp:'M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6',pengumuman:'M3 10v4h4l9 5V5l-9 5zM19 9v6',keluar:'M9 4H4v16h5M15 8l4 4-4 4M19 12H9'};
 const ico=k=>`<svg viewBox="0 0 24 24"><path d="${ICON[k]}"/></svg>`;
 
 /* ===== LOGIN ===== */
+/* NIP / PEG ID disimpan di Firebase sebagai alamat buatan (tanpa kotak surat) */
+const DOMAIN_ID='@manajemensekolah-564bb.firebaseapp.com';
+function keEmail(v){v=String(v).trim().toLowerCase();if(v.includes('@'))return v;const n=v.replace(/[\s.-]/g,'');return /^\d{5,20}$/.test(n)?n+DOMAIN_ID:''}
+const idLogin=e=>String(e??'').endsWith(DOMAIN_ID)?e.slice(0,-DOMAIN_ID.length).replace(/\.r\d+$/,''):'';
+const namaLogin=e=>idLogin(e)||String(e??'');
+async function alamatMasuk(v){const em=keEmail(v),id=idLogin(em),n=id?await db.versi(id):0;return n?id+'.r'+n+DOMAIN_ID:em}
+/* akun NIP / PEG ID: bila alamat versi lama sudah terpakai, naik ke versi berikutnya */
+async function buatID(id,pass){
+ const awal=await db.versi(id);
+ for(let v=awal;v<awal+15;v++){const email=id+(v?'.r'+v:'')+DOMAIN_ID;
+  try{const uid=await db.buat(email,pass);if(v!==awal)await db.set('login',id,{v});return{uid,email}}
+  catch(e){if(e.code!=='auth/email-already-in-use')throw e}}
+ throw Error('Tidak bisa membuat akun untuk nomor ini.');
+}
+async function resetSandi(x){
+ const id=idLogin(x.email),pass=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
+ const baru=await buatID(id,pass);
+ await db.set('users',baru.uid,{nama:x.nama,email:baru.email,role:x.role,pid:x.pid||x.id,...(db.demo?{pass}:{})});
+ await db.del('users',x.id);
+ await akun();
+ const d=$('#dlg');d.innerHTML=`<h1>Sandi baru</h1><p>${esc(x.nama)} (${esc(ROLE[x.role])})</p><p>Login: <b>${esc(id)}</b></p><p class="sandi">${pass}</p><p class="ket">Catat atau kirim sekarang. Sandi ini tidak ditampilkan lagi.</p><button id="batal">Selesai</button>`;
+ d.showModal();$('#batal').onclick=()=>d.close();
+}
 if(db.demo&&!store.getItem('ms_users'))for(const r of all)await db.set('users','demo-'+r,{nama:ROLE[r]+' Demo',email:r+'@sekolah.id',pass:'123456',role:r});
-$('#lb').innerHTML=`<img src="logo.jpg" alt="${esc(NAMA_SEKOLAH)}" style="width:100%;border-radius:14px"><p>Masuk dengan akun Anda</p>${db.demo&&sementara?'<p role="alert" style="color:#dc2626"><b>Data tidak akan tersimpan</b> dengan cara buka ini. Untuk menyimpan data, buka lewat link https (GitHub Pages).</p>':''}<input id="em" type="email" placeholder="Email" aria-label="Email"><input id="pw" type="password" placeholder="Kata sandi" aria-label="Kata sandi"><button id="go">Masuk</button><p id="err" role="alert"></p>${db.demo?'<p>Demo: operator@ / kepsek@ / guru@ / keuangan@sekolah.id<br>Sandi: 123456</p>'+all.map(r=>`<button class="s" data-demo="${r}">Coba sebagai ${ROLE[r]}</button>`).join(''):''}`;
+$('#lb').innerHTML=`<img src="logo.jpg" alt="${esc(NAMA_SEKOLAH)}" style="width:100%;border-radius:14px"><p>Masuk dengan akun Anda</p>${db.demo&&sementara?'<p role="alert" style="color:#dc2626"><b>Data tidak akan tersimpan</b> dengan cara buka ini. Untuk menyimpan data, buka lewat link https (GitHub Pages).</p>':''}<input id="em" type="text" autocomplete="username" autocapitalize="none" placeholder="Email, NIP, atau PEG ID" aria-label="Email, NIP, atau PEG ID"><input id="pw" type="password" placeholder="Kata sandi" aria-label="Kata sandi"><button id="go">Masuk</button><p id="err" role="alert"></p>${db.demo?'<p>Demo: operator@ / kepsek@ / guru@ / keuangan@sekolah.id<br>Sandi: 123456</p>'+all.map(r=>`<button class="s" data-demo="${r}">Coba sebagai ${ROLE[r]}</button>`).join(''):''}`;
 $('#lb').onclick=e=>{const r=e.target.dataset.demo;if(r){$('#em').value=r+'@sekolah.id';$('#pw').value='123456';masuk()}};
 async function masuk(){
- const em=$('#em').value.trim().toLowerCase(),pw=$('#pw').value;
- try{if(!db.demo)return await db.login(em,pw);
-  const u=(await db.list('users')).find(x=>x.email===em&&x.pass===pw);if(!u)throw 0;start({uid:u.id,nama:u.nama,role:u.role})}
- catch{$('#err').textContent='Email atau kata sandi salah, atau koneksi bermasalah.'}
+ const pw=$('#pw').value;
+ try{const em=await alamatMasuk($('#em').value);if(!db.demo)return await db.login(em,pw);
+  const u=(await db.list('users')).find(x=>x.email===em&&x.pass===pw);if(!u)throw 0;start({uid:u.pid||u.id,nama:u.nama,role:u.role})}
+ catch{$('#err').textContent='Email/NIP/PEG ID atau kata sandi salah, atau koneksi bermasalah.'}
 }
 $('#go').onclick=masuk;$('#pw').onkeydown=e=>{if(e.key==='Enter')masuk()};
 let refresh,dirty,deb,subs=[];
-function live(){clearTimeout(deb);deb=setTimeout(()=>{const a=document.activeElement;if(user&&!dirty&&!$('#dlg').open&&!/INPUT|SELECT|TEXTAREA/.test(a?.tagName))refresh?.()},400)}
+function live(c,d){if(typeof c==='string'){cache[c]=d;if(c==='pengaturan')muatJam()}if(user)jadwalCek();clearTimeout(deb);deb=setTimeout(()=>{const a=document.activeElement;if(user&&!dirty&&!$('#dlg').open&&!/INPUT|SELECT|TEXTAREA/.test(a?.tagName))refresh?.()},400)}
 addEventListener('storage',live);
-function start(u){user=u;subs.forEach(f=>f());subs=db.watch?db.watch(live):[];$('#login').hidden=true;$('#app').hidden=false;
- $('#who').innerHTML=`<b>${esc(u.nama)}</b><small>${ROLE[u.role]}</small>`;$('#av').textContent=(u.nama||'?')[0].toUpperCase();go('beranda')}
+function start(u){user=u;cache={};subs.forEach(f=>f());subs=db.watch?db.watch(live):[];$('#login').hidden=true;$('#app').hidden=false;
+ $('#who').innerHTML=`<b>${esc(u.nama)}</b><small>${ROLE[u.role]}</small>`;$('#av').textContent=(u.nama||'?')[0].toUpperCase();go('beranda');mulaiNotif()}
 
 /* ===== AKUN (hanya operator) ===== */
 async function akunForm(role,g){
  const d=$('#dlg'),baru=role==='guru'&&!g;
- const inp=(n,l,t='text',v='')=>`<label>${l}<input name="${n}" type="${t}" value="${esc(v)}" ${t==='password'?'minlength="6"':''} required></label>`;
- d.innerHTML=`<form><h1>${role==='guru'?'Akun guru':'Akun baru'}</h1>${inp('nama','Nama lengkap','text',g?.nama)}${role?'':`<label>Peran<select name="role">${['kepsek','keuangan','operator'].map(r=>`<option value="${r}">${ROLE[r]}</option>`).join('')}</select></label>`}${baru?inp('nip','NIP / NUPTK')+inp('mapel','Mapel / tugas')+inp('hp','No. HP','tel')+`<label>Status<select name="status">${['GTY','GTT','PNS','PPPK','Non PNS'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Sertifikasi<select name="sertifikasi"><option>Belum</option><option>Sudah</option></select></label>`:''}${inp('email','Email untuk login','email')}${inp('pass','Kata sandi (min. 6)','password')}<div class="bar"><button>Buat akun</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
+ const inp=(n,l,t='text',v='')=>`<label>${l}<input name="${n}" type="${t}" value="${esc(v)}" ${t==='password'?'minlength="6" autocomplete="new-password"':'autocomplete="off"'} required></label>`;
+ const peg=g?.id?.startsWith('ptk_')?g.id.slice(4):g?.nip&&g.nip!=='-'?g.nip:'';
+ d.innerHTML=`<form><h1>${role==='guru'?'Akun guru':'Akun baru'}</h1>${inp('nama','Nama lengkap','text',g?.nama)}${role?'':`<label>Peran<select name="role">${['kepsek','keuangan','operator'].map(r=>`<option value="${r}">${ROLE[r]}</option>`).join('')}</select></label>`}${baru?inp('nip','NIP / NUPTK')+inp('mapel','Mapel / tugas')+inp('hp','No. HP','tel')+`<label>Status<select name="status">${['GTY','GTT','PNS','PPPK','Non PNS'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Sertifikasi<select name="sertifikasi"><option>Belum</option><option>Sudah</option></select></label>`:''}${inp('email','Login: email, NIP, atau PEG ID','text',peg)}${inp('pass','Kata sandi (min. 6)','password')}<div class="bar"><button>Buat akun</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
  d.showModal();$('#batal').onclick=()=>d.close();
- d.querySelector('form').onsubmit=async e=>{e.preventDefault();const {email,pass,...o}=Object.fromEntries(new FormData(e.target)),em=email.trim().toLowerCase(),r=role||o.role,btn=e.target.querySelector('button');btn.disabled=true;
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();const {email,pass,...o}=Object.fromEntries(new FormData(e.target)),em=keEmail(email),r=role||o.role,btn=e.target.querySelector('button');btn.disabled=true;
   try{
-   let uid;
-   if(db.demo){if((await db.list('users')).some(x=>x.email===em))throw Error('Email sudah dipakai.');uid=uuid()}else uid=await db.buat(em,pass);
-   await db.set('users',uid,{nama:o.nama,email:em,role:r,...(db.demo?{pass}:{})});
-   if(r==='guru'){delete o.role;await db.set('guru',g?.id||uid,{...o,email:em,akunId:uid})}
+   if(!em)throw Error('Isi email, atau NIP / PEG ID berupa angka.');
+   const id=idLogin(em);
+   if((await db.list('users')).some(x=>x.email===em||(id&&idLogin(x.email)===id)))throw Error('Email / NIP / PEG ID sudah dipakai.');
+   const {uid,email:alamat}=id?await buatID(id,pass):{uid:await db.buat(em,pass),email:em};
+   await db.set('users',uid,{nama:o.nama,email:alamat,role:r,...(db.demo?{pass}:{})});
+   if(r==='guru'){delete o.role;await db.set('guru',g?.id||uid,{...o,email:namaLogin(em),akunId:uid})}
    d.close();go(page)
-  }catch(er){btn.disabled=false;alert('Gagal: '+er.message)}};
+  }catch(er){btn.disabled=false;alert('Gagal: '+(er.code==='auth/email-already-in-use'?'Email / NIP / PEG ID ini sudah terdaftar. Pakai yang lain.':er.message))}};
 }
 async function akun(){
  refresh=akun;const u=await db.list('users');
- $('#view').innerHTML=`<h1>Akun Pengguna</h1><div class="bar"><button id="ag">+ Guru baru</button><button class="s" id="al">+ Akun lain</button></div>`+table(['Nama','Email','Peran','Aksi'],u.map(x=>`<tr><td>${esc(x.nama)}</td><td>${esc(x.email)}</td><td>${esc(ROLE[x.role])}</td><td>${x.id===user.uid?'Akun Anda':`<button class="s" data-r="${esc(x.id)}">${db.demo?'Ganti sandi':'Kirim reset sandi'}</button> <button class="d" data-x="${esc(x.id)}">Cabut akses</button>`}</td></tr>`));
+ $('#view').innerHTML=`<h1>Akun Pengguna</h1><div class="bar"><button id="ag">+ Guru baru</button><button class="s" id="al">+ Akun lain</button></div>`+table(['Nama','Login','Peran','Aksi'],u.map(x=>`<tr><td>${esc(x.nama)}</td><td>${esc(namaLogin(x.email))}</td><td>${esc(ROLE[x.role])}</td><td>${(x.pid||x.id)===user.uid?'Akun Anda':`<button class="s" data-r="${esc(x.id)}">${idLogin(x.email)?'Reset sandi':db.demo?'Ganti sandi':'Kirim reset sandi'}</button> <button class="d" data-x="${esc(x.id)}">Cabut akses</button>`}</td></tr>`));
  $('#ag').onclick=()=>akunForm('guru');$('#al').onclick=()=>akunForm();
  $('#view').querySelectorAll('[data-r],[data-x]').forEach(b=>b.onclick=async()=>{const x=u.find(y=>y.id===(b.dataset.r||b.dataset.x));try{
   if(b.dataset.x){if(confirm('Cabut akses '+x.nama+'?')){await db.del('users',x.id);akun()}}
+  else if(idLogin(x.email)){if(confirm('Buat sandi baru untuk '+x.nama+'? Sandi lama tidak berlaku lagi.')){b.disabled=true;await resetSandi(x)}}
   else if(db.demo){const n=prompt('Kata sandi baru (min. 6)');if(n?.length>=6){await db.set('users',x.id,{pass:n});alert('Sandi diganti.')}}
-  else{await db.reset(x.email);alert('Email reset dikirim.')}}catch(e){alert(e.message)}});
+  else{await db.reset(x.email);alert('Email reset dikirim.')}}catch(e){b.disabled=false;alert('Gagal: '+e.message)}});
 }
 
 /* ===== TAMPILAN ===== */
@@ -226,7 +262,7 @@ async function go(p){
  page=p;$('#app').classList.remove('open');dirty=false;clearInterval(timer);refresh=p==='beranda'?home:null;
  $('#nav').innerHTML=`<b>${esc(NAMA_SEKOLAH)}</b>`+MENU[user.role].map(([k,v])=>`<button data-p="${k}" class="${k===p?'on':''}">${ico(k)}${v}</button>`).join('')+`<button data-out>${ico('keluar')}Keluar</button>`;
  $('#view').innerHTML='Memuat…';
- try{await(p==='beranda'?home():p==='hadir'?hadir():p==='absen'?absen():p==='murid'?murid():p==='akun'?akun():crud(p))}
+ try{await muatJam();await(p==='beranda'?home():p==='hadir'?hadir():p==='atur'?atur():p==='absen'?absen():p==='murid'?murid():p==='akun'?akun():crud(p))}
  catch(e){$('#view').innerHTML=`<p>Data gagal dimuat: ${esc(e.message)}. Cek koneksi dan aturan Firestore.</p>`}
 }
 $('#burger').onclick=()=>$('#app').classList.toggle('open');
@@ -297,8 +333,12 @@ function tools(rows,cols,name){
 const exp=`<button class="s" id="csv">Unduh Excel (CSV)</button><button class="s" id="print">Cetak</button>`;
 
 /* ===== ABSENSI GURU & TENAGA KEPENDIDIKAN ===== */
-const RADIUS=150,BUKA='07:00',TUTUP='07:30';
-const bisaJam=()=>jam()>=BUKA&&jam()<=TUTUP,JENDELA=BUKA.replace(':','.')+'–'+TUTUP.replace(':','.');
+const RADIUS=150;
+let BUKA='07:00',TUTUP='07:30';
+const titik=t=>t.replace(':','.'),jendela=()=>titik(BUKA)+'–'+titik(TUTUP),bisaJam=()=>jam()>=BUKA&&jam()<=TUTUP;
+async function muatJam(){
+ try{const x=(await db.list('pengaturan')).find(y=>y.id==='absen');BUKA=x?.buka||'07:00';TUTUP=x?.tutup||'07:30'}catch{}
+}
 const lewat=tgl=>tgl<today()||(tgl===today()&&jam()>TUTUP);
 const tglID=t=>new Date(t+'T00:00').toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 const lokasiKini=()=>new Promise((ok,no)=>{
@@ -317,7 +357,7 @@ const peta=(l,s,awal='')=>l?`<a class="lok${s&&jarak(s,l)>RADIUS?' luar':''}" ta
 /* halaman absen milik sendiri */
 async function hadir(month=today().slice(0,7)){
  refresh=()=>hadir(month);clearInterval(timer);
- const [list,s]=await Promise.all([db.list('absen',user.uid),sekolah()]);
+ const [list,s]=await Promise.all([db.list('absen',user.uid),sekolah(),muatJam()]);
  if(page!=='hadir')return;
  const me=list.find(x=>x.tanggal===today()),rows=list.filter(x=>x.tanggal.startsWith(month)).sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
  const bisaMasuk=!me||me.persetujuan==='Ditolak';
@@ -330,12 +370,12 @@ async function hadir(month=today().slice(0,7)){
  tools(rows,[['tanggal','Tanggal'],['status','Status'],['masuk','Masuk'],['pulang','Pulang'],['ket','Keterangan'],['persetujuan','Persetujuan']],'absensi-saya');
  $('#bln').onchange=e=>hadir(e.target.value||today().slice(0,7));
  $('#izin').onclick=()=>formIzin(month);
- const rekam=(id,fn)=>{const b=$(id);if(b)b.onclick=async()=>{const t=b.textContent;b.disabled=true;b.textContent='Membaca lokasi…';try{const waktu=jam();if(id==='#in'&&!bisaJam())throw Error('Di luar jam absen masuk ('+JENDELA+').');await fn(await lokasiKini(),waktu);await hadir(month)}catch(e){b.disabled=false;b.textContent=t;alert('Gagal absen: '+e.message)}}};
+ const rekam=(id,fn)=>{const b=$(id);if(b)b.onclick=async()=>{const t=b.textContent;b.disabled=true;b.textContent='Membaca lokasi…';try{const waktu=jam();if(id==='#in'&&!bisaJam())throw Error('Di luar jam absen masuk ('+jendela()+').');await fn(await lokasiKini(),waktu);await hadir(month)}catch(e){b.disabled=false;b.textContent=t;alert('Gagal absen: '+e.message)}}};
  rekam('#in',(lok,waktu)=>db.set('absen',user.uid+'_'+today(),{uid:user.uid,nama:user.nama,tanggal:today(),status:'Hadir',ket:'',masuk:waktu,pulang:'',persetujuan:'-',lok}));
  rekam('#out',lokPulang=>db.set('absen',me.id,{pulang:jam(),lokPulang}));
  const t=()=>{if($('#clk'))$('#clk').textContent=new Date().toLocaleTimeString('id-ID');
   const p=$('#batas');if(p){const b=$('#in');if(b.textContent==='Absen masuk')b.disabled=!bisaJam();
-   p.textContent=jam()<BUKA?`Absen masuk dibuka pukul ${JENDELA}.`:bisaJam()?`Batas absen masuk pukul ${TUTUP.replace(':','.')}.`:`Absen masuk sudah ditutup (${JENDELA}). Jika berhalangan, ajukan izin.`}};t();timer=setInterval(t,1000);
+   p.textContent=jam()<BUKA?`Absen masuk dibuka pukul ${jendela()}.`:bisaJam()?`Batas absen masuk pukul ${TUTUP.replace(':','.')}.`:`Absen masuk sudah ditutup (${jendela()}). Jika berhalangan, ajukan izin.`}};t();timer=setInterval(t,1000);
 }
 function formIzin(month){
  const d=$('#dlg');
@@ -382,20 +422,32 @@ async function absen(mode='harian',val){
  ${tunggu.length?`<div class="card ajuan"><b>Pengajuan izin menunggu (${tunggu.length})</b>${tunggu.map(x=>`<div class="aju"><div><strong>${esc(x.nama)}</strong><span>${esc(x.status)} · ${esc(tglID(x.tanggal))}</span><span>${esc(x.ket)}</span></div>${kepsek?`<div class="aksi"><button data-ok="${esc(x.id)}">Setujui</button><button class="d" data-no="${esc(x.id)}">Tolak</button></div>`:''}</div>`).join('')}</div>`:''}
  <div class="stats">${stat('Hadir',jml(['Hadir']))}${stat('Izin / Sakit',jml(['Izin','Sakit']))}${stat('Menunggu',jml(['Menunggu persetujuan']))}${stat(lewat(mode==='harian'?val:today())?'Tanpa keterangan':'Belum absen',jml(['Belum absen','Tanpa keterangan']))}</div>
  <div class="seg"><button data-m="harian" class="${mode==='harian'?'on':''}">Harian</button><button data-m="bulanan" class="${mode==='bulanan'?'on':''}">Bulanan</button></div>
- <div class="bar"><input type="${mode==='harian'?'date':'month'}" id="tg" value="${val}" aria-label="Periode">${exp}${user.role==='operator'?`<button class="s" id="titik">${s?'Perbarui':'Tetapkan'} lokasi sekolah</button>`:''}</div>${mode==='bulanan'?'<p class="ket">Angka di atas adalah kehadiran hari ini.</p>':''}`+tabel;
+ <div class="bar"><input type="${mode==='harian'?'date':'month'}" id="tg" value="${val}" aria-label="Periode">${exp}</div>${mode==='bulanan'?'<p class="ket">Angka di atas adalah kehadiran hari ini.</p>':''}`+tabel;
  tools(rows.map(x=>({...x,tanggal:x.tanggal||val,status:x.status||x.kel,lokasi:x.lok?`https://www.google.com/maps?q=${x.lok.lat},${x.lok.lng}`:''})),[['tanggal','Tanggal'],['nama','Nama'],['status','Status'],['masuk','Masuk'],['pulang','Pulang'],['lokasi','Lokasi masuk'],['ket','Keterangan'],['persetujuan','Persetujuan']],'kehadiran');
  $('#tg').onchange=e=>absen(mode,e.target.value);
  $('#view').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>absen(b.dataset.m));
  $('#view').querySelectorAll('[data-ok],[data-no]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await db.set('absen',b.dataset.ok||b.dataset.no,{persetujuan:b.dataset.ok?'Disetujui':'Ditolak'});await absen(mode,val)}catch(e){b.disabled=false;alert('Gagal menyimpan: '+e.message)}});
- if($('#titik'))$('#titik').onclick=async e=>{const b=e.target;if(!confirm('Gunakan lokasi HP ini sekarang sebagai titik sekolah? Lakukan hanya saat berada di sekolah.'))return;b.disabled=true;
-  try{const l=await lokasiKini();await db.set('pengaturan','sekolah',{lat:l.lat,lng:l.lng,akur:l.akur});alert(`Lokasi sekolah tersimpan (ketelitian ±${l.akur} m).`);await absen(mode,val)}catch(er){b.disabled=false;alert('Gagal: '+er.message)}};
+}
+/* operator: jam absen masuk & lokasi sekolah */
+async function atur(){
+ refresh=null;await muatJam();const s=await sekolah();
+ if(page!=='atur')return;
+ $('#view').innerHTML=`<h1>Jam & Lokasi Absen</h1><div class="grid"><form class="card" id="fjam"><b>Jam absen masuk</b><label>Dibuka pukul<input type="time" name="buka" value="${BUKA}" required></label><label>Batas akhir pukul<input type="time" name="tutup" value="${TUTUP}" required></label><button>Simpan jam</button><p class="ket">Berlaku untuk semua guru dan staf. Absen pulang tidak dibatasi.</p></form><div class="card"><b>Lokasi sekolah</b><p>${s?peta(s,null)+`Radius dianggap di sekolah: ${RADIUS} m`:'Belum ditetapkan.'}</p><button class="s" id="titik">${s?'Perbarui':'Tetapkan'} dari lokasi HP ini</button></div></div>`;
+ $('#fjam').onsubmit=async e=>{e.preventDefault();const {buka,tutup}=Object.fromEntries(new FormData(e.target)),btn=e.target.querySelector('button'),menit=t=>{const [j,m]=t.split(':').map(Number);return j*60+m};
+  if(tutup<=buka)return alert('Batas akhir harus lebih lambat dari jam dibuka.');btn.disabled=true;
+  try{await db.set('pengaturan','absen',{buka,tutup,mulai:menit(buka),akhir:menit(tutup)});await atur();alert(`Jam absen masuk disimpan: ${jendela()}.`)}catch(er){btn.disabled=false;alert('Gagal menyimpan: '+er.message)}};
+ $('#titik').onclick=()=>tetapkanLokasi($('#titik'),atur);
+}
+async function tetapkanLokasi(b,lanjut){
+ if(!confirm('Gunakan lokasi HP ini sekarang sebagai titik sekolah? Lakukan hanya saat berada di sekolah.'))return;b.disabled=true;
+ try{const l=await lokasiKini();await db.set('pengaturan','sekolah',{lat:l.lat,lng:l.lng,akur:l.akur});alert(`Lokasi sekolah tersimpan (ketelitian ±${l.akur} m).`);await lanjut()}catch(er){b.disabled=false;alert('Gagal: '+er.message)}
 }
 /* operator: menautkan akun yang sudah ada ke data guru */
 async function tautkan(g){
  const d=$('#dlg'),[u,guru]=await Promise.all([db.list('users'),db.list('guru')]);
- const bebas=u.filter(x=>x.role!=='kepsek'&&!guru.some(y=>y.akunId===x.id));
+ const bebas=u.filter(x=>x.role!=='kepsek'&&!guru.some(y=>y.akunId===(x.pid||x.id)));
  if(!bebas.length)return alert('Tidak ada akun yang belum tertaut.');
- d.innerHTML=`<form><h1>Tautkan akun</h1><label>Akun milik ${esc(g.nama)}<select name="id">${bebas.map(x=>`<option value="${esc(x.id)}">${esc(x.nama)} (${esc(x.email)})</option>`).join('')}</select></label><div class="bar"><button>Tautkan</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
+ d.innerHTML=`<form><h1>Tautkan akun</h1><label>Akun milik ${esc(g.nama)}<select name="id">${bebas.map(x=>`<option value="${esc(x.pid||x.id)}">${esc(x.nama)} (${esc(namaLogin(x.email))})</option>`).join('')}</select></label><div class="bar"><button>Tautkan</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
  d.showModal();$('#batal').onclick=()=>d.close();
  d.querySelector('form').onsubmit=async e=>{e.preventDefault();try{await db.set('guru',g.id,{akunId:new FormData(e.target).get('id')});d.close();go(page)}catch(er){alert('Gagal: '+er.message)}};
 }
@@ -424,7 +476,7 @@ async function crud(k,month=''){
   if(d.a)akunForm('guru',data.find(x=>x.id===d.a));
   if(d.v)profil(data.find(x=>x.id===d.v));
   if(d.e)form(k,data.find(x=>x.id===d.e),month);
-  if(d.d&&confirm('Hapus data ini?'))try{if(k==='spp')await db.del('transaksi','spp_'+d.d);const g=k==='guru'&&data.find(x=>x.id===d.d);if(g&&g.akunId&&(await db.list('users')).find(u=>u.id===g.akunId)?.role==='guru')await db.del('users',g.akunId);await db.del(k,d.d);crud(k,month)}catch(er){alert(er.message)}};
+  if(d.d&&confirm('Hapus data ini?'))try{if(k==='spp')await db.del('transaksi','spp_'+d.d);const g=k==='guru'&&data.find(x=>x.id===d.d);if(g&&g.akunId){const u=(await db.list('users')).find(u=>(u.pid||u.id)===g.akunId);if(u?.role==='guru')await db.del('users',u.id)}await db.del(k,d.d);crud(k,month)}catch(er){alert(er.message)}};
 }
 /* impor guru dari berkas JSON; yang sudah ada (id/nama sama) dilewati */
 async function impor(file){
@@ -456,13 +508,81 @@ async function form(k,x,month){
     await db.set(k,id,o);
     await db.set('transaksi','spp_'+id,{sppId:id,tanggal:o.tanggal,jenis:'Pemasukan',kategori:'SPP / Infaq',uraian:`SPP ${o.bulan} - ${o.nama}`,jumlah:o.jumlah})}
    else{await db.set(k,x.id,o);
-    if(k==='guru'&&x.nama!==o.nama){if(x.akunId)await db.set('users',x.akunId,{nama:o.nama});for(const j of await db.list('jadwal'))if(j.pengajar===x.nama)await db.set('jadwal',j.id,{pengajar:o.nama})}}
+    if(k==='guru'&&x.nama!==o.nama){const u=x.akunId&&(await db.list('users')).find(u=>(u.pid||u.id)===x.akunId);if(u)await db.set('users',u.id,{nama:o.nama});for(const j of await db.list('jadwal'))if(j.pengajar===x.nama)await db.set('jadwal',j.id,{pengajar:o.nama})}}
    d.close();crud(k,month)
   }catch(er){btn.disabled=false;alert('Gagal menyimpan: '+er.message)}};
 }
 
+/* ===== NOTIFIKASI ===== */
+let cache={},ntimer,ncek,daftarNotif=[],audio;
+const nbaca=k=>{try{return JSON.parse(store.getItem('ms_n_'+k+'_'+user.uid))||[]}catch{return[]}};
+const nsimpan=(k,v)=>{try{store.setItem('ms_n_'+k+'_'+user.uid,JSON.stringify(v.slice(-400)))}catch{}};
+const bersuara=()=>store.getItem('ms_bunyi')!=='mati';
+const siapkanAudio=()=>{try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume()}catch{}};
+addEventListener('pointerdown',siapkanAudio);
+function bunyi(){
+ if(!bersuara())return;
+ try{navigator.vibrate?.([160,80,160])}catch{}
+ siapkanAudio();if(!audio||audio.state!=='running')return;
+ [[880,0],[1175,.17]].forEach(([f,t])=>{const o=audio.createOscillator(),g=audio.createGain(),m=audio.currentTime+t;o.frequency.value=f;g.gain.setValueAtTime(.001,m);g.gain.exponentialRampToValueAtTime(.3,m+.02);g.gain.exponentialRampToValueAtTime(.001,m+.3);o.connect(g);g.connect(audio.destination);o.start(m);o.stop(m+.32)});
+}
+const dataN=async c=>db.demo?db.list(c,c==='absen'&&(user.role==='guru'||user.role==='keuangan')?user.uid:null):cache[c];
+async function susunNotif(){
+ const [info,absenData,jad]=await Promise.all(['pengumuman','absen','jadwal'].map(dataN)),n=[],r=user.role;
+ const d=new Date();d.setDate(d.getDate()-30);const batas=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+ const buka=p=>MENU[r].some(m=>m[0]===p)?p:'beranda';
+ for(const x of info||[])if(x.tanggal>=batas)n.push({id:'p:'+x.id,w:x.tanggal,judul:'Pengumuman: '+x.judul,isi:x.isi,ke:buka('pengumuman')});
+ for(const x of absenData||[]){
+  if(x.tanggal<batas)continue;
+  if((r==='kepsek'||r==='operator')&&x.persetujuan==='Menunggu'&&x.uid!==user.uid)n.push({id:'i:'+x.id+':'+x.status,w:x.tanggal,judul:`Pengajuan ${x.status.toLowerCase()} dari ${x.nama}`,isi:`${tglID(x.tanggal)} · ${x.ket}`,ke:'absen'});
+  if(x.uid===user.uid&&(x.persetujuan==='Disetujui'||x.persetujuan==='Ditolak'))n.push({id:'s:'+x.id+':'+x.persetujuan,w:x.tanggal,judul:`${x.status} Anda ${x.persetujuan.toLowerCase()}`,isi:tglID(x.tanggal),ke:'hadir'});
+ }
+ if(r==='guru')for(const x of jad||[])if(x.pengajar===user.nama)n.push({id:`j:${x.id}:${x.hari}:${x.jam}:${x.kelas}:${x.mapel}`,w:'',judul:'Jadwal mengajar',isi:`${x.hari} ${x.jam} · Kelas ${x.kelas} · ${x.mapel}`,ke:'jadwal'});
+ if(absenData&&['guru','operator','keuangan'].includes(r)&&new Date().getDay()&&bisaJam()&&!absenData.some(x=>x.uid===user.uid&&x.tanggal===today()))n.push({id:'r:'+today(),w:today(),judul:'Jangan lupa absen masuk',isi:`Batas pukul ${TUTUP.replace(':','.')}.`,ke:'hadir'});
+ return n.sort((a,b)=>b.w.localeCompare(a.w));
+}
+function lencana(){
+ const n=daftarNotif.filter(x=>!nbaca('baca').includes(x.id)).length,e=$('#bel em');
+ e.textContent=n>99?'99+':n;e.hidden=!n;
+}
+async function cekNotif(){
+ if(!user)return;const u=user.uid;let n;try{n=await susunNotif()}catch{return}
+ if(!user||user.uid!==u)return;
+ daftarNotif=n;lencana();
+ const sudah=nbaca('kabar'),dibaca=nbaca('baca'),baru=n.filter(x=>!sudah.includes(x.id)&&!dibaca.includes(x.id));
+ if(!baru.length)return;
+ nsimpan('kabar',[...sudah,...baru.map(x=>x.id)]);
+ const judul=baru.length>1?`${baru.length} pemberitahuan baru`:baru[0].judul,isi=baru.length>1?baru.slice(0,3).map(x=>x.judul).join(', '):baru[0].isi;
+ toast(judul,isi);bunyi();
+ if(document.hidden&&window.Notification?.permission==='granted'){
+  const o={body:isi,icon:'icons/icon-192.png',tag:'sim-sekolah',renotify:true};
+  try{const reg=await navigator.serviceWorker?.getRegistration();reg?reg.showNotification(judul,o):new Notification(judul,o)}catch{}
+ }
+}
+const jadwalCek=()=>{clearTimeout(ncek);ncek=setTimeout(cekNotif,700)};
+function toast(judul,isi){
+ const t=$('#toast');t.innerHTML=`<b>${esc(judul)}</b><span>${esc(String(isi||'').slice(0,120))}</span>`;t.hidden=false;
+ clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,6000);
+}
+function panelNotif(){
+ const d=$('#dlg'),dibaca=nbaca('baca'),izin=window.Notification?.permission;
+ d.innerHTML=`<h1>Pemberitahuan</h1><div class="bar"><button class="s" id="nbunyi">Bunyi: ${bersuara()?'aktif':'mati'}</button>${izin==='default'?'<button class="s" id="nizin">Aktifkan notifikasi HP</button>':''}</div>${izin==='denied'?'<p class="ket">Notifikasi HP diblokir. Izinkan lewat pengaturan situs di browser.</p>':''}<div class="nlist">${daftarNotif.map((x,i)=>`<button class="nitem${dibaca.includes(x.id)?'':' baru'}" data-i="${i}"><b>${esc(x.judul)}</b><span>${esc(String(x.isi||'').slice(0,160))}</span></button>`).join('')||'<p class="ket">Belum ada pemberitahuan.</p>'}</div><button class="s" id="batal">Tutup</button>`;
+ if(!d.open)d.showModal();
+ nsimpan('baca',[...new Set([...dibaca,...daftarNotif.map(x=>x.id)])]);lencana();$('#toast').hidden=true;
+ $('#batal').onclick=()=>d.close();
+ $('#nbunyi').onclick=()=>{store.setItem('ms_bunyi',bersuara()?'mati':'aktif');panelNotif();bunyi()};
+ if($('#nizin'))$('#nizin').onclick=async()=>{await Notification.requestPermission();panelNotif()};
+ d.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{d.close();go(daftarNotif[b.dataset.i].ke)});
+}
+function mulaiNotif(){
+ clearInterval(ntimer);daftarNotif=[];$('#toast').hidden=true;$('#bel em').hidden=true;
+ ntimer=setInterval(cekNotif,30000);jadwalCek();
+}
+$('#bel').onclick=panelNotif;
+$('#toast').onclick=panelNotif;
+
 /* hiasan tampilan */
-const PENDEK={hadir:'Absen',beranda:'Beranda',akun:'Akun',guru:'Guru',siswa:'Siswa',jadwal:'Jadwal',absen:'Kehadiran',murid:'Presensi',transaksi:'Kas',spp:'SPP',pengumuman:'Info'};
+const PENDEK={atur:'Jam Absen',hadir:'Absen',beranda:'Beranda',akun:'Akun',guru:'Guru',siswa:'Siswa',jadwal:'Jadwal',absen:'Kehadiran',murid:'Presensi',transaksi:'Kas',spp:'SPP',pengumuman:'Info'};
 const tabs=document.createElement('nav');tabs.id='tabs';$('#app').append(tabs);
 tabs.onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.p?go(b.dataset.p):$('#app').classList.add('open')};
 $('#view').addEventListener('click',e=>{const b=e.target.closest('.tiles button');if(b)go(b.dataset.p)});
