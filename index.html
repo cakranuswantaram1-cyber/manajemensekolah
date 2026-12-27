@@ -679,10 +679,14 @@ async function kenaikan(kls='1A'){
 /* ===== TUGAS TAMBAHAN (operator) ===== */
 var TUGASKU=[];
 /* guru bertugas Bendahara mendapat menu Buku Kas seperti akun Keuangan */
+var kasBoleh='';
 async function muatBendahara(){
  let ya=false;
- if(user.role==='guru')try{ya=!!(await db.list('pengaturan')).find(x=>x.id==='bendahara')?.akun?.includes(user.uid)}catch{}
- for(const l of [M.transaksi.see,M.transaksi.edit]){const i=l.indexOf('guru');if(ya&&i<0)l.push('guru');else if(!ya&&i>=0)l.splice(i,1)}
+ /* saat operator melihat akun guru, Firebase tetap membaca sebagai operator: keuangan tidak dibuka */
+ if(user.role==='guru'&&!user.tiru)try{ya=!!(await db.list('pengaturan')).find(x=>x.id==='bendahara')?.akun?.includes(user.uid)}catch{}
+ /* ringkasan kas di beranda hanya dimuat bila Firebase mengizinkan, supaya beranda tidak ikut gagal */
+ let boleh=false;if(ya)try{if(kasBoleh!==user.uid){await db.list('transaksi');kasBoleh=user.uid}boleh=true}catch{}
+ for(const[l,v]of[[M.transaksi.see,boleh],[M.transaksi.edit,ya]]){const i=l.indexOf('guru');if(v&&i<0)l.push('guru');else if(!v&&i>=0)l.splice(i,1)}
  const m=MENU.guru,i=m.findIndex(x=>x[0]==='transaksi');
  if(ya&&i<0)m.splice(m.findIndex(x=>x[0]==='pengumuman'),0,['transaksi','Buku Kas']);else if(!ya&&i>=0)m.splice(i,1);
 }
