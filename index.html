@@ -254,7 +254,7 @@ db.set=(c,id,d)=>{
 /* ===== MODUL: f=[kunci,label,tipe/pilihan], see=boleh lihat, edit=boleh ubah ===== */
 const all=Object.keys(ROLE);
 const M={
- guru:{t:'Data Guru',see:all,edit:['operator'],f:[['nama','Nama lengkap'],['nip','NIP / NUPTK'],['mapel','Mapel / tugas'],['hp','No. HP','tel'],['status','Status',['GTY','GTT','PNS','PPPK','Non PNS']],['sertifikasi','Sertifikasi',['Belum','Sudah']]]},
+ guru:{t:'Data Guru',see:all,edit:['operator'],f:[['nama','Nama lengkap'],['pegid','PEG ID'],['nip','NIP / NUPTK'],['mapel','Mapel / tugas'],['hp','No. HP','tel'],['status','Status',['GTY','GTT','PNS','PPPK','Non PNS']],['sertifikasi','Sertifikasi',['Belum','Sudah']]]},
  siswa:{t:'Data Siswa',see:all,edit:['operator'],f:[['nama','Nama siswa'],['nisn','NISN'],['kelas','Kelas',['1','2','3','4','5','6']],['jk','Jenis kelamin',['L','P']],['wali','Nama wali']]},
  jadwal:{t:'Jadwal',see:all,edit:['operator'],f:[['hari','Hari',['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu']],['jam','Jam'],['kelas','Kelas',["1A","1B","2A","2B","3A","3B","4A","4B","5A","5B","6A","6B"]],['mapel','Mata pelajaran'],['pengajar','Guru',async()=>(await db.list('guru')).map(g=>g.nama)]]},
  spp:{t:'SPP Siswa',see:['keuangan','kepsek'],edit:['keuangan'],noEdit:1,f:[['siswaId','Siswa',async()=>(await db.list('siswa')).sort((a,b)=>a.nama.localeCompare(b.nama)).map(x=>[x.id,x.nama+' (kelas '+x.kelas+')'])],['bulan','Untuk bulan','month'],['jumlah','Jumlah (Rp)','number'],['tanggal','Tanggal bayar','date']]},
@@ -313,7 +313,7 @@ function start(u){user=u;asli=null;document.body.classList.remove('tiru');$('#ti
 async function akunForm(role,g){
  const d=$('#dlg'),baru=role==='guru'&&!g;
  const inp=(n,l,t='text',v='')=>`<label>${l}<input name="${n}" type="${t}" value="${esc(v)}" ${t==='password'?'minlength="6" autocomplete="new-password"':'autocomplete="off"'} required></label>`;
- const peg=g?.id?.startsWith('ptk_')?g.id.slice(4):g?.nip&&g.nip!=='-'?g.nip:'';
+ const peg=g?.pegid?g.pegid:g?.id?.startsWith('ptk_')?g.id.slice(4):g?.nip&&g.nip!=='-'?g.nip:'';
  const terpakai=!!(g&&peg)&&(await db.list('users')).some(u=>idLogin(u.email)===idLogin(keEmail(peg)));
  d.innerHTML=`<form><h1>${role==='guru'?'Akun guru':'Akun baru'}</h1>${terpakai?'<p class="ket">NIP / PEG ID ini sudah dipakai akun lain (misalnya akun operator). Untuk akun guru, isi dengan alamat email yang berbeda.</p>':''}${inp('nama','Nama lengkap','text',g?.nama)}${role?'':`<label>Peran<select name="role">${['kepsek','keuangan','operator'].map(r=>`<option value="${r}">${ROLE[r]}</option>`).join('')}</select></label>`}${baru?inp('nip','NIP / NUPTK')+inp('mapel','Mapel / tugas')+inp('hp','No. HP','tel')+`<label>Status<select name="status">${['GTY','GTT','PNS','PPPK','Non PNS'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>Sertifikasi<select name="sertifikasi"><option>Belum</option><option>Sudah</option></select></label>`:''}${inp('email','Login: email, NIP, atau PEG ID','text',terpakai?'':peg)}${inp('pass','Kata sandi (min. 6)','password')}<div class="bar"><button>Buat akun</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
  d.showModal();$('#batal').onclick=()=>d.close();
@@ -678,7 +678,7 @@ async function akunSemua(b){
  for(const [i,g] of belum.entries()){
   b.textContent=`Membuat ${i+1}/${belum.length}…`;
   try{
-   const id=idLogin(keEmail(g.nip||''));
+   const id=idLogin(keEmail(g.pegid||g.nip||''));
    if(!id)throw Error('NIP / PEG ID kosong atau bukan angka');
    if(users.some(u=>idLogin(u.email)===id))throw Error('NIP sudah punya akun, pakai Tautkan akun');
    const pass=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000),{uid,email}=await buatID(id,pass);
@@ -860,7 +860,16 @@ async function impor(file){
  try{
   const isi=JSON.parse(await file.text());
   if(!Array.isArray(isi)||!isi.every(x=>x&&x.id&&x.nama))throw Error('Format berkas tidak sesuai.');
-  const ada=await db.list('guru'),kunci=n=>String(n).toLowerCase().split(',')[0].replace(/^hj?\.\s*/,'').trim();
+  const ada=await db.list('guru');
+  if(isi.every(x=>x.hanyaPegid)){
+   const sama=x=>ada.filter(y=>samaNama(y.nama,x.nama)),isiPeg=isi.filter(x=>sama(x).some(y=>y.pegid!==x.pegid)),tak=isi.filter(x=>!sama(x).length).map(x=>x.nama);
+   const catatan=tak.length?'\n\nNama tidak ditemukan: '+tak.join(', '):'';
+   if(!isiPeg.length)alert('Tidak ada PEG ID yang perlu diisi.'+catatan);
+   else if(confirm(`Isi PEG ID untuk ${isiPeg.length} guru?`+catatan)){
+    for(const x of isiPeg)for(const y of sama(x))await db.set('guru',y.id,{pegid:x.pegid});
+    alert('PEG ID tersimpan.')}
+   return crud('guru')}
+  const kunci=n=>String(n).toLowerCase().split(',')[0].replace(/^hj?\.\s*/,'').trim();
   const cocok=x=>ada.find(y=>y.id===x.id||kunci(y.nama)===kunci(x.nama));
   const baru=isi.filter(x=>!cocok(x)),lengkapi=isi.filter(x=>x.sertifikasi&&cocok(x)&&!cocok(x).sertifikasi);
   if(!baru.length&&!lengkapi.length)alert('Semua data di berkas ini sudah ada.');
@@ -874,7 +883,7 @@ async function impor(file){
 async function form(k,x,month){
  const d=$('#dlg');
  const fields=await Promise.all(M[k].f.map(async([n,l,t='text'])=>[n,l,typeof t==='function'?await t():t]));
- d.innerHTML=`<form><h1>${x.id?'Ubah':'Tambah'} data</h1>${fields.map(([n,l,t])=>{const v=x[n]??(t==='date'?today():t==='month'?today().slice(0,7):'');return`<label>${l}${Array.isArray(t)?`<select name="${n}" required>${t.map(o=>{const [a,b]=Array.isArray(o)?o:[o,o];return`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`}).join('')}</select>`:t==='textarea'?`<textarea name="${n}" required>${esc(v)}</textarea>`:`<input name="${n}" type="${t}" value="${esc(v)}" ${t==='number'?'min="1"':''} required>`}</label>`}).join('')}<div class="bar"><button>Simpan</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
+ d.innerHTML=`<form><h1>${x.id?'Ubah':'Tambah'} data</h1>${fields.map(([n,l,t])=>{const v=x[n]??(t==='date'?today():t==='month'?today().slice(0,7):'');return`<label>${l}${Array.isArray(t)?`<select name="${n}" required>${t.map(o=>{const [a,b]=Array.isArray(o)?o:[o,o];return`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`}).join('')}</select>`:t==='textarea'?`<textarea name="${n}" required>${esc(v)}</textarea>`:`<input name="${n}" type="${t}" value="${esc(v)}" ${t==='number'?'min="1"':''} ${n==='pegid'?'':'required'}>`}</label>`}).join('')}<div class="bar"><button>Simpan</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
  d.showModal();$('#batal').onclick=()=>d.close();
  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target)),btn=e.target.querySelector('button');if('jumlah'in o)o.jumlah=Number(o.jumlah);btn.disabled=true;
   try{
