@@ -322,15 +322,38 @@ async function akunForm(role,g){
    if(!em)throw Error('Isi email, atau NIP / PEG ID berupa angka.');
    const id=idLogin(em);
    if((await db.list('users')).some(x=>x.email===em||(id&&idLogin(x.email)===id)))throw Error('Email / NIP / PEG ID sudah dipakai.');
+   if((await db.list('users')).some(x=>kunciAkun(x)===kunciAkun({nama:o.nama,role:r})))throw Error(`${o.nama} sudah punya akun ${ROLE[r]}. Pakai Reset sandi di Akun Pengguna.`);
    const {uid,email:alamat}=id?await buatID(id,pass):{uid:await db.buat(em,pass),email:em};
    await db.set('users',uid,{nama:o.nama,email:alamat,role:r,...(db.demo?{pass}:{})});
    if(r==='guru'){delete o.role;await db.set('guru',g?.id||uid,{...o,email:namaLogin(em),akunId:uid})}
    d.close();go(page)
   }catch(er){btn.disabled=false;alert('Gagal: '+(er.code==='auth/email-already-in-use'?'Email / NIP / PEG ID ini sudah terdaftar. Pakai yang lain.':er.message))}};
 }
+/* akun ganda = nama dan peran sama. Operator + guru milik orang yang sama BUKAN ganda */
+const kunciAkun=x=>x.role+'|'+namaKunci(x.nama||'').replace(/[^a-z]/g,'');
+const idAkun=x=>x.pid||x.id;
+async function cariGanda(u){
+ const [guru,absen]=await Promise.all([db.list('guru'),db.list('absen')]),grup={};
+ for(const x of u)(grup[kunciAkun(x)]||(grup[kunciAkun(x)]=[])).push(x);
+ /* yang dipertahankan: akun sendiri, lalu yang tertaut ke data guru, lalu yang paling banyak riwayat absen, lalu yang login PEG ID */
+ const nilai=x=>(idAkun(x)===user.uid?1e9:0)+(guru.some(g=>g.akunId===idAkun(x))?1e6:0)+absen.filter(a=>a.uid===idAkun(x)).length*10+(guru.some(g=>g.pegid&&g.pegid===idLogin(x.email))?1:0);
+ return{guru,grup:Object.values(grup).filter(l=>l.length>1).map(l=>{const [simpan,...buang]=[...l].sort((a,b)=>nilai(b)-nilai(a));return{simpan,buang}})}}
+function hapusGanda({guru,grup}){
+ const d=$('#dlg'),n=grup.reduce((a,g)=>a+g.buang.length,0);
+ d.innerHTML=`<h1>Hapus ${n} akun ganda?</h1><p class="ket">Pastikan guru memakai login yang disimpan.</p><div class="nlist">${grup.map(g=>`<div class="nitem"><b>${esc(g.simpan.nama)}</b> (${esc(ROLE[g.simpan.role])})<br>Disimpan: ${esc(namaLogin(g.simpan.email))}<br><span style="color:var(--r)">Dihapus: ${g.buang.map(x=>esc(namaLogin(x.email))).join(', ')}</span></div>`).join('')}</div><div class="bar"><button id="yg">Hapus akun ganda</button><button class="s" id="batal">Batal</button></div>`;
+ d.showModal();$('#batal').onclick=()=>d.close();
+ $('#yg').onclick=async e=>{e.target.disabled=true;
+  try{for(const g of grup)for(const x of g.buang){
+    for(const r of guru.filter(r=>r.akunId===idAkun(x)))await db.set('guru',r.id,{akunId:idAkun(g.simpan)});
+    await db.del('users',x.id)}
+   d.close();await akun();alert(n+' akun ganda dihapus.')}
+  catch(er){e.target.disabled=false;alert('Gagal: '+er.message)}};
+}
 async function akun(){
- refresh=akun;const u=await db.list('users');
- $('#view').innerHTML=`<h1>Akun Pengguna</h1><div class="bar"><button id="ag">+ Guru baru</button><button class="s" id="al">+ Akun lain</button></div>`+table(['Nama','Login','Peran','Aksi'],u.map(x=>`<tr><td>${esc(x.nama)}</td><td>${esc(namaLogin(x.email))}</td><td>${esc(ROLE[x.role])}</td><td>${(x.pid||x.id)===user.uid?'Akun Anda':`${x.role==='guru'?`<button class="s" data-l="${esc(x.id)}">Masuk akun</button> `:''}<button class="s" data-r="${esc(x.id)}">${idLogin(x.email)?'Reset sandi':db.demo?'Ganti sandi':'Kirim reset sandi'}</button> <button class="d" data-x="${esc(x.id)}">Cabut akses</button>`}</td></tr>`));
+ refresh=akun;const u=(await db.list('users')).sort((a,b)=>String(a.nama).localeCompare(String(b.nama))||String(a.role).localeCompare(String(b.role)));
+ const ganda=await cariGanda(u),jml=ganda.grup.reduce((a,g)=>a+g.buang.length,0),dobel=new Set(ganda.grup.map(g=>kunciAkun(g.simpan)));
+ $('#view').innerHTML=`<h1>Akun Pengguna</h1><div class="bar"><button id="ag">+ Guru baru</button><button class="s" id="al">+ Akun lain</button>${jml?`<button class="d" id="hg">Hapus ${jml} akun ganda</button>`:''}</div>`+table(['Nama','Login','Peran','Aksi'],u.map(x=>`<tr><td>${esc(x.nama)}${dobel.has(kunciAkun(x))?' (ganda)':''}</td><td>${esc(namaLogin(x.email))}</td><td>${esc(ROLE[x.role])}</td><td>${(x.pid||x.id)===user.uid?'Akun Anda':`${x.role==='guru'?`<button class="s" data-l="${esc(x.id)}">Masuk akun</button> `:''}<button class="s" data-r="${esc(x.id)}">${idLogin(x.email)?'Reset sandi':db.demo?'Ganti sandi':'Kirim reset sandi'}</button> <button class="d" data-x="${esc(x.id)}">Cabut akses</button>`}</td></tr>`));
+ if($('#hg'))$('#hg').onclick=()=>hapusGanda(ganda);
  $('#ag').onclick=()=>akunForm('guru');$('#al').onclick=()=>akunForm();
  $('#view').querySelectorAll('[data-r],[data-x],[data-l]').forEach(b=>b.onclick=async()=>{const x=u.find(y=>y.id===(b.dataset.r||b.dataset.x||b.dataset.l));if(b.dataset.l)return lihatAkun(x);try{
   if(b.dataset.x){if(confirm('Cabut akses '+x.nama+'?')){await db.del('users',x.id);akun()}}
@@ -1008,7 +1031,7 @@ function rapikan(t){
  if(t.dataset.hias)return;t.dataset.hias=1;
  const th=[...t.querySelectorAll('th')].map(x=>x.textContent);
  let j=th.findIndex(x=>/^(Nama|Judul|Uraian|Siswa$|Mata pelajaran)/.test(x));if(j<0)j=0;
- const ket=['Mapel / tugas','Peran','Kelas','Status','Kategori','Hari','Jam','Untuk bulan','Tanggal','Jumlah (Rp)'];
+ const ket=['Mapel / tugas','Peran','Login','Kelas','Status','Kategori','Hari','Jam','Untuk bulan','Tanggal','Jumlah (Rp)'];
  t.querySelectorAll('tbody tr').forEach(r=>{const c=[...r.cells];
   if(r.className==='grup')return;
   if(c[0].colSpan>1){c[0].className='kosong';return}
