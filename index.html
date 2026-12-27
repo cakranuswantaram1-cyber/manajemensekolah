@@ -124,7 +124,23 @@ header{background:linear-gradient(120deg,#0b4d39,#12876a);color:#fff;border-bott
 tbody tr:nth-child(4n+1) td.judul::before{background:#dcf3e8;color:#0b5c43}tbody tr:nth-child(4n+2) td.judul::before{background:#e0ebfd;color:#1f55b5}tbody tr:nth-child(4n+3) td.judul::before{background:#fdeecb;color:#855000}tbody tr:nth-child(4n) td.judul::before{background:#eee7fb;color:#5b3ea8}
 #tabs{border-radius:22px 22px 0 0;box-shadow:0 -8px 24px -12px #0b4d3955}
 @media(prefers-reduced-motion:no-preference){.stat,.cincin{animation:naik .4s ease both}@keyframes naik{from{opacity:0;transform:translateY(10px)}}}
-@media print{body{background:#fff}.stat{background:#fff;color:#000;border:1px solid #ccc}.stat strong{color:#000}.stat i,.cincin{display:none}}
+#tb .jbar{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;position:relative}#tb .jc{flex:none;border-radius:30px;padding:8px 16px;background:#fff;color:var(--m);border:1px solid var(--l)}#tb .jc.on{background:linear-gradient(135deg,#0f6b4f,#1c9a70);color:#fff;border-color:transparent}
+.jb{display:flex;gap:12px;margin-bottom:10px}.jw{flex:none;width:52px;padding-top:14px;text-align:right}.jw b{display:block}.jw span{font-size:12px;color:var(--m)}
+.ji{flex:1;position:relative;padding:14px 16px;border-radius:18px;background:hsl(var(--h) 75% 95%);border-left:6px solid hsl(var(--h) 60% 42%)}.ji>b{display:block;font-size:16px;padding-right:48px;color:hsl(var(--h) 60% 22%)}.ji>span{display:block;font-size:13px;color:#4b5a54;margin-top:2px}
+.ji em{position:absolute;top:14px;right:14px;font-style:normal;font-size:11px;font-weight:800;padding:2px 9px;border-radius:20px;background:#fff}.ji summary{font-size:12px;margin-top:8px;cursor:pointer;color:var(--m)}.jedit{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px;font-size:13px}
+.jjeda{margin:4px 0 10px 64px;text-align:center;font-size:12px;color:var(--m);border:1px dashed #c3cfc9;border-radius:12px;padding:6px}
+@media print{.jbar,.ji details{display:none!important}.ji{print-color-adjust:exact}body{background:#fff}.stat{background:#fff;color:#000;border:1px solid #ccc}.stat strong{color:#000}.stat i,.cincin{display:none}}
+.mg{overflow:auto;background:#fff;border:1px solid var(--l);border-radius:16px}
+.mgrid{display:grid;grid-template-columns:52px repeat(6,minmax(96px,1fr));grid-auto-rows:minmax(46px,auto);gap:3px;padding:0 3px 3px 0}
+#tb .mgrid button{margin:0;min-width:0}
+#tb .mh{grid-row:1;background:none;color:var(--p2);padding:11px 2px;border-radius:0;border:0;border-bottom:3px solid var(--l)}
+#tb .mh.kini{border-bottom-color:var(--emas);background:var(--soft)}
+.mj{grid-column:1;position:sticky;left:0;z-index:1;background:#fff;text-align:right;padding:4px 7px;font-size:11px;font-variant-numeric:tabular-nums}
+.mj b{display:block;font-size:12px}.mj span{color:var(--m)}.sudut{grid-row:1;align-self:stretch;color:var(--m);padding-top:13px}
+.mi{grid-column:2/-1;align-self:stretch;display:flex;align-items:center;background:#fdf3d8;color:#7a5a12;border-radius:8px;font-size:12px}
+.mi span{position:sticky;left:64px;padding-left:8px}
+#tb .mk{display:flex;flex-direction:column;justify-content:center;text-align:left;gap:2px;padding:6px 8px;border:0;border-left:4px solid hsl(var(--h) 55% 42%);border-radius:8px;background:hsl(var(--h) 65% 94%);color:var(--t);font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+.mk span{font-weight:400;color:var(--m);font-size:11px}
 </style></head><body>
 <div id="login"><div class="box" id="lb"><p>Memuat… Jika tulisan ini tidak hilang, buka file ini di Chrome (bukan pratinjau file).</p></div></div>
 <div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><button id="bel" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0"/></svg><em hidden></em></button><div id="who"></div><i id="av"></i></header><div id="tiru" hidden><span></span><button>Kembali ke operator</button></div><main id="view"></main></div>
@@ -641,6 +657,46 @@ function tugasMengajar(jad,nama){
  for(const x of saya){const m=mapel[x.mapel]||(mapel[x.mapel]={});m[x.kelas]=(m[x.kelas]||0)+1}
  return[wali.length?'Wali kelas '+wali.join(', '):'Guru mata pelajaran',...Object.entries(mapel).sort((a,b)=>a[0].localeCompare(b[0])).map(([n,k])=>`${n}: ${Object.keys(k).sort().map(x=>`kelas ${x} (${k[x]} JP)`).join(', ')}`),`Total ${saya.length} JP per minggu`].map(esc);
 }
+/* tampilan jadwal: pilih kelas & hari, lini masa */
+let jKelas='',jHari='',jMode='minggu';
+function mingguJadwal(l,H,milik,warna){
+ const bagi=x=>{const [m,n]=String(x.jam).split('-').map(t=>t.trim());return[m,n||m]};
+ const batas=[...new Set(l.flatMap(bagi))].sort(),blok=[],akhir={};
+ for(const h of H){const sel={};
+  for(const x of l.filter(x=>x.hari===h)){const [m,n]=bagi(x);(sel[m]||(sel[m]={m,n,isi:[]})).isi.push(x);if(n>sel[m].n)sel[m].n=n}
+  for(const c of Object.values(sel).sort((a,b)=>a.m.localeCompare(b.m))){
+   const nama=[...new Set(c.isi.map(x=>x.mapel))].join(' / '),ket=[...new Set(c.isi.map(x=>milik?'Kelas '+x.kelas:x.pengajar))].join(', '),p=akhir[h];
+   if(p&&p.n===c.m&&p.nama===nama&&p.ket===ket)p.n=c.n;else blok.push(akhir[h]={h,m:c.m,n:c.n,nama,ket})}}
+ const baris=t=>batas.indexOf(t)+2,hariIni=HARI[new Date().getDay()];
+ const kepala=H.map((h,i)=>`<button class="mh${h===hariIni?' kini':''}" data-buka="${h}" style="grid-column:${i+2}">${h}</button>`).join('');
+ const jam=batas.slice(0,-1).map((t,i)=>{const u=batas[i+1],isi=blok.some(b=>b.m<=t&&b.n>=u);
+  return`<div class="mj" style="grid-row:${i+2}"><b>${esc(t)}</b><span>${esc(u)}</span></div>${isi?'':`<div class="mi" style="grid-row:${i+2}"><span>Istirahat</span></div>`}`}).join('');
+ const kotak=blok.map(b=>`<button class="mk" data-buka="${b.h}" style="--h:${warna(b.nama)};grid-column:${H.indexOf(b.h)+2};grid-row:${baris(b.m)}/${Math.max(baris(b.n),baris(b.m)+1)}"><b>${esc(b.nama)}</b><span>${esc(b.ket)}</span></button>`).join('');
+ return`<div class="mg"><div class="mgrid"><div class="mj sudut">Jam</div>${kepala}${jam}${kotak}</div></div><p class="ket" style="margin-top:8px">Geser ke samping untuk melihat hari lain. Ketuk pelajaran untuk melihat detail hari itu.</p>`}
+function gambarJadwal(data,q,can){
+ const H=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],kelas=[...new Set(data.map(x=>x.kelas))].sort();
+ const milik=user.role==='guru'&&lihatJadwal==='saya';
+ if(!H.includes(jHari))jHari=H.includes(HARI[new Date().getDay()])?HARI[new Date().getDay()]:'Senin';
+ if(!kelas.includes(jKelas))jKelas=kelas[0]||'';
+ const cari=data.filter(x=>[x.kelas,x.hari,x.mapel,x.pengajar].join(' ').toLowerCase().includes(q));
+ const pekan=!q&&jMode==='minggu';
+ const l=(q?cari:cari.filter(x=>(pekan||x.hari===jHari)&&(milik||x.kelas===jKelas))).sort((a,b)=>H.indexOf(a.hari)-H.indexOf(b.hari)||(milik||!q?0:a.kelas.localeCompare(b.kelas))||a.jam.localeCompare(b.jam));
+ const blok=[];
+ for(const x of l){const [m,n]=String(x.jam).split('-'),p=blok[blok.length-1];
+  if(p&&p.hari===x.hari&&p.kelas===x.kelas&&p.mapel===x.mapel&&p.pengajar===x.pengajar&&p.n===m){p.n=n;p.isi.push(x)}
+  else blok.push({hari:x.hari,kelas:x.kelas,mapel:x.mapel,pengajar:x.pengajar,m,n,isi:[x]})}
+ const warna=t=>[...String(t)].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
+ const chip=(jenis,v,teks,on)=>`<button class="jc${on?' on':''}" data-${jenis}="${esc(v)}">${esc(teks)}</button>`;
+ let lalu;
+ $('#tb').innerHTML=(q?'':`<div class="seg">${[['minggu','Per minggu'],['hari','Per hari']].map(([v,t])=>`<button data-mode="${v}" class="${jMode===v?'on':''}">${t}</button>`).join('')}</div>${pekan?'':`<div class="jbar">${H.map(h=>chip('hari',h,h,h===jHari)).join('')}</div>`}${!milik&&kelas.length>1?`<div class="jbar">${kelas.map(c=>chip('kls',c,'Kelas '+c,c===jKelas)).join('')}</div>`:''}`)+
+ (pekan&&l.length?mingguJadwal(l,H,milik,warna):blok.map(b=>{const jeda=!q&&!milik&&lalu&&lalu<b.m?`<div class="jjeda">Istirahat ${lalu} – ${b.m}</div>`:'';lalu=b.n;
+  return jeda+`<div class="jb" style="--h:${warna(b.mapel)}"><div class="jw"><b>${esc(b.m)}</b><span>${esc(b.n||'')}</span></div><div class="ji"><b>${esc(b.mapel)}</b><span>${esc(milik?'Kelas '+b.kelas:b.pengajar)}</span>${q?`<span>${esc(b.hari)} · Kelas ${esc(b.kelas)}</span>`:''}<em>${b.isi.length} JP</em>${can?`<details><summary>Atur</summary>${b.isi.map(x=>`<div class="jedit">${esc(x.jam)}<button class="s" data-e="${esc(x.id)}">Ubah</button><button class="d" data-d="${esc(x.id)}">Hapus</button></div>`).join('')}</details>`:''}</div></div>`}).join('')||'<div class="card" style="padding:28px;text-align:center">Tidak ada jam pelajaran.</div>');
+ $('#tb').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{jMode=b.dataset.mode;gambarJadwal(data,q,can)});
+ $('#tb').querySelectorAll('[data-buka]').forEach(b=>b.onclick=()=>{jMode='hari';jHari=b.dataset.buka;gambarJadwal(data,q,can)});
+ $('#tb').querySelectorAll('[data-hari]').forEach(b=>b.onclick=()=>{jHari=b.dataset.hari;gambarJadwal(data,q,can)});
+ $('#tb').querySelectorAll('[data-kls]').forEach(b=>b.onclick=()=>{jKelas=b.dataset.kls;gambarJadwal(data,q,can)});
+ $('#tb .jc.on')?.parentElement.scrollTo({left:$('#tb .jc.on').offsetLeft-60});
+}
 async function crud(k,month=''){
  refresh=()=>crud(k,month);
  const m=M[k],can=m.edit.includes(user.role);
@@ -655,7 +711,7 @@ async function crud(k,month=''){
  $('#view').innerHTML=`<h1>${MENU[user.role].find(x=>x[0]===k)[1]}</h1>${m.month?`<div class="stats">${stat('Pemasukan',rp(i))}${stat('Pengeluaran',rp(o))}${stat('Selisih',rp(i-o))}</div>`:''}<div class="bar">${m.month?`<input type="month" id="bln" value="${month}" aria-label="Bulan">`:''}<input id="cari" placeholder="Cari…">${can?'<button id="add">+ Tambah</button>':''}${can&&k==='guru'?'<button class="s" id="imp">Impor data guru</button><input type="file" id="berkas" accept=".json" hidden>':''}${exp}</div><div id="tb"></div>`;
  const aksi=x=>[x.sppId?'Otomatis dari SPP':can?`${m.noEdit?'':`<button class="s" data-e="${esc(x.id)}">Ubah</button>`}<button class="d" data-d="${esc(x.id)}">Hapus</button>`:'',k==='guru'&&can&&!x.akunId&&x.mapel!=='Kepala Madrasah'?`<button class="s" data-a="${esc(x.id)}">Buat akun</button>`:'',k==='guru'&&can&&!x.akunId&&x.mapel!=='Kepala Madrasah'?`<button class="s" data-t="${esc(x.id)}">Tautkan akun</button>`:'',k==='guru'&&can&&x.akunId&&x.mapel!=='Kepala Madrasah'?`<button class="s" data-l="${esc(x.akunId)}">Masuk akun</button>`:'',k==='siswa'?`<button class="s" data-v="${esc(x.id)}">Profil</button>`:''].join(''),ada=can||k==='siswa';
  const baris=x=>`<tr>${m.f.map(f=>`<td>${f[0]==='jumlah'?rp(x.jumlah):esc(f[0]==='siswaId'?x.nama:x[f[0]])}</td>`).join('')}${ada?`<td class="act"><div class="aksi">${aksi(x)}</div></td>`:''}</tr>`;
- const draw=(q='')=>{const l=data.filter(x=>[['nama'],...m.f].some(f=>String(x[f[0]]??'').toLowerCase().includes(q)));
+ const draw=(q='')=>{if(k==='jadwal')return gambarJadwal(data,q,can);const l=data.filter(x=>[['nama'],...m.f].some(f=>String(x[f[0]]??'').toLowerCase().includes(q)));
   $('#tb').innerHTML=table([...m.f.map(f=>f[1]),...(ada?['<span class="act">Aksi</span>']:[])],l.map((x,n)=>(k==='guru'&&x.kelompok!==l[n-1]?.kelompok?`<tr class="grup"><td colspan="${m.f.length+(ada?1:0)}">${x.kelompok}<span>${l.filter(y=>y.kelompok===x.kelompok).length}</span></td></tr>`:'')+baris(x)))};
  draw();tools(k==='spp'?data.map(x=>({...x,siswaId:x.nama})):data,k==='guru'?[['kelompok','Kelompok'],...m.f]:m.f,k);
  if($('#imp')){$('#imp').onclick=()=>$('#berkas').click();$('#berkas').onchange=e=>impor(e.target.files[0])}
