@@ -304,9 +304,10 @@ db.set=(c,id,d)=>{
 
 /* ===== MODUL: f=[kunci,label,tipe/pilihan], see=boleh lihat, edit=boleh ubah ===== */
 const all=Object.keys(ROLE);
+const KELAS=[1,2,3,4,5,6].flatMap(t=>[t+'A',t+'B']);
 const M={
  guru:{t:'Data Guru',see:all,edit:['operator'],f:[['nama','Nama lengkap'],['pegid','PEG ID'],['nip','NIP / NUPTK'],['mapel','Mapel / tugas'],['hp','No. HP','tel'],['status','Status',['GTY','GTT','PNS','PPPK','Non PNS']],['sertifikasi','Sertifikasi',['Belum','Sudah']]]},
- siswa:{t:'Data Siswa',see:all,edit:['operator'],f:[['nama','Nama siswa'],['nisn','NISN'],['kelas','Kelas',['1','2','3','4','5','6']],['jk','Jenis kelamin',['L','P']],['wali','Nama wali']]},
+ siswa:{t:'Data Siswa',see:all,edit:['operator'],f:[['nama','Nama siswa'],['nisn','NISN'],['kelas','Kelas',KELAS],['jk','Jenis kelamin',['L','P']],['wali','Nama wali']]},
  jadwal:{t:'Jadwal',see:all,edit:['operator'],f:[['hari','Hari',['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu']],['jam','Jam'],['kelas','Kelas',["1A","1B","2A","2B","3A","3B","4A","4B","5A","5B","6A","6B"]],['mapel','Mata pelajaran'],['pengajar','Guru',async()=>(await db.list('guru')).map(g=>g.nama)]]},
  spp:{t:'SPP Siswa',see:['keuangan','kepsek'],edit:['keuangan'],noEdit:1,f:[['siswaId','Siswa',async()=>(await db.list('siswa')).sort((a,b)=>a.nama.localeCompare(b.nama)).map(x=>[x.id,x.nama+' (kelas '+x.kelas+')'])],['bulan','Untuk bulan','month'],['jumlah','Jumlah (Rp)','number'],['tanggal','Tanggal bayar','date']]},
  transaksi:{t:'Keuangan',see:['keuangan','kepsek'],edit:['keuangan'],month:1,f:[['tanggal','Tanggal','date'],['jenis','Jenis',['Pemasukan','Pengeluaran']],['kategori','Kategori',['BOS','SPP / Infaq','Donasi','Honor','ATK','Listrik & Air','Sarana','Lainnya']],['uraian','Uraian'],['jumlah','Jumlah (Rp)','number']]},
@@ -479,7 +480,7 @@ async function home(){
  let h=stat('Guru',g.length)+stat('Siswa',s.length),c=[];
  if(r==='guru')c.push(kartuTugas(jad,user.nama));
  c.push(card('Jadwal hari ini',jad.filter(x=>x.hari===HARI[new Date().getDay()]&&(r!=='guru'||samaNama(x.pengajar,user.nama))).sort((a,b)=>a.jam.localeCompare(b.jam)).map(x=>esc(`${x.jam} · Kelas ${x.kelas} · ${x.mapel} · ${x.pengajar}`)),'jadwal'));
- c.push(bars('Siswa per kelas',['1','2','3','4','5','6'].map(k=>['Kelas '+k,s.filter(x=>x.kelas===k).length])));
+ c.push(bars('Siswa per kelas',KELAS.map(k=>['Kelas '+k,s.filter(x=>x.kelas===k).length])));
  if(r!=='keuangan'){
   const a=await db.list('absen',mine()),now=a.filter(x=>x.tanggal===today()),m=(await db.list('absen_siswa')).filter(x=>x.tanggal===today());
   h+=stat(r==='guru'?'Absen saya':'Guru hadir',r==='guru'?esc(now[0]?.persetujuan==='Luar area'?'Di luar':now[0]?.status||'Belum'):now.filter(x=>x.status==='Hadir'&&x.persetujuan!=='Luar area').length)+stat('Siswa hadir hari ini',m.filter(x=>x.status==='Hadir').length+' / '+m.length);
@@ -502,12 +503,12 @@ async function home(){
  $('#view').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 }
 
-async function murid(kelas='1',tgl=today()){
+async function murid(kelas='1A',tgl=today()){
  refresh=()=>murid(kelas,tgl);dirty=false;
  const can=user.role==='guru',[s,a]=await Promise.all(['siswa','absen_siswa'].map(c=>db.list(c)));
  const list=s.filter(x=>x.kelas===kelas).sort((a,b)=>a.nama.localeCompare(b.nama)),st=x=>a.find(y=>y.siswaId===x.id&&y.tanggal===tgl)?.status;
  const rows=list.map(x=>({nama:x.nama,kelas,tanggal:tgl,status:st(x)||'Belum'}));
- $('#view').innerHTML=`<h1>Absensi Siswa</h1><div class="bar"><select id="kl" style="width:auto">${['1','2','3','4','5','6'].map(k=>`<option value="${k}" ${k===kelas?'selected':''}>Kelas ${k}</option>`).join('')}</select><input type="date" id="tg" value="${tgl}">${can?'<button id="save">Simpan absensi</button>':''}${exp}</div>`+table(['Nama','Status'],list.map(x=>`<tr><td>${esc(x.nama)}</td><td>${can?`<select data-s="${esc(x.id)}">${['Hadir','Izin','Sakit','Alpa'].map(o=>`<option ${o===st(x)?'selected':''}>${o}</option>`).join('')}</select>`:esc(st(x)||'Belum')}</td></tr>`));
+ $('#view').innerHTML=`<h1>Absensi Siswa</h1><div class="bar"><select id="kl" style="width:auto">${KELAS.map(k=>`<option value="${k}" ${k===kelas?'selected':''}>Kelas ${k}</option>`).join('')}</select><input type="date" id="tg" value="${tgl}">${can?'<button id="save">Simpan absensi</button>':''}${exp}</div>`+table(['Nama','Status'],list.map(x=>`<tr><td>${esc(x.nama)}</td><td>${can?`<select data-s="${esc(x.id)}">${['Hadir','Izin','Sakit','Alpa'].map(o=>`<option ${o===st(x)?'selected':''}>${o}</option>`).join('')}</select>`:esc(st(x)||'Belum')}</td></tr>`));
  tools(rows,[['tanggal','Tanggal'],['kelas','Kelas'],['nama','Nama'],['status','Status']],'absensi-siswa');
  $('#kl').onchange=e=>murid(e.target.value,tgl);$('#tg').onchange=e=>murid(kelas,e.target.value||today());
  $('#view').querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>dirty=true);
@@ -516,6 +517,7 @@ async function murid(kelas='1',tgl=today()){
 
 async function profil(x){
  const d=$('#dlg'),r=user.role;let h=`<h1>${esc(x.nama)}</h1><p>Kelas ${esc(x.kelas)} · NISN ${esc(x.nisn)} · Wali: ${esc(x.wali)}</p>`;
+ if(r!=='keuangan')h+=DETAIL.filter(d=>x[d[0]]).map(d=>`<p><b>${d[1]}:</b> ${esc(x[d[0]])}</p>`).join('');
  try{
   if(r!=='keuangan'){const a=(await db.list('absen_siswa')).filter(y=>y.siswaId===x.id);h+='<p><b>Kehadiran:</b> '+['Hadir','Izin','Sakit','Alpa'].map(s=>s+' '+a.filter(y=>y.status===s).length).join(', ')+'</p>'}
   if(M.spp.see.includes(r)){const p=(await db.list('spp')).filter(y=>y.siswaId===x.id).map(y=>y.bulan).sort();h+=`<p><b>SPP dibayar:</b> ${esc(p.join(', ')||'belum ada')}</p>`}
@@ -912,14 +914,14 @@ function gambarJadwal(data,q,can){
 /* ===== DATA PTK: impor & unduh ===== */
 const simpanBerkas=(blob,nama)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
 /* .xlsx asli: semua sel teks supaya NIK, NIP, dan PEG ID tidak berubah jadi angka */
-function jadiXLSX(baris){
+function jadiXLSX(baris,lembar='Data PTK'){
  const x=v=>String(v).replace(/[<>&"]/g,c=>'&#'+c.charCodeAt(0)+';'),huruf=i=>String.fromCharCode(65+i);
  const lebar=baris[0].map((_,i)=>Math.min(34,Math.max(...baris.map(r=>String(r[i]).length))+3));
  const kepala='<?xml version="1.0" encoding="UTF-8"?>',ns='http://schemas.openxmlformats.org/',main=ns+'spreadsheetml/2006/main',rel=ns+'officeDocument/2006/relationships';
  const berkas={
  '[Content_Types].xml':`<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
  '_rels/.rels':`<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="r1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
- 'xl/workbook.xml':`<workbook xmlns="${main}" xmlns:r="${rel}"><sheets><sheet name="Data PTK" sheetId="1" r:id="r1"/></sheets></workbook>`,
+ 'xl/workbook.xml':`<workbook xmlns="${main}" xmlns:r="${rel}"><sheets><sheet name="${lembar}" sheetId="1" r:id="r1"/></sheets></workbook>`,
  'xl/_rels/workbook.xml.rels':`<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="r1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="r2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
  'xl/styles.xml':`<styleSheet xmlns="${main}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`,
  'xl/worksheets/sheet1.xml':`<worksheet xmlns="${main}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews><cols>${lebar.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${baris.map((r,n)=>`<row r="${n+1}">${r.map((v,i)=>`<c r="${huruf(i)}${n+1}" t="inlineStr"${n?'':' s="1"'}><is><t>${x(v)}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`};
@@ -986,6 +988,42 @@ function unduhPTK(data){
    simpanBerkas(jenis==='pdf'?jadiPDF(hal):await new Promise(r=>hal[0].toBlob(r,'image/png')),nama)
   }catch(er){alert('Gagal membuat berkas: '+er.message)}};
 }
+/* impor daftar siswa (.xlsx): satu lembar per rombel, kelas diambil dari kolom "Tingkat - Rombel" */
+const DETAIL=[['nik','NIK'],['tempatLahir','Tempat lahir'],['tglLahir','Tanggal lahir'],['alamat','Alamat'],['hp','No. HP orang tua/wali'],['ayah','Nama ayah'],['ibu','Nama ibu'],['kip','No. KIP/PIP'],['khusus','Kebutuhan khusus'],['disabilitas','Disabilitas'],['statusSiswa','Status']];
+function bacaSiswa(X,wb){
+ const hasil=[];
+ for(const n of wb.SheetNames)for(const b of X.utils.sheet_to_json(wb.Sheets[n],{raw:false,defval:''})){
+  const nama=String(b['Nama Lengkap']||'').trim(),kelas=String(b['Tingkat - Rombel']||n).toUpperCase().match(/([1-6])\s*([AB])\s*$/);
+  if(nama&&kelas)hasil.push({nama,nisn:String(b.NISN||'').replace(/\D/g,''),kelas:kelas[1]+kelas[2],jk:/^p/i.test(b['Jenis Kelamin'])?'P':'L',wali:String(b['Nama Wali']||b['Nama Ayah Kandung']||'').trim(),...rinci(b)});
+ }
+ return hasil;
+}
+/* hanya isian yang berarti: kosong, "Tidak Ada", umur, dan status "Aktif" tidak disimpan */
+function rinci(b){
+ const t=k=>{const v=String(b[k]??'').replace(/^'/,'').trim();return/^(tidak ada|-|nan)?$/i.test(v)?'':v};
+ const o={nik:t('NIK'),tempatLahir:t('Tempat Lahir').toUpperCase(),tglLahir:t('Tanggal Lahir'),alamat:t('Alamat').replace(/(,\s*\d{5})+$/,(m)=>', '+m.match(/\d{5}/)[0]),hp:t('No Telepon'),ayah:t('Nama Ayah Kandung'),ibu:t('Nama Ibu Kandung'),kip:t('Nomor KIP/PIP'),khusus:t('Kebutuhan Khusus'),disabilitas:t('Disabilitas'),statusSiswa:t('Status').replace(/^aktif$/i,'')};
+ return Object.fromEntries(Object.entries(o).filter(([,v])=>v));
+}
+function pasangImporSiswa(data){
+ const unduh=document.createElement('button');unduh.className='s';unduh.textContent='Unduh data lengkap';
+ unduh.onclick=()=>{const c=[['nama','Nama'],['nisn','NISN'],['kelas','Kelas'],['jk','JK'],['wali','Wali'],...DETAIL];
+  simpanBerkas(jadiXLSX([c.map(x=>x[1]),...[...data].sort((a,b)=>String(a.kelas).localeCompare(b.kelas)||a.nama.localeCompare(b.nama)).map(x=>c.map(k=>x[k[0]]??''))],'Data Siswa'),'data-siswa-'+today()+'.xlsx')};
+ $('#csv').parentElement.append(unduh);
+ const bar=$('#csv').parentElement,f=document.createElement('input'),b=document.createElement('button');
+ f.type='file';f.accept='.xlsx,.xls';f.hidden=true;b.className='s';b.textContent='Impor dari Excel';b.onclick=()=>f.click();bar.append(f,b);
+ f.onchange=async()=>{b.disabled=true;try{
+   const X=await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs');
+   const isi=bacaSiswa(X,X.read(await f.files[0].arrayBuffer()));
+   if(!isi.length)throw Error('Tidak ada data siswa. Pastikan ada kolom "Nama Lengkap" dan "Tingkat - Rombel".');
+   const per={};isi.forEach(x=>per[x.kelas]=(per[x.kelas]||0)+1);
+   if(confirm(`Simpan ${isi.length} siswa?\n${Object.entries(per).map(([k,v])=>`Kelas ${k}: ${v} siswa`).join('\n')}\nSiswa dengan NISN yang sama akan diperbarui.`)){
+    const lama=await db.list('siswa');
+    for(const x of isi){const a=lama.find(y=>x.nisn?y.nisn===x.nisn:y.nama===x.nama&&y.kelas===x.kelas);
+     await db.set('siswa',a?a.id:'s_'+(x.nisn||uuid()),x)}
+    alert('Impor siswa selesai.');crud('siswa')}
+  }catch(e){alert('Gagal impor: '+e.message)}finally{b.disabled=false;f.value=''}};
+}
+
 function pasangPTK(data,can){
  $('#csv').parentElement.classList.add('pk-bar');$('#cari').placeholder='Cari nama, PEG ID, NIK…';
  $('#csv').style.display=$('#print').style.display='none';
@@ -1023,6 +1061,7 @@ async function crud(k,month=''){
   $('#tb').innerHTML=table([...m.f.map(f=>f[1]),...(ada?['<span class="act">Aksi</span>']:[])],l.map((x,n)=>(k==='guru'&&x.kelompok!==l[n-1]?.kelompok?`<tr class="grup"><td colspan="${m.f.length+(ada?1:0)}">${x.kelompok}<span>${l.filter(y=>y.kelompok===x.kelompok).length}</span></td></tr>`:'')+baris(x)))};
  draw();tools(k==='spp'?data.map(x=>({...x,siswaId:x.nama})):data,k==='guru'?[['kelompok','Kelompok'],...m.f]:m.f,k);
  if(k==='ptk')pasangPTK(data,can);
+ if(k==='siswa'&&can)pasangImporSiswa(data);
  if(k==='pengumuman'){tandaiPengumuman();if(!can)$('#csv').style.display=$('#print').style.display='none'}
  if($('#imp')){$('#imp').onclick=()=>$('#berkas').click();$('#berkas').onchange=e=>impor(e.target.files[0])}
  $('#cari').oninput=e=>draw(e.target.value.toLowerCase());
