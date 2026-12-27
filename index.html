@@ -127,7 +127,7 @@ if(!CONFIG.apiKey){
 /* ===== MODUL: f=[kunci,label,tipe/pilihan], see=boleh lihat, edit=boleh ubah ===== */
 const all=Object.keys(ROLE);
 const M={
- guru:{t:'Data Guru',see:all,edit:['operator'],f:[['nama','Nama lengkap'],['nip','NIP / NUPTK'],['mapel','Mapel / tugas'],['hp','No. HP','tel'],['status','Status',['GTY','GTT','PNS','PPPK']]]},
+ guru:{t:'Data Guru',see:all,edit:['operator'],f:[['nama','Nama lengkap'],['nip','NIP / NUPTK'],['mapel','Mapel / tugas'],['hp','No. HP','tel'],['status','Status',['GTY','GTT','PNS','PPPK','Non PNS']]]},
  siswa:{t:'Data Siswa',see:all,edit:['operator'],f:[['nama','Nama siswa'],['nisn','NISN'],['kelas','Kelas',['1','2','3','4','5','6']],['jk','Jenis kelamin',['L','P']],['wali','Nama wali']]},
  jadwal:{t:'Jadwal',see:all,edit:['operator'],f:[['hari','Hari',['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu']],['jam','Jam'],['kelas','Kelas',['1','2','3','4','5','6']],['mapel','Mata pelajaran'],['pengajar','Guru',async()=>(await db.list('guru')).map(g=>g.nama)]]},
  spp:{t:'SPP Siswa',see:['keuangan','kepsek'],edit:['keuangan'],noEdit:1,f:[['siswaId','Siswa',async()=>(await db.list('siswa')).sort((a,b)=>a.nama.localeCompare(b.nama)).map(x=>[x.id,x.nama+' (kelas '+x.kelas+')'])],['bulan','Untuk bulan','month'],['jumlah','Jumlah (Rp)','number'],['tanggal','Tanggal bayar','date']]},
@@ -163,7 +163,7 @@ function start(u){user=u;subs.forEach(f=>f());subs=db.watch?db.watch(live):[];$(
 async function akunForm(role,g){
  const d=$('#dlg'),baru=role==='guru'&&!g;
  const inp=(n,l,t='text',v='')=>`<label>${l}<input name="${n}" type="${t}" value="${esc(v)}" ${t==='password'?'minlength="6"':''} required></label>`;
- d.innerHTML=`<form><h1>${role==='guru'?'Akun guru':'Akun baru'}</h1>${inp('nama','Nama lengkap','text',g?.nama)}${role?'':`<label>Peran<select name="role">${['kepsek','keuangan','operator'].map(r=>`<option value="${r}">${ROLE[r]}</option>`).join('')}</select></label>`}${baru?inp('nip','NIP / NUPTK')+inp('mapel','Mapel / tugas')+inp('hp','No. HP','tel')+`<label>Status<select name="status">${['GTY','GTT','PNS','PPPK'].map(x=>`<option>${x}</option>`).join('')}</select></label>`:''}${inp('email','Email untuk login','email')}${inp('pass','Kata sandi (min. 6)','password')}<div class="bar"><button>Buat akun</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
+ d.innerHTML=`<form><h1>${role==='guru'?'Akun guru':'Akun baru'}</h1>${inp('nama','Nama lengkap','text',g?.nama)}${role?'':`<label>Peran<select name="role">${['kepsek','keuangan','operator'].map(r=>`<option value="${r}">${ROLE[r]}</option>`).join('')}</select></label>`}${baru?inp('nip','NIP / NUPTK')+inp('mapel','Mapel / tugas')+inp('hp','No. HP','tel')+`<label>Status<select name="status">${['GTY','GTT','PNS','PPPK','Non PNS'].map(x=>`<option>${x}</option>`).join('')}</select></label>`:''}${inp('email','Email untuk login','email')}${inp('pass','Kata sandi (min. 6)','password')}<div class="bar"><button>Buat akun</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
  d.showModal();$('#batal').onclick=()=>d.close();
  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const {email,pass,...o}=Object.fromEntries(new FormData(e.target)),em=email.trim().toLowerCase(),r=role||o.role,btn=e.target.querySelector('button');btn.disabled=true;
   try{
@@ -279,9 +279,10 @@ async function crud(k,month=''){
  const data=(await db.list(k)).filter(x=>k!=='jadwal'||user.role!=='guru'||x.pengajar===user.nama).filter(x=>!month||x.tanggal.startsWith(month)).sort((a,b)=>String(b.tanggal||a.nama||'').localeCompare(String(a.tanggal||b.nama||'')));
  if(k==='spp'){const s=await db.list('siswa');data.forEach(x=>x.nama=s.find(y=>y.id===x.siswaId)?.nama||x.nama)}
  const i=sum(data,'Pemasukan'),o=sum(data,'Pengeluaran');
- $('#view').innerHTML=`<h1>${MENU[user.role].find(x=>x[0]===k)[1]}</h1>${m.month?`<div class="stats">${stat('Pemasukan',rp(i))}${stat('Pengeluaran',rp(o))}${stat('Selisih',rp(i-o))}</div>`:''}<div class="bar">${m.month?`<input type="month" id="bln" value="${month}" aria-label="Bulan">`:''}<input id="cari" placeholder="Cari…">${can?'<button id="add">Tambah data</button>':''}${exp}</div><div id="tb"></div>`;
- const draw=(q='')=>$('#tb').innerHTML=table([...m.f.map(f=>f[1]),...(can?['<span class="act">Aksi</span>']:[]),...(k==='siswa'?['Profil']:[])],data.filter(x=>[['nama'],...m.f].some(f=>String(x[f[0]]??'').toLowerCase().includes(q))).map(x=>`<tr>${m.f.map(f=>`<td>${f[0]==='jumlah'?rp(x.jumlah):esc(f[0]==='siswaId'?x.nama:x[f[0]])}</td>`).join('')}${can?`<td class="act">${x.sppId?'Otomatis dari SPP':`${m.noEdit?'':`<button class="s" data-e="${esc(x.id)}">Ubah</button> `}<button class="d" data-d="${esc(x.id)}">Hapus</button>`}</td>`:''}${k==='guru'&&can&&!x.akunId?`<td><button class="s" data-a="${esc(x.id)}">Buat akun</button></td>`:''}${k==='siswa'?`<td><button class="s" data-v="${esc(x.id)}">Profil</button></td>`:''}</tr>`));
+ $('#view').innerHTML=`<h1>${MENU[user.role].find(x=>x[0]===k)[1]}</h1>${m.month?`<div class="stats">${stat('Pemasukan',rp(i))}${stat('Pengeluaran',rp(o))}${stat('Selisih',rp(i-o))}</div>`:''}<div class="bar">${m.month?`<input type="month" id="bln" value="${month}" aria-label="Bulan">`:''}<input id="cari" placeholder="Cari…">${can?'<button id="add">Tambah data</button>':''}${can&&k==='guru'?'<button class="s" id="imp">Impor data guru</button><input type="file" id="berkas" accept=".json" hidden>':''}${exp}</div><div id="tb"></div>`;
+ const draw=(q='')=>$('#tb').innerHTML=table([...m.f.map(f=>f[1]),...(can?['<span class="act">Aksi</span>']:[]),...(k==='siswa'?['Profil']:[])],data.filter(x=>[['nama'],...m.f].some(f=>String(x[f[0]]??'').toLowerCase().includes(q))).map(x=>`<tr>${m.f.map(f=>`<td>${f[0]==='jumlah'?rp(x.jumlah):esc(f[0]==='siswaId'?x.nama:x[f[0]])}</td>`).join('')}${can?`<td class="act">${x.sppId?'Otomatis dari SPP':`${m.noEdit?'':`<button class="s" data-e="${esc(x.id)}">Ubah</button> `}<button class="d" data-d="${esc(x.id)}">Hapus</button>`}</td>`:''}${k==='guru'&&can&&!x.akunId&&x.mapel!=='Kepala Madrasah'?`<td><button class="s" data-a="${esc(x.id)}">Buat akun</button></td>`:''}${k==='siswa'?`<td><button class="s" data-v="${esc(x.id)}">Profil</button></td>`:''}</tr>`));
  draw();tools(k==='spp'?data.map(x=>({...x,siswaId:x.nama})):data,m.f,k);
+ if($('#imp')){$('#imp').onclick=()=>$('#berkas').click();$('#berkas').onchange=e=>impor(e.target.files[0])}
  $('#cari').oninput=e=>draw(e.target.value.toLowerCase());
  if(m.month)$('#bln').onchange=e=>crud(k,e.target.value);
  if(can)$('#add').onclick=()=>k==='guru'?akunForm('guru'):form(k,{},month);
@@ -290,6 +291,21 @@ async function crud(k,month=''){
   if(d.v)profil(data.find(x=>x.id===d.v));
   if(d.e)form(k,data.find(x=>x.id===d.e),month);
   if(d.d&&confirm('Hapus data ini?'))try{if(k==='spp')await db.del('transaksi','spp_'+d.d);const g=k==='guru'&&data.find(x=>x.id===d.d);if(g&&g.akunId)await db.del('users',g.akunId);await db.del(k,d.d);crud(k,month)}catch(er){alert(er.message)}};
+}
+/* impor guru dari berkas JSON; yang sudah ada (id/nama sama) dilewati */
+async function impor(file){
+ if(!file)return;
+ try{
+  const isi=JSON.parse(await file.text());
+  if(!Array.isArray(isi)||!isi.every(x=>x&&x.id&&x.nama))throw Error('Format berkas tidak sesuai.');
+  const ada=await db.list('guru'),kunci=n=>String(n).toLowerCase().split(',')[0].replace(/^hj?\.\s*/,'').trim();
+  const baru=isi.filter(x=>!ada.some(y=>y.id===x.id||kunci(y.nama)===kunci(x.nama)));
+  if(!baru.length)alert('Semua guru di berkas ini sudah ada.');
+  else if(confirm(`Tambahkan ${baru.length} guru? (${isi.length-baru.length} sudah ada, dilewati)`)){
+   for(const {id,nama,nip,mapel,hp,status} of baru)await db.set('guru',id,{nama,nip,mapel,hp,status});
+   alert(baru.length+' guru berhasil ditambahkan.')}
+ }catch(e){alert('Gagal impor: '+e.message)}
+ crud('guru');
 }
 async function form(k,x,month){
  const d=$('#dlg');
