@@ -245,6 +245,28 @@ tbody tr:nth-child(4n+1) td.judul::before{background:#dcf3e8;color:#0b5c43}tbody
 #ac-muncul{position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:24px;background:#0008}#ac-muncul>div{width:100%;max-width:340px;text-align:center;padding:26px 20px;border-radius:24px;background:#fff;color:var(--t)}#ac-muncul i{display:inline-block;font-style:normal;font-size:52px}#ac-muncul small{display:block;color:#9a5b00;font-weight:800}#ac-muncul h2{margin:6px 0}#ac-muncul p{margin-bottom:8px}#ac-muncul button{width:100%;margin-top:10px}
 @media(prefers-reduced-motion:no-preference){#ac-muncul>div{animation:swm .35s ease both}#ac-muncul i{animation:goyang 1.6s ease-in-out infinite}}
 .pg-acara{display:inline-block;margin-right:6px;padding:2px 10px;border-radius:20px;background:#fdf0d5;color:#8a5200;font-size:11px}
+
+/* amal jumat */
+.am-petugas,.am-grafik,.am-jumat,.am-kls{background:#fff;border:1px solid var(--l);border-radius:20px;box-shadow:0 10px 26px -18px #0b4d3966}
+.am-petugas{display:grid;gap:10px;padding:18px}.am-petugas select{width:100%;min-width:0;padding:12px;border:1px solid var(--l);border-radius:12px;background:#fff}
+.am-orang{display:flex;gap:12px;align-items:center}.am-orang i{display:grid;place-items:center;width:50px;height:50px;flex:none;border-radius:50%;background:linear-gradient(135deg,var(--emas),#e7c875);color:#fff;font-style:normal;font-weight:800}.am-orang small,.am-orang b{display:block}.am-orang small,.am-ket{color:var(--m)}
+.am-judul{margin:24px 0 12px}.am-ket{margin:0 0 12px;font-size:13px}
+.am-hero{position:relative;overflow:hidden;padding:22px;border-radius:24px;color:#fff;background:linear-gradient(120deg,#083b2c,#0f6b4f,#23a67b,#0f6b4f);background-size:300% 100%}
+.am-hero::after{content:"";position:absolute;right:-50px;top:-60px;width:180px;height:180px;border-radius:50%;border:28px solid #e7c87533}
+.am-hero>strong{display:block;font-size:36px;font-weight:800;margin:4px 0 16px;font-variant-numeric:tabular-nums}
+.am-hero>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.am-hero span{padding:10px;border-radius:14px;background:#ffffff1f;font-size:11px}.am-hero span b{display:block;font-size:14px}
+.am-grafik{margin:14px 0;padding:18px}.am-grafik>b,.am-grafik>small{display:block}.am-grafik>small{color:var(--m)}
+.am-grafik>div{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:14px}.am-grafik span{text-align:center;font-size:11px;font-weight:700;min-width:0}.am-grafik u{display:block;text-decoration:none;font-size:10px;color:var(--m)}
+.am-grafik s{display:flex;align-items:flex-end;height:140px;margin:4px 0;border-radius:8px;background:var(--soft);text-decoration:none;overflow:hidden}.am-grafik s i{width:100%;border-radius:8px;background:linear-gradient(#2bb98a,#0f6b4f);transform-origin:bottom}.am-grafik .top s i{background:linear-gradient(#f1d27d,#c79a3b)}
+.am-jumat{margin-bottom:10px;overflow:hidden}.am-jumat summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px;cursor:pointer;list-style:none}.am-jumat summary small{display:block;color:var(--m);font-size:11px}.am-jumat summary strong{color:var(--p);white-space:nowrap}
+.am-jumat>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;padding:0 14px 14px}.am-jumat p{margin:0;padding:10px;border-radius:12px;background:var(--soft)}.am-jumat p small,.am-jumat p b{display:block;font-size:12px}
+.am-list{display:grid;gap:10px}.am-kls{padding:12px;scroll-margin:90px;transition:border-color .2s,box-shadow .2s}.am-kls.aktif{border-color:var(--p);box-shadow:0 0 0 3px #0f6b4f22}
+.am-baris{display:flex;align-items:center;gap:10px}.am-baris em{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:14px;background:var(--soft);color:var(--p);font-style:normal;font-weight:800;cursor:pointer}.terisi .am-baris em{background:var(--p);color:#fff}
+.am-baris input{flex:1;min-width:0;width:100%;border:0;border-bottom:2px solid var(--l);text-align:right;font-size:22px;font-weight:800;background:none}
+.am-pilih{display:none;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}.aktif .am-pilih{display:grid}.am-pilih button{padding:11px 2px;background:var(--soft);color:var(--p);font-size:13px;touch-action:manipulation}.am-pilih button:active{transform:scale(.92);background:var(--p);color:#fff}.am-pilih .am-aksi{background:#fff;border-color:var(--l);color:var(--m)}.am-pilih .am-lanjut{grid-column:span 3;background:var(--p);color:#fff}
+.am-total{position:sticky;z-index:3;display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:14px 18px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#0b4d39,#17895f);box-shadow:0 12px 28px -10px #0b4d39aa}.am-total strong{display:block;font-size:24px}.am-total button{background:#fff;color:var(--p)}
+@media(prefers-reduced-motion:no-preference){.am-hero{animation:amkilau 8s ease-in-out infinite alternate}.am-grafik s i{animation:amnaik .9s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:calc(var(--i)*60ms)}.am-kls{animation:ammasuk .4s ease backwards;animation-delay:calc(var(--i)*35ms)}.am-jumat[open]>div,.aktif .am-pilih{animation:ammasuk .25s ease}@keyframes amkilau{to{background-position:100% 0}}@keyframes amnaik{from{transform:scaleY(0)}}@keyframes ammasuk{from{opacity:0;transform:translateY(8px)}}}
+@media print{.am-petugas{display:none}.am-hero{color:#000;background:none;border:1px solid #ccc}.am-grafik s i{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style></head><body>
 <div id="login"><div class="box" id="lb"><p>Memuat… Jika tulisan ini tidak hilang, buka file ini di Chrome (bukan pratinjau file).</p></div></div>
 <div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><button id="bel" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0"/></svg><em hidden></em></button><div id="who"></div><i id="av"></i></header><div id="tiru" hidden><span></span><button>Kembali ke operator</button></div><main id="view"></main></div>
@@ -587,31 +609,54 @@ async function muatAmal(){
 }
 const jumatAkhir=()=>{const d=new Date(today()+'T12:00');d.setDate(d.getDate()-(d.getDay()+2)%7);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 const totalAmal=x=>KELAS.reduce((n,k)=>n+(Number(x?.data?.[k])||0),0);
+const titikAm=n=>Number(n||0).toLocaleString('id-ID');
+const NOMINAL=[1000,2000,5000,10000,20000,50000,100000];
+function naikAm(){
+ const el=[...$('#view').querySelectorAll('[data-am]')];
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const t0=performance.now(),jalan=t=>{const p=Math.max(0,Math.min(1,(t-t0)/900)),v=1-(1-p)**3;el.forEach(e=>e.textContent=rp(Math.round(e.dataset.am*v)));if(p<1)requestAnimationFrame(jalan)};requestAnimationFrame(jalan);
+}
 async function amal(tgl=jumatAkhir()){
  refresh=()=>amal(tgl);dirty=false;
  if((await petugasAmal())?.uid!==user.uid){$('#view').innerHTML='<h1>Amal Jumat</h1><p>Anda tidak ditunjuk sebagai petugas amal Jumat.</p>';return}
- const semua=await db.list('amal'),ada=semua.find(x=>x.id===tgl);
+ const ada=(await db.list('amal')).find(x=>x.id===tgl),isi=Object.fromEntries(KELAS.map(k=>[k,Number(ada?.data?.[k])||0])),riwayat=[];
  $('#view').innerHTML=`<h1>Amal Jumat</h1><div class="bar"><input type="date" id="am-tg" value="${tgl}" max="${today()}" aria-label="Tanggal Jumat"></div>
- <div class="card"><b>${tglID(tgl)}${ada?' · sudah tersimpan':' · belum diisi'}</b>${KELAS.map(k=>`<label style="display:flex;align-items:center;gap:12px;margin-top:10px"><span style="width:80px">Kelas ${k}</span><input type="number" inputmode="numeric" min="0" step="1" data-kl="${k}" value="${ada?.data?.[k]||''}" placeholder="0" style="flex:1;min-width:0"></label>`).join('')}
- <p style="margin-top:14px"><strong id="am-tot"></strong></p><button id="am-simpan" style="margin-top:10px">Simpan</button></div>`;
- const isian=[...$('#view').querySelectorAll('[data-kl]')],data=()=>Object.fromEntries(isian.map(i=>[i.dataset.kl,Math.max(0,Math.round(Number(i.value)||0))]));
- const hitung=()=>$('#am-tot').textContent='Total diterima: '+rp(totalAmal({data:data()}));
- isian.forEach(i=>i.oninput=()=>{dirty=true;hitung()});hitung();
+ <p class="am-ket">${tglID(tgl)} · ${ada?'sudah tersimpan':'belum diisi'} · ketuk kelas, lalu ketuk nominal</p>
+ <div class="am-list">${KELAS.map((k,i)=>`<div class="am-kls" data-kl="${k}" style="--i:${i}"><div class="am-baris"><em>${k}</em><span>Rp</span><input inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Nominal kelas ${k}"></div><div class="am-pilih">${NOMINAL.map(n=>`<button type="button" data-n="${n}">+${titikAm(n)}</button>`).join('')}<button type="button" class="am-aksi" data-undo>↶ Batal</button><button type="button" class="am-aksi" data-nol>Hapus</button><button type="button" class="am-lanjut" data-next>${i<KELAS.length-1?'Kelas '+KELAS[i+1]+' →':'Selesai ✓'}</button></div></div>`).join('')}</div>
+ <div class="am-total"><div><small id="am-jml"></small><strong id="am-tot"></strong></div><button id="am-simpan">Simpan</button></div>`;
+ const kartu=[...$('#view').querySelectorAll('.am-kls')];
+ $('#view .am-total').style.bottom=($('#tabs').offsetHeight+10)+'px';
+ const tampil=c=>{const v=isi[c.dataset.kl];c.querySelector('input').value=v?titikAm(v):'';c.classList.toggle('terisi',v>0);
+  $('#am-tot').textContent=rp(totalAmal({data:isi}));$('#am-jml').textContent=KELAS.filter(k=>isi[k]>0).length+' dari '+KELAS.length+' kelas terisi'};
+ const buka=c=>kartu.forEach(x=>x.classList.toggle('aktif',x===c));
+ kartu.forEach((c,i)=>{const k=c.dataset.kl,inp=c.querySelector('input'),ubah=v=>{riwayat.push([k,isi[k]]);isi[k]=v;dirty=true;tampil(c)};
+  tampil(c);inp.onfocus=()=>buka(c);c.querySelector('em').onclick=()=>buka(c);
+  inp.oninput=()=>ubah(Number(inp.value.replace(/\D/g,'').slice(0,10))||0);
+  c.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{inp.blur();ubah(isi[k]+Number(b.dataset.n))});
+  c.querySelector('[data-nol]').onclick=()=>ubah(0);
+  c.querySelector('[data-undo]').onclick=()=>{const j=riwayat.map(r=>r[0]).lastIndexOf(k);if(j<0)return;isi[k]=riwayat.splice(j,1)[0][1];dirty=true;tampil(c)};
+  c.querySelector('[data-next]').onclick=()=>{const n=kartu[i+1];buka(n);n?.scrollIntoView({behavior:'smooth',block:'center'})}});
  $('#am-tg').onchange=e=>{const t=e.target.value;
   if(!t||t>today()||new Date(t+'T12:00').getDay()!==5){e.target.value=tgl;return alert('Pilih hari Jumat yang sudah tiba.')}
   if(!dirty||confirm('Isian belum disimpan. Tinggalkan?'))amal(t);else e.target.value=tgl};
- $('#am-simpan').onclick=async()=>{try{await db.set('amal',tgl,{tanggal:tgl,data:data(),uid:user.uid,oleh:user.tiru?user.nama+' (diisi operator)':user.nama});await amal(tgl);alert('Amal Jumat tersimpan.')}catch(e){alert('Gagal menyimpan: '+e.message)}};
+ $('#am-simpan').onclick=async()=>{try{await db.set('amal',tgl,{tanggal:tgl,data:{...isi},uid:user.uid,oleh:user.tiru?user.nama+' (diisi operator)':user.nama});await amal(tgl);alert('Amal Jumat tersimpan: '+rp(totalAmal({data:isi})))}catch(e){alert('Gagal menyimpan: '+e.message)}};
 }
 async function amalPetugas(bln=today().slice(0,7)){
  refresh=()=>amalPetugas(bln);
  const [p,users]=await Promise.all([petugasAmal(),db.list('users')]);
  let semua=[],galatAmal='';try{semua=await db.list('amal')}catch(e){galatAmal=e.message}
  const guru=users.filter(u=>u.role==='guru').sort((a,b)=>String(a.nama).localeCompare(String(b.nama)));
- const data=semua.filter(x=>x.id.startsWith(bln)).sort((a,b)=>a.id.localeCompare(b.id));
- $('#view').innerHTML=`<h1>Petugas Amal Jumat</h1><div class="card"><b>Petugas saat ini: ${p?.uid?esc(p.nama):'belum ditunjuk'}</b><div class="bar" style="margin:12px 0 0"><select id="am-guru"><option value="">— Tidak ada —</option>${guru.map(u=>`<option value="${esc(u.pid||u.id)}" ${(u.pid||u.id)===p?.uid?'selected':''}>${esc(u.nama)}</option>`).join('')}</select><button id="am-tunjuk">Simpan petugas</button></div></div>
- <h2 style="margin:20px 0 10px">Rekap penerimaan</h2><div class="bar"><input type="month" id="am-bln" value="${bln}" aria-label="Bulan">${exp}</div><div class="stats">${stat('Total bulan ini',rp(data.reduce((n,x)=>n+totalAmal(x),0)))}</div>
- ${galatAmal?`<p>Rekap gagal dimuat: ${esc(galatAmal)}. Cek aturan Firestore.</p>`:data.map(x=>`<div class="card" style="margin-bottom:12px"><b>${tglID(x.id)} · ${rp(totalAmal(x))}</b><p style="margin-top:8px">${KELAS.map(k=>`${k}: ${rp(x.data?.[k])}`).join(' · ')}</p><p style="margin-top:8px"><small>Diinput: ${esc(x.oleh)}</small></p></div>`).join('')||'<p>Belum ada data.</p>'}`;
+ const data=semua.filter(x=>x.id.startsWith(bln)).sort((a,b)=>b.id.localeCompare(a.id));
+ const per=KELAS.map(k=>[k,data.reduce((n,x)=>n+(Number(x.data?.[k])||0),0)]),total=per.reduce((n,x)=>n+x[1],0),maks=Math.max(1,...per.map(x=>x[1])),top=per.filter(x=>total&&x[1]===maks).map(x=>x[0]);
+ $('#view').innerHTML=`<h1>Petugas Amal Jumat</h1>
+ <div class="am-petugas"><div class="am-orang"><i>${p?.uid?esc(inisial(p.nama)):'?'}</i><div><small>Petugas saat ini</small><b>${p?.uid?esc(p.nama):'Belum ditunjuk'}</b></div></div><select id="am-guru"><option value="">— Tidak ada —</option>${guru.map(u=>`<option value="${esc(u.pid||u.id)}" ${(u.pid||u.id)===p?.uid?'selected':''}>${esc(u.nama)}</option>`).join('')}</select><button id="am-tunjuk">Simpan petugas</button></div>
+ <h2 class="am-judul">Rekap penerimaan</h2><div class="bar"><input type="month" id="am-bln" value="${bln}" aria-label="Bulan">${exp}</div>
+ ${galatAmal?`<p>Rekap gagal dimuat: ${esc(galatAmal)}. Cek aturan Firestore.</p>`:`<div class="am-hero"><small>Total bulan ini</small><strong data-am="${total}">${rp(total)}</strong><div><span><b>${data.length}</b>Jumat terisi</span><span><b>${rp(data.length?Math.round(total/data.length):0)}</b>Rata-rata</span><span><b>${top.join(', ')||'-'}</b>Tertinggi</span></div></div>
+ <div class="am-grafik"><b>Perolehan per kelas</b><small>dalam ribuan rupiah</small><div>${per.map(([k,v],i)=>`<span class="${top.includes(k)?'top':''}" style="--i:${i}" title="Kelas ${k}: ${rp(v)}"><u>${(v/1000).toLocaleString('id-ID')}</u><s><i style="height:${v/maks*100}%"></i></s>${k}</span>`).join('')}</div></div>
+ ${data.map((x,j)=>`<details class="am-jumat"${j?'':' open'}><summary><span><b>${tglID(x.id)}</b><small>${esc(x.oleh)}</small></span><strong>${rp(totalAmal(x))}</strong></summary><div>${KELAS.map(k=>`<p><small>Kelas ${k}</small><b>${rp(x.data?.[k])}</b></p>`).join('')}</div></details>`).join('')||'<p>Belum ada data bulan ini.</p>'}`}`;
  tools(data.flatMap(x=>KELAS.map(k=>({tanggal:x.id,kelas:k,jumlah:Number(x.data?.[k])||0,oleh:x.oleh}))),[['tanggal','Tanggal'],['kelas','Kelas'],['jumlah','Jumlah (Rp)'],['oleh','Diinput oleh']],'amal-jumat');
+ $('#print').onclick=()=>{$('#view').querySelectorAll('details').forEach(d=>d.open=true);print()};
+ naikAm();
  $('#am-bln').onchange=e=>amalPetugas(e.target.value||today().slice(0,7));
  $('#am-tunjuk').onclick=async()=>{const s=$('#am-guru'),uid=s.value;try{await db.set('pengaturan','amal',{uid,nama:uid?s.selectedOptions[0].textContent:''});await amalPetugas(bln);alert(uid?'Petugas amal Jumat disimpan.':'Petugas amal Jumat dikosongkan.')}catch(e){alert('Gagal menyimpan: '+e.message)}};
 }
