@@ -177,6 +177,37 @@ tbody tr:nth-child(4n+1) td.judul::before{background:#dcf3e8;color:#0b5c43}tbody
  .pg-toa i{animation:gelombang 2s ease-out infinite}.pg-toa i+i{animation-delay:1s}@keyframes gelombang{from{transform:scale(.7);opacity:1}to{transform:scale(1.45);opacity:0}}
  .pg-toa svg{animation:goyang 3s ease-in-out infinite}@keyframes goyang{0%,70%,100%{transform:none}75%,85%{transform:rotate(-14deg)}80%,90%{transform:rotate(10deg)}}
  .pg-meta em,[data-baru]::after{animation:denyut 1.4s ease-in-out infinite}@keyframes denyut{50%{transform:scale(1.14)}}}
+.hd{background:#fff;border:1px solid var(--l);border-radius:20px;padding:18px;box-shadow:0 10px 26px -18px #0b4d3988}
+.hd h2{font-size:16px;margin:0}.hd header{all:unset;display:block}.hd header p{margin:2px 0 12px;color:var(--m)}.hd header strong{font-size:34px;color:var(--p);margin-right:4px}
+.hd-bar{display:flex;height:12px;border-radius:12px;overflow:hidden;background:#eef2f0;gap:2px;margin-bottom:8px}.hd-bar i{display:block;transform-origin:left}
+.hd details{border-bottom:1px solid var(--l)}.hd summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;cursor:pointer;font-weight:700;list-style:none}
+.hd summary span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--w);margin-right:8px}.hd summary b{background:var(--w);color:#fff;border-radius:20px;min-width:28px;text-align:center;padding:1px 8px}
+.hd-orang{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;padding-bottom:12px}
+.hd-orang>div{display:flex;align-items:center;gap:8px;background:#f6f8f7;border-radius:12px;padding:8px;min-width:0;font-size:12.5px;font-weight:600;line-height:1.25}
+.hd-orang i{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--w,var(--p));color:#fff;font:700 11px system-ui}.hd-orang span{min-width:0;overflow-wrap:anywhere}.hd-orang small{display:block;font-weight:400;color:var(--m)}
+.hd button{width:100%;margin-top:14px}.hd .kecil{margin:4px 0 0;color:var(--m);font-size:13px}
+.hd.beres,.hd.libur{display:flex;gap:16px;align-items:center}.hd.beres svg{flex:none;width:52px;height:52px;fill:none;stroke:#17895f;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.hd.beres circle{fill:#e3f4ec;stroke:none}
+.hd.ada{border-color:var(--emas);background:#fffaf0}
+.hd.libur{background:linear-gradient(135deg,#0b4d39,#168a67);color:#fff;border:0;overflow:hidden}.hd.libur h2{font-size:21px}.hd.libur p{margin:2px 0 0}.hd.libur .kecil{color:#ffe39a;font-weight:700}
+.matahari{position:relative;flex:none;width:72px;height:72px;display:grid;place-items:center}.matahari::before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(#ffd66b 0 12deg,transparent 12deg 45deg);-webkit-mask:radial-gradient(circle,transparent 56%,#000 58%);mask:radial-gradient(circle,transparent 56%,#000 58%)}.matahari i{width:34px;height:34px;border-radius:50%;background:#ffd66b;box-shadow:0 0 24px #ffd66b}
+.at-hero{background:linear-gradient(135deg,#0b4d39,#168a67);color:#fff;border-radius:20px;padding:18px;margin-bottom:14px;border-bottom:4px solid var(--emas)}
+.at-jam{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px}.at-jam b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.at-jam i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.at-hero .m{background:#ffd66b}.at-hero .p{background:#8ed0ff}.at-garis{position:relative;height:10px;border-radius:10px;background:#ffffff2b;margin-top:14px}.at-garis i{position:absolute;top:0;bottom:0;border-radius:10px;transform-origin:left}
+.at-skala{display:flex;justify-content:space-between;font-size:11px;color:#cfe8dd;margin-top:4px}
+.at fieldset,.card fieldset{border:0;padding:0;margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:0 10px;min-width:0}.card legend{padding:0;font-weight:800;color:var(--p)}.card fieldset label{min-width:0}.card fieldset input{width:100%;min-width:0;box-sizing:border-box}.card fieldset .penuh{grid-column:1/-1}
+.at .card>button,#frad button,.card fieldset+button{width:100%;margin-top:14px}
+.at-lok{display:flex;gap:14px;align-items:center;margin-top:14px;padding:14px;border-radius:16px;background:var(--soft);--w:#17895f}.at-lok.kasar{background:#fff4dc;--w:#c98212}.at-lok.kosong{background:#f0f3f2;--w:#7d8b85}.at-lok p{margin:2px 0;font-size:13px}
+.radar{position:relative;flex:none;width:58px;height:58px;display:grid;place-items:center}.radar i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--w)}.radar u{width:16px;height:16px;border-radius:50%;background:var(--w);border:3px solid #fff}
+.at-tombol{display:grid;gap:8px;margin-top:14px}.at-tombol button{margin:0;width:100%}
+.hr-pil{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.hr-pil label{position:relative;margin:0}.hr-pil input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.hr-pil span{display:grid;place-items:center;height:44px;border-radius:12px;background:#eef2f0;color:var(--m);font-weight:700;font-size:12px;transition:background .2s,transform .2s}
+.hr-pil input:checked+span{background:#c0392f;color:#fff;transform:translateY(-2px)}.hr-pil input:focus-visible+span{outline:2px solid var(--p);outline-offset:2px}
+.hr-tiket{display:flex;gap:12px;align-items:center;padding:10px;border:1px dashed #e0b4af;border-radius:16px;margin-bottom:8px;background:#fff8f7}.hr-tiket time{flex:none;width:52px;padding:6px 0;text-align:center;border-radius:12px;background:#c0392f;color:#fff;font-size:12px}.hr-tiket time b{display:block;font-size:22px;line-height:1.1}.hr-tiket div{flex:1;min-width:0}.hr-tiket span{display:block;font-size:12px;color:var(--m)}.card .hr-tiket button{margin:0;flex:none;padding:8px 12px}
+@media(prefers-reduced-motion:no-preference){
+ .hd,.at-hero,.at .card{animation:pgmasuk .5s ease both}.hd-bar i,.at-garis i{animation:melebar 1s ease-out both}@keyframes melebar{from{transform:scaleX(0)}}
+ .hd-orang>div{animation:masukl .4s ease both;animation-delay:calc(var(--i,0)*45ms)}
+ .hd.beres path{stroke-dasharray:1;animation:gambar .8s .3s ease-out both}@keyframes gambar{from{stroke-dashoffset:1}}
+ .matahari::before{animation:berputar 14s linear infinite}@keyframes berputar{to{transform:rotate(360deg)}}
+ .radar i{animation:gelombang 2.4s ease-out infinite}.radar i+i{animation-delay:1.2s}}
 </style></head><body>
 <div id="login"><div class="box" id="lb"><p>Memuat… Jika tulisan ini tidak hilang, buka file ini di Chrome (bukan pratinjau file).</p></div></div>
 <div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><button id="bel" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0"/></svg><em hidden></em></button><div id="who"></div><i id="av"></i></header><div id="tiru" hidden><span></span><button>Kembali ke operator</button></div><main id="view"></main></div>
@@ -409,6 +440,18 @@ const mine=()=>user.role==='guru'?user.uid:null;
 const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 const bars=(t,a,f=v=>v)=>{const max=Math.max(1,...a.map(x=>x[1]));return`<div class="card"><b>${t}</b>${a.map(([l,v])=>`<div class="row"><span>${esc(l)}</span><div class="meter"><i style="width:${v/max*100}%"></i></div><span>${f(v)}</span></div>`).join('')}</div>`};
 const card=(t,a,p)=>`<div class="card"><b>${t}</b>${a.map(x=>`<p style="margin-top:8px">${x}</p>`).join('')||'<p>Tidak ada.</p>'}${p&&MENU[user.role].some(m=>m[0]===p)?`<button class="s" data-go="${p}" style="margin-top:12px">Buka</button>`:''}</div>`;
+const inisial=n=>String(n).split(',')[0].split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+function kartuHadir(h){
+ const t=today(),libur=liburDi(t);
+ if(libur){const x=LT.find(l=>t>=l.dari&&t<=l.sampai);let m='';
+  if(x){const d=new Date(x.sampai+'T12:00');for(let i=0;i<60;i++){d.setDate(d.getDate()+1);m=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;if(!liburDi(m))break}}
+  return`<section class="hd libur"><div class="matahari"><i></i></div><div><h2>Hari ini libur</h2><p>${esc(libur)}</p>${m?`<p class="kecil">Masuk kembali ${esc(tglID(m))}</p>`:''}</div></section>`}
+ const G=[['Belum absen',['Belum absen','Tanpa keterangan'],'#d9575f'],['Menunggu',['Menunggu persetujuan'],'#c98212'],['Izin / sakit',['Izin','Sakit'],'#7b55c7'],['Di luar sekolah',['Absen di luar sekolah'],'#2f74d0'],['Hadir',['Hadir'],'#17895f']].map(([n,k,w])=>({n,w,l:h.filter(x=>k.includes(x.kel))}));
+ const hadir=G[4].l.length,tot=h.length||1,sisa=G.slice(0,4).filter(g=>g.l.length);
+ return`<section class="hd"><header><h2>Kehadiran hari ini</h2><p><strong>${hadir}</strong> dari ${h.length} hadir</p></header><div class="hd-bar">${[...G].reverse().filter(g=>g.l.length).map(g=>`<i style="width:${g.l.length/tot*100}%;background:${g.w}" title="${g.n}: ${g.l.length}"></i>`).join('')}</div>${sisa.map(g=>`<details style="--w:${g.w}"${g.l.length<=6?' open':''}><summary><span>${g.n}</span><b>${g.l.length}</b></summary><div class="hd-orang">${g.l.map((x,i)=>`<div style="--i:${Math.min(i,12)}"><i>${esc(inisial(x.nama))}</i><span>${esc(x.nama)}</span></div>`).join('')}</div></details>`).join('')||'<p class="kecil">Semua sudah hadir.</p>'}<button class="s" data-go="absen">Lihat rincian</button></section>`}
+function kartuIzin(l){
+ if(!l.length)return`<section class="hd beres"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path pathLength="1" d="M7 12.5l3.2 3.2L17 9"/></svg><div><h2>Tidak ada izin menunggu</h2><p class="kecil">Semua pengajuan sudah diproses.</p></div></section>`;
+ return`<section class="hd ada"><header><h2>Izin menunggu persetujuan</h2><p><strong>${l.length}</strong> pengajuan</p></header><div class="hd-orang">${l.map(x=>`<div><i>${esc(inisial(x.nama))}</i><span>${esc(x.nama)}<small>${esc(x.status)}, ${esc(tglID(x.tanggal))}</small></span></div>`).join('')}</div><button data-go="absen">Proses sekarang</button></section>`}
 async function home(){
  const r=user.role,fin=M.transaksi.see.includes(r),bln=today().slice(0,7);
  const [g,s,info,jad]=await Promise.all(['guru','siswa','pengumuman','jadwal'].map(c=>db.list(c)));
@@ -420,8 +463,8 @@ async function home(){
   const a=await db.list('absen',mine()),now=a.filter(x=>x.tanggal===today()),m=(await db.list('absen_siswa')).filter(x=>x.tanggal===today());
   h+=stat(r==='guru'?'Absen saya':'Guru hadir',r==='guru'?esc(now[0]?.persetujuan==='Luar area'?'Di luar':now[0]?.status||'Belum'):now.filter(x=>x.status==='Hadir'&&x.persetujuan!=='Luar area').length)+stat('Siswa hadir hari ini',m.filter(x=>x.status==='Hadir').length+' / '+m.length);
   if(r!=='guru'){
-   c.unshift(card('Tidak masuk / belum absen hari ini',harian(g,a,today()).filter(x=>x.kel!=='Hadir'&&x.kel!=='Libur (Minggu)').map(x=>esc(`${x.nama} · ${x.kel}`)),'absen'));
-   c.unshift(card('Izin menunggu persetujuan',a.filter(x=>x.persetujuan==='Menunggu').map(x=>esc(`${x.nama} · ${x.status} · ${x.tanggal}`)),'absen'));
+   c.unshift(kartuHadir(harian(g,a,today())));
+   c.unshift(kartuIzin(a.filter(x=>x.persetujuan==='Menunggu')));
   }
  }
  if(fin){
@@ -584,7 +627,7 @@ async function absen(mode='harian',val){
 /* operator: hari libur rutin & tanggal merah / kaldik */
 function kartuLibur(){
  const k=document.createElement('form');k.className='card';
- k.innerHTML=`<b>Hari libur</b><p class="ket">Libur rutin tiap minggu</p>${HARI.map((h,i)=>`<label style="display:inline-flex;gap:6px;margin-right:12px"><input type="checkbox" name="m" value="${i}" style="width:auto"${LM.includes(i)?' checked':''}>${h}</label>`).join('')}<p class="ket">Tanggal merah / kaldik</p>${LT.map((l,i)=>`<div class="bar"><span>${esc(tglID(l.dari))}${l.sampai>l.dari?' – '+esc(tglID(l.sampai)):''}: ${esc(l.ket)}</span><button type="button" class="d" data-x="${i}">Hapus</button></div>`).join('')}<label>Dari<input type="date" name="dari"></label><label>Sampai (opsional)<input type="date" name="sampai"></label><label>Keterangan<input name="ket" placeholder="Libur semester"></label><button>Simpan libur</button>`;
+ k.innerHTML=`<b>Hari libur</b><p class="ket">Libur rutin tiap minggu</p><div class="hr-pil">${HARI.map((h,i)=>`<label><input type="checkbox" name="m" value="${i}"${LM.includes(i)?' checked':''}><span>${h.slice(0,3)}</span></label>`).join('')}</div><p class="ket">Tanggal merah / kaldik</p>${LT.map((l,i)=>{const d=new Date(l.dari+'T12:00');return`<div class="hr-tiket"><time><b>${d.getDate()}</b>${d.toLocaleDateString('id-ID',{month:'short'})}</time><div><strong>${esc(l.ket)}</strong><span>${esc(tglID(l.dari))}${l.sampai>l.dari?' – '+esc(tglID(l.sampai)):''}</span></div><button type="button" class="d" data-x="${i}" aria-label="Hapus ${esc(l.ket)}">✕</button></div>`}).join('')||'<p class="ket">Belum ada.</p>'}<fieldset><legend>Tambah libur</legend><label>Dari<input type="date" name="dari"></label><label>Sampai (opsional)<input type="date" name="sampai"></label><label class="penuh">Keterangan<input name="ket" placeholder="Libur semester"></label></fieldset><button>Simpan libur</button>`;
  $('#view .grid').append(k);
  const simpan=async(mingguan,tanggal)=>{try{await db.set('pengaturan','libur',{mingguan,tanggal});await atur()}catch(e){alert('Gagal menyimpan: '+e.message)}};
  const rutin=()=>[...k.querySelectorAll('[name=m]:checked')].map(x=>Number(x.value));
@@ -649,7 +692,10 @@ async function hapusAbsen(lanjut){
 async function atur(){
  refresh=null;await muatJam();const s=await sekolah();
  if(page!=='atur')return;
- $('#view').innerHTML=`<h1>Jam & Lokasi Absen</h1><div class="grid"><form class="card" id="fjam"><b>Jam absen masuk</b><label>Dibuka pukul<input type="time" name="buka" value="${BUKA}" required></label><label>Batas akhir pukul<input type="time" name="tutup" value="${TUTUP}" required></label><b>Jam absen pulang</b><label>Mulai pukul<input type="time" name="pbuka" value="${PB}"></label><label>Batas akhir pukul<input type="time" name="ptutup" value="${PT}"></label><button>Simpan jam</button><p class="ket">Berlaku untuk semua guru dan staf. Kosongkan jam pulang jika tidak dibatasi.</p></form><div class="card"><b>Lokasi sekolah</b><p>${s?.lat!=null?peta(s,null)+'Titik sekolah sudah ditetapkan.':'Belum ditetapkan. Selama kosong, absen dari mana saja diterima.'}</p><form id="frad"><label>Radius wilayah sekolah (meter)<input type="number" name="radius" min="30" max="1000" value="${radius(s)}" required></label><button>Simpan radius</button></form><button class="s" id="titik">${s?.lat!=null?'Perbarui':'Tetapkan'} titik dari lokasi HP ini</button> <button class="s" id="manual">Isi koordinat manual</button>${s?.lat!=null?' <button class="d" id="hapustitik">Hapus titik</button>':''}</div></div>`;
+ const menitKe=t=>{const [j,m]=String(t).split(':').map(Number);return j*60+m};
+ const pita=(a,z,kls)=>a&&z?`<i class="${kls}" style="left:${Math.max(0,(menitKe(a)-360)/600*100)}%;width:${Math.max(1.5,(menitKe(z)-menitKe(a))/600*100)}%"></i>`:'';
+ const ada=s?.lat!=null,kasar=ada&&s.akur>100;
+ $('#view').innerHTML=`<h1>Jam & Lokasi Absen</h1><section class="at-hero"><div class="at-jam"><span><i class="m"></i>Masuk<b>${esc(BUKA)} – ${esc(TUTUP)}</b></span><span><i class="p"></i>Pulang<b>${PB||PT?esc(PB||'…')+' – '+esc(PT||'…'):'Bebas'}</b></span></div><div class="at-garis">${pita(BUKA,TUTUP,'m')}${pita(PB,PT,'p')}</div><div class="at-skala"><span>06.00</span><span>11.00</span><span>16.00</span></div></section><div class="grid at"><form class="card" id="fjam"><b>Atur jam absen</b><fieldset><legend>Absen masuk</legend><label>Dibuka<input type="time" name="buka" value="${BUKA}" required></label><label>Batas akhir<input type="time" name="tutup" value="${TUTUP}" required></label></fieldset><fieldset><legend>Absen pulang</legend><label>Mulai<input type="time" name="pbuka" value="${PB}"></label><label>Batas akhir<input type="time" name="ptutup" value="${PT}"></label></fieldset><button>Simpan jam</button><p class="ket">Berlaku untuk semua guru dan staf. Kosongkan jam pulang jika tidak dibatasi.</p></form><div class="card"><b>Lokasi sekolah</b><div class="at-lok${ada?kasar?' kasar':'':' kosong'}"><div class="radar"><i></i><i></i><u></u></div><div><strong>${!ada?'Belum ditetapkan':kasar?'Titik kurang akurat':'Titik sudah ditetapkan'}</strong><p>${!ada?'Absen dari mana saja diterima.':kasar?`Ketelitian ±${s.akur} m. Perbarui saat berada di sekolah dengan GPS aktif.`:s.akur?`Ketelitian ±${s.akur} m`:'Koordinat diisi manual.'}</p>${ada?peta(s,null):''}</div></div><form id="frad"><label>Radius wilayah sekolah (meter)<input type="number" name="radius" min="30" max="1000" value="${radius(s)}" required></label><button>Simpan radius</button></form><div class="at-tombol"><button class="s" id="titik">${ada?'Perbarui':'Tetapkan'} titik dari lokasi HP ini</button><button class="s" id="manual">Isi koordinat manual</button>${ada?'<button class="d" id="hapustitik">Hapus titik</button>':''}</div></div></div>`;
  kartuLibur();
  $('#fjam').onsubmit=async e=>{e.preventDefault();const {buka,tutup,pbuka,ptutup}=Object.fromEntries(new FormData(e.target)),btn=e.target.querySelector('button'),menit=t=>{const [j,m]=t.split(':').map(Number);return j*60+m};
   if(tutup<=buka)return alert('Batas akhir harus lebih lambat dari jam dibuka.');if(pbuka&&ptutup&&ptutup<=pbuka)return alert('Batas akhir pulang harus lebih lambat dari jam mulai pulang.');btn.disabled=true;
