@@ -246,6 +246,7 @@ tbody tr:nth-child(4n+1) td.judul::before{background:#dcf3e8;color:#0b5c43}tbody
 @media(prefers-reduced-motion:no-preference){#ac-muncul>div{animation:swm .35s ease both}#ac-muncul i{animation:goyang 1.6s ease-in-out infinite}}
 .pg-acara{display:inline-block;margin-right:6px;padding:2px 10px;border-radius:20px;background:#fdf0d5;color:#8a5200;font-size:11px}
 
+.am-petugas label{display:grid;gap:6px;font-weight:700}.am-petugas label input,.am-petugas label select{width:100%;padding:12px;border:1px solid var(--l);border-radius:12px;background:#fff;font-weight:400}.kn-baris{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.kn-baris small{display:block;color:var(--m)}.kn-baris select{padding:9px;border:1px solid var(--l);border-radius:10px;background:#fff}
 /* amal jumat */
 .am-cetak select{width:100%;min-width:0;padding:12px;border:1px solid var(--l);border-radius:12px;background:#fff}
 .am-cetak{margin:14px 0}.am-cetak>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.am-cetak button{padding:11px 4px;font-size:13px}
@@ -286,7 +287,7 @@ document.querySelector('#lb p').textContent='JavaScript aktif, aplikasi sedang d
 (async()=>{
 /* ISI DENGAN CONFIG FIREBASE ANDA. Kosong = mode demo (data di browser ini). */
 const CONFIG={apiKey:"AIzaSyAiNc9cMCVoSoDN-PLHajaPzrwqq5_cHhg",authDomain:"manajemensekolah-564bb.firebaseapp.com",projectId:"manajemensekolah-564bb",appId:"1:742965294210:web:8eff28c39e9031c909309b"};
-const NAMA_SEKOLAH="Manajemen Sekolah";
+let NAMA_SEKOLAH="Manajemen Sekolah",TA='',SMT='';
 
 const uuid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 const $=s=>document.querySelector(s);
@@ -356,11 +357,11 @@ const M={
  pengumuman:{t:'Pengumuman',see:all,edit:['operator','kepsek'],f:[['tanggal','Tanggal','date'],['judul','Judul'],['isi','Isi','textarea']]}
 };
 const MENU={
- operator:[['beranda','Beranda'],['hadir','Absen Saya'],['absen','Kehadiran Guru'],['guru','Data Guru'],['ptk','Data PTK Lengkap'],['atur','Jam & Lokasi Absen'],['akun','Akun Pengguna'],['amalp','Petugas Amal Jumat'],['siswa','Data Siswa'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman']],
+ operator:[['beranda','Beranda'],['hadir','Absen Saya'],['absen','Kehadiran Guru'],['guru','Data Guru'],['ptk','Data PTK Lengkap'],['atur','Jam & Lokasi Absen'],['akun','Akun Pengguna'],['amalp','Petugas Amal Jumat'],['siswa','Data Siswa'],['kelas','Kelas & Kenaikan'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman'],['identitas','Identitas Sekolah']],
  kepsek:[['beranda','Beranda'],['absen','Kehadiran & Persetujuan'],['murid','Rekap Absen Siswa'],['transaksi','Laporan Keuangan'],['guru','Data Guru'],['ptk','Data PTK Lengkap'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman']],
  guru:[['beranda','Beranda'],['hadir','Absen & Izin'],['murid','Absen Siswa'],['jadwal','Jadwal Mengajar'],['siswa','Data Siswa'],['pengumuman','Pengumuman']],
  keuangan:[['beranda','Beranda'],['transaksi','Buku Kas'],['siswa','Data Siswa'],['hadir','Absen Saya'],['pengumuman','Pengumuman']]};
-const ICON={amal:'M3 7h18v13H3zM3 7l3-4h12l3 4M9 13h6',amalp:'M3 7h18v13H3zM3 7l3-4h12l3 4M9 13h6',ptk:'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3',atur:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0',hadir:'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4',beranda:'M3 11l9-8 9 8M5 10v10h14V10',akun:'M15 8a4 4 0 11-8 0 4 4 0 018 0M3 21c0-7 16-7 16 0M19 8v6M16 11h6',guru:'M12 3l10 5-10 5L2 8zM6 10v6c3 3 9 3 12 0v-6',siswa:'M13 8a4 4 0 11-8 0 4 4 0 018 0M2 21c0-7 14-7 14 0M16 4a4 4 0 010 8M22 21c0-4-2-5-4-6',jadwal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',absen:'M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0',murid:'M9 4h6v3H9zM6 5H4v16h16V5h-2M8 14l3 3 5-6',transaksi:'M3 6h18v13H3zM3 10h18M16 15h2',spp:'M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6',pengumuman:'M3 10v4h4l9 5V5l-9 5zM19 9v6',keluar:'M9 4H4v16h5M15 8l4 4-4 4M19 12H9'};
+const ICON={kelas:'M4 20V10l8-6 8 6v10M9 20v-6h6v6',identitas:'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',amal:'M3 7h18v13H3zM3 7l3-4h12l3 4M9 13h6',amalp:'M3 7h18v13H3zM3 7l3-4h12l3 4M9 13h6',ptk:'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3',atur:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0',hadir:'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4',beranda:'M3 11l9-8 9 8M5 10v10h14V10',akun:'M15 8a4 4 0 11-8 0 4 4 0 018 0M3 21c0-7 16-7 16 0M19 8v6M16 11h6',guru:'M12 3l10 5-10 5L2 8zM6 10v6c3 3 9 3 12 0v-6',siswa:'M13 8a4 4 0 11-8 0 4 4 0 018 0M2 21c0-7 14-7 14 0M16 4a4 4 0 010 8M22 21c0-4-2-5-4-6',jadwal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',absen:'M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0',murid:'M9 4h6v3H9zM6 5H4v16h16V5h-2M8 14l3 3 5-6',transaksi:'M3 6h18v13H3zM3 10h18M16 15h2',spp:'M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6',pengumuman:'M3 10v4h4l9 5V5l-9 5zM19 9v6',keluar:'M9 4H4v16h5M15 8l4 4-4 4M19 12H9'};
 const ico=k=>`<svg viewBox="0 0 24 24"><path d="${ICON[k]}"/></svg>`;
 
 /* ===== LOGIN ===== */
@@ -479,11 +480,11 @@ function gambarPengumuman(data,l,can){
   return`<article class="pg${br?' br':''}${ada&&d<nol?' lewat':''}" style="--i:${Math.min(i,8)}"><time datetime="${esc(tg)}"><b>${ada?d.getDate():'-'}</b>${ada?d.toLocaleDateString('id-ID',{month:'short'}):''}</time><div><h3>${esc(x.judul)}</h3><p class="pg-meta">${x.acara?'<strong class="pg-acara">Acara</strong>':''}${br?'<em>Baru</em>':''}<span>${ada?d.toLocaleDateString('id-ID',{weekday:'long'})+', '+kapan(tg)+(x.acara?' · pukul '+esc(String(x.jam||'07:00').replace(':','.')):''):''}</span></p></div><p class="pg-isi">${esc(x.isi)}</p>${can?`<div class="pg-aksi"><button class="s" data-e="${esc(x.id)}">Ubah</button><button class="d" data-d="${esc(x.id)}">Hapus</button></div>`:''}</article>`}).join('')||'<div class="card" style="padding:28px;text-align:center">Belum ada pengumuman.</div>')}
 async function go(p){
  if(p!==page)tampilBaru=new Set();
- await muatAmal();
+ await muatIdentitas();await muatAmal();
  page=p;$('#app').classList.remove('open');dirty=false;clearInterval(timer);refresh=p==='beranda'?home:null;
  $('#nav').innerHTML=`<b>${esc(NAMA_SEKOLAH)}</b>`+MENU[user.role].map(([k,v])=>`<button data-p="${k}" class="${k===p?'on':''}">${ico(k)}${v}</button>`).join('')+`<button data-out>${ico('keluar')}Keluar</button>`;
  $('#view').innerHTML='Memuat…';
- try{await muatJam();await(p==='beranda'?home():p==='hadir'?hadir():p==='atur'?atur():p==='absen'?absen():p==='murid'?murid():p==='akun'?akun():p==='amal'?amal():p==='amalp'?amalPetugas():crud(p))}
+ try{await muatJam();await(p==='beranda'?home():p==='hadir'?hadir():p==='atur'?atur():p==='absen'?absen():p==='murid'?murid():p==='akun'?akun():p==='amal'?amal():p==='amalp'?amalPetugas():p==='kelas'?kenaikan():p==='identitas'?identitas():crud(p))}
  catch(e){$('#view').innerHTML=`<p>Data gagal dimuat: ${esc(e.message)}. Cek koneksi dan aturan Firestore.</p>`}
  tandaiPengumuman();
 }
@@ -600,6 +601,47 @@ let BUKA='07:00',TUTUP='07:30',PB='',PT='',LM=[0],LT=[];
 const liburDi=t=>{const x=LT.find(l=>t>=l.dari&&t<=l.sampai);if(x)return x.ket;const h=new Date(t+'T12:00').getDay();return LM.includes(h)?'Libur '+HARI[h]:''};
 const bisaPulang=()=>(!PB||jam()>=PB)&&(!PT||jam()<=PT);
 const titik=t=>t.replace(':','.'),jendela=()=>titik(BUKA)+'–'+titik(TUTUP),bisaJam=()=>jam()>=BUKA&&jam()<=TUTUP;
+/* ===== IDENTITAS SEKOLAH ===== */
+const taAm=t=>{const y=+t.slice(0,4)-(+t.slice(5,7)>=7?0:1);return y+'/'+(y+1)};
+async function muatIdentitas(){
+ let x;try{x=(await db.list('pengaturan')).find(y=>y.id==='identitas')}catch{}
+ NAMA_SEKOLAH=x?.nama||'Manajemen Sekolah';TA=x?.ta||taAm(today());SMT=x?.semester||(+today().slice(5,7)>=7?'Ganjil':'Genap');
+}
+async function identitas(){
+ refresh=null;await muatIdentitas();
+ const y=+taAm(today()).slice(0,4),pil=[...new Set([TA,...[-2,-1,0,1,2].map(i=>(y+i)+'/'+(y+i+1))])].sort();
+ $('#view').innerHTML=`<h1>Identitas Sekolah</h1><div class="am-petugas"><label>Nama sekolah<input id="id-nama" value="${esc(NAMA_SEKOLAH)}" maxlength="80"></label><label>Tahun ajaran<select id="id-ta">${pil.map(v=>`<option ${v===TA?'selected':''}>${esc(v)}</option>`).join('')}</select></label><label>Semester<select id="id-smt">${['Ganjil','Genap'].map(v=>`<option ${v===SMT?'selected':''}>${v}</option>`).join('')}</select></label><button id="id-simpan">Simpan</button></div>`;
+ $('#id-simpan').onclick=async()=>{const nama=$('#id-nama').value.trim();if(!nama)return alert('Nama sekolah belum diisi.');
+  try{await db.set('pengaturan','identitas',{nama,ta:$('#id-ta').value,semester:$('#id-smt').value});await go('identitas');alert('Identitas sekolah disimpan.')}catch(e){alert('Gagal menyimpan: '+e.message)}};
+}
+/* ===== KELAS, KENAIKAN & ALUMNI (operator) ===== */
+async function kenaikan(kls='1A'){
+ if(user.role!=='operator')return;
+ refresh=null;dirty=false;await muatIdentitas();
+ const siswa=await db.list('siswa'),alumniKls=kls==='alumni';
+ let alumni=[],galatAl='';if(alumniKls)try{alumni=await db.list('alumni')}catch(e){galatAl=e.message}
+ const list=(alumniKls?alumni:siswa.filter(x=>x.kelas===kls)).sort((a,b)=>String(b.lulus||'').localeCompare(String(a.lulus||''))||String(a.nama).localeCompare(String(b.nama)));
+ const akhir=kls[0]==='6',tujuan=akhir?[]:KELAS.filter(k=>+k[0]===+kls[0]+1).sort((a,b)=>(b[1]===kls[1])-(a[1]===kls[1]));
+ const opsi=akhir?[['lulus','Lulus → Alumni'],['tinggal','Tidak lulus (tetap '+kls+')']]:[...tujuan.map(k=>[k,'Naik ke '+k]),['tinggal','Tidak naik (tetap '+kls+')']];
+ const belum=list.filter(x=>x.naikTA!==TA);
+ $('#view').innerHTML=`<h1>Kelas & Kenaikan</h1><div class="bar"><select id="kn-kls" aria-label="Kelas">${KELAS.map(k=>`<option value="${k}" ${k===kls?'selected':''}>Kelas ${k} (${siswa.filter(x=>x.kelas===k).length} siswa)</option>`).join('')}<option value="alumni" ${alumniKls?'selected':''}>Alumni</option></select></div>
+ <p class="am-ket">${alumniKls?list.length+' alumni':'Kenaikan akhir tahun ajaran '+esc(TA)+' · mulai dari kelas 6, lalu turun ke kelas 1'}</p>${galatAl?`<p>Data alumni gagal dimuat: ${esc(galatAl)}. Cek aturan Firestore.</p>`:''}
+ <div class="am-list">${list.map((x,i)=>`<div class="am-kls" style="--i:${Math.min(i,12)}"><div class="kn-baris"><div><b>${esc(x.nama)}</b><small>${alumniKls?'Lulus TA '+esc(x.lulus):'NISN '+esc(x.nisn||'-')}</small></div>${alumniKls?`<button class="s" data-balik="${esc(x.id)}">Batalkan lulus</button>`:x.naikTA===TA?'<small>✓ sudah diproses</small>':`<select data-id="${esc(x.id)}" aria-label="Keputusan ${esc(x.nama)}">${opsi.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`}</div></div>`).join('')||'<p>Belum ada data.</p>'}</div>
+ ${!alumniKls&&belum.length?`<button id="kn-proses" style="margin-top:14px;width:100%">Proses ${belum.length} siswa</button>`:''}`;
+ $('#kn-kls').onchange=e=>kenaikan(e.target.value);
+ $('#view').querySelectorAll('select[data-id]').forEach(e=>e.onchange=()=>dirty=true);
+ $('#view').querySelectorAll('[data-balik]').forEach(b=>b.onclick=async()=>{const x=alumni.find(a=>a.id===b.dataset.balik);if(!confirm('Kembalikan '+x.nama+' ke kelas '+x.kelasAkhir+'?'))return;
+  try{const{id,lulus,kelasAkhir,naikTA,...d}=x;await db.set('siswa',id,{...d,kelas:kelasAkhir});await db.del('alumni',id);await kenaikan('alumni')}catch(e){alert('Gagal: '+e.message)}});
+ const t=$('#kn-proses');if(t)t.onclick=async()=>{
+  const pil=[...$('#view').querySelectorAll('select[data-id]')].map(e=>[belum.find(x=>x.id===e.dataset.id),e.value]),tetap=pil.filter(x=>x[1]==='tinggal').length;
+  if(!confirm(`Kelas ${kls}, TA ${TA}: ${pil.length-tetap} siswa ${akhir?'lulus':'naik kelas'}, ${tetap} siswa tetap. Lanjutkan?`))return;
+  t.disabled=true;
+  try{for(const[x,v]of pil){
+    if(v==='lulus'){const{id,...d}=x;await db.set('alumni',id,{...d,kelas:'Alumni',kelasAkhir:kls,lulus:TA});await db.del('siswa',id)}
+    else await db.set('siswa',x.id,{kelas:v==='tinggal'?kls:v,naikTA:TA})}
+   await kenaikan(kls);alert('Proses selesai.')}catch(e){alert('Gagal di tengah proses: '+e.message+'. Buka lagi kelas ini untuk melanjutkan.');await kenaikan(kls)}};
+}
+
 /* ===== AMAL JUMAT ===== */
 const petugasAmal=async()=>(await db.list('pengaturan')).find(x=>x.id==='amal');
 /* menu Amal Jumat hanya muncul untuk guru yang ditunjuk operator */
@@ -629,7 +671,7 @@ function kanvasAmal(data,periode,petugas,kepala){
  const kotak=(x,y,w,h,w1)=>{g.fillStyle=w1;g.fillRect(x,y,w,h)};
  const tulis=(t,x,y,uk,tebal=500,warna='#14211c',rata='center',lebar)=>{g.fillStyle=warna;g.textAlign=rata;g.textBaseline='middle';g.font=`${tebal} ${uk}px "Plus Jakarta Sans",sans-serif`;g.fillText(t,x,y,lebar)};
  kotak(0,0,W,T,'#fff');kotak(0,0,W,150,'#0b4d39');kotak(0,150,W,8,'#c79a3b');
- tulis('LAPORAN PENERIMAAN AMAL JUMAT',W/2,62,46,800,'#fff');tulis(NAMA_SEKOLAH+'  ·  '+periode,W/2,116,26,500,'#dcefe6','center',W-100);
+ tulis('LAPORAN PENERIMAAN AMAL JUMAT',W/2,62,46,800,'#fff');tulis(NAMA_SEKOLAH+'  ·  '+periode+(/Tahun|Semester/.test(periode)?'':'  ·  TA '+taAm(data[0].id)),W/2,116,26,500,'#dcefe6','center',W-100);
  const x0=70,lebar=W-2*x0,lNo=90,lKls=190,lJml=290,n=data.length>1?data.length:0,lTgl=n?(lebar-lNo-lKls-lJml)/n:0;
  const kol=[['No',lNo],['Kelas',n?lKls:(lebar-lNo)/2],...(n?data.map(x=>[x.label,lTgl]):[]),['Jumlah',n?lJml:(lebar-lNo)/2]];
  const baris=(y,h,isi,latar,warna,tebal)=>{let x=x0;kol.forEach(([,w],i)=>{kotak(x,y,w,h,latar);g.strokeStyle='#c9d6d0';g.lineWidth=1.5;g.strokeRect(x,y,w,h);
@@ -652,7 +694,7 @@ function kanvasSerah(kolom,periode,petugas,kepala){
  const kotak=(x,y,w,h,isi)=>{g.fillStyle=isi;g.fillRect(x,y,w,h)};
  const total=kolom.reduce((n,x)=>n+totalAmal(x),0),bilang=(terbilang(total)||'nol')+' rupiah',kini=new Date(),tgl=kini.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),titik='........................................';
  kotak(0,0,W,T,'#fff');kotak(0,0,W,18,'#0b4d39');kotak(0,18,W,6,'#c79a3b');
- tulis(NAMA_SEKOLAH.toUpperCase(),W/2,72,30,800,'#0f6b4f','center');
+ tulis(NAMA_SEKOLAH.toUpperCase()+(/Tahun|Semester/.test(periode)?'':'  ·  TA '+taAm(kolom[0].id)),W/2,72,30,800,'#0f6b4f','center');
  tulis('BERITA ACARA SERAH TERIMA UANG AMAL JUMAT',W/2,128,42,800,'#14211c','center');
  tulis('Nomor: ........ / ........ / ........',W/2,176,23,500,'#14211c','center');kotak(100,208,W-200,3,'#0b4d39');
  tulis(`Pada hari ini, ${HARI[kini.getDay()]}, ${tgl}, yang bertanda tangan di bawah ini:`,100,252,26);
@@ -1571,7 +1613,7 @@ async function lihatAkun(x){
 $('#tiru button').onclick=()=>{const u=asli;asli=null;pakai(u)};
 
 /* hiasan tampilan */
-const PENDEK={amal:'Amal',amalp:'Amal Jumat',ptk:'PTK',atur:'Jam Absen',hadir:'Absen',beranda:'Beranda',akun:'Akun',guru:'Guru',siswa:'Siswa',jadwal:'Jadwal',absen:'Kehadiran',murid:'Presensi',transaksi:'Kas',spp:'SPP',pengumuman:'Info'};
+const PENDEK={kelas:'Kelas',identitas:'Identitas',amal:'Amal',amalp:'Amal Jumat',ptk:'PTK',atur:'Jam Absen',hadir:'Absen',beranda:'Beranda',akun:'Akun',guru:'Guru',siswa:'Siswa',jadwal:'Jadwal',absen:'Kehadiran',murid:'Presensi',transaksi:'Kas',spp:'SPP',pengumuman:'Info'};
 const tabs=document.createElement('nav');tabs.id='tabs';$('#app').append(tabs);
 tabs.onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.p?go(b.dataset.p):$('#app').classList.add('open')};
 $('#view').addEventListener('click',e=>{const b=e.target.closest('.tiles button');if(b)go(b.dataset.p)});
@@ -1582,7 +1624,7 @@ function hias(){
  if(tabs.dataset.k!==k){tabs.dataset.k=k;tabs.innerHTML=MENU[user.role].slice(0,4).map(([m])=>`<button data-p="${m}" class="${m===page?'on':''}">${ico(m)}${PENDEK[m]}</button>`).join('')+'<button>☰<span>Lainnya</span></button>'}
  const h=$('#view>h1');
  if(h&&!h.dataset.hias){h.dataset.hias=1;
-  if(page==='beranda'){h.className='hero';h.insertAdjacentHTML('afterend','<div class="tiles">'+MENU[user.role].slice(1).map(([m])=>`<button data-p="${m}">${ico(m)}${PENDEK[m]}</button>`).join('')+'</div>')}}
+  if(page==='beranda'){h.className='hero';h.insertAdjacentHTML('afterend','<div class="tiles">'+MENU[user.role].slice(1).map(([m])=>`<button data-p="${m}">${ico(m)}${PENDEK[m]}</button>`).join('')+'</div>');h.insertAdjacentHTML('afterend',`<p class="am-ket"><b>${esc(NAMA_SEKOLAH)}</b><br>Tahun Ajaran ${esc(TA)} · Semester ${esc(SMT)}</p>`)}}
  $('#view').querySelectorAll('table').forEach(rapikan);
  const n=$('#tb')&&$('#tb').querySelectorAll('.sw,.ab,tbody tr:not(.grup) td:not(.kosong):first-child').length;
  if(h&&$('#tb')&&page!=='jadwal'&&page!=='pengumuman'&&page!=='ptk'){let k=h.querySelector('small');if(!k)h.append(k=document.createElement('small'));if(k.textContent!==n+' data')k.textContent=n+' data'}
