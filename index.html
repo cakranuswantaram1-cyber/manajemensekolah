@@ -757,13 +757,13 @@ function kasKanvas(data,awal,periode,bendahara,kepala){
 }
 function kasForm(x){
  const d=$('#dlg'),kat=[...new Set([...M.transaksi.f[2][2],x.kategori].filter(Boolean))];
- d.innerHTML=`<form><h1>${x.id?'Ubah':'Tambah'} transaksi</h1><label>Jenis<select name="jenis">${['Pemasukan','Pengeluaran'].map(v=>`<option ${v===x.jenis?'selected':''}>${v}</option>`).join('')}</select></label><label>Tanggal<input type="date" name="tanggal" value="${esc(x.tanggal||today())}" required></label><label>Kategori<select name="kategori">${kat.map(v=>`<option ${v===x.kategori?'selected':''}>${esc(v)}</option>`).join('')}</select></label><label>Uraian<input name="uraian" value="${esc(x.uraian)}" required></label><label>Jumlah (Rp)<input id="kas-jml" inputmode="numeric" value="${x.jumlah?titikAm(x.jumlah):''}" required></label><div class="tt-pil">${[5000,10000,50000,100000,500000,1000000].map(v=>`<button type="button" data-n="${v}">+${titikAm(v)}</button>`).join('')}</div><button id="kas-ok" style="margin-top:12px">Simpan</button> ${x.id?'<button type="button" class="d" id="kas-hapus">Hapus</button>':''} <button type="button" class="s" id="kas-batal">Batal</button></form>`;
+ d.innerHTML=`<form><h1>${x.id?'Ubah transaksi':x.jenis==='Pengeluaran'?'Ajukan pengeluaran':'Tambah pemasukan'}</h1><label>Jenis<select name="jenis"><option>${esc(x.jenis)}</option></select></label><label>Tanggal<input type="date" name="tanggal" value="${esc(x.tanggal||today())}" required></label><label>Kategori<select name="kategori">${kat.map(v=>`<option ${v===x.kategori?'selected':''}>${esc(v)}</option>`).join('')}</select></label><label>Uraian<input name="uraian" value="${esc(x.uraian)}" required></label><label>Jumlah (Rp)<input id="kas-jml" inputmode="numeric" value="${x.jumlah?titikAm(x.jumlah):''}" required></label><div class="tt-pil">${[5000,10000,50000,100000,500000,1000000].map(v=>`<button type="button" data-n="${v}">+${titikAm(v)}</button>`).join('')}</div><button id="kas-ok" style="margin-top:12px">Simpan</button> ${x.id?'<button type="button" class="d" id="kas-hapus">Hapus</button>':''} <button type="button" class="s" id="kas-batal">Batal</button></form>`;
  d.showModal();const j=$('#kas-jml'),angka=()=>Number(j.value.replace(/\D/g,''))||0;
  j.oninput=()=>j.value=angka()?titikAm(angka()):'';d.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>j.value=titikAm(angka()+Number(b.dataset.n)));
  $('#kas-batal').onclick=()=>d.close();
  const h=$('#kas-hapus');if(h)h.onclick=async()=>{if(!confirm('Hapus transaksi ini?'))return;try{await db.del('transaksi',x.id);d.close();await bukuKas()}catch(e){alert('Gagal menghapus: '+e.message)}};
  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const o={...Object.fromEntries(new FormData(e.target)),jumlah:angka()};if(!o.jumlah)return alert('Jumlah belum diisi.');$('#kas-ok').disabled=true;
-  try{await db.set('transaksi',x.id,o);d.close();kasKunci=kasKel(kasJenis,o.tanggal);await bukuKas()}catch(er){$('#kas-ok').disabled=false;alert('Gagal menyimpan: '+er.message)}};
+  try{if(!x.id&&o.jenis==='Pengeluaran')await db.set('ajuan','aj_'+uuid(),{...o,status:'Menunggu',pengaju:user.nama,catatan:''});else await db.set('transaksi',x.id,o);d.close();kasKunci=kasKel(kasJenis,o.tanggal);await bukuKas()}catch(er){$('#kas-ok').disabled=false;alert('Gagal menyimpan: '+er.message)}};
 }
 async function bukuKas(){
  refresh=bukuKas;
@@ -778,19 +778,19 @@ async function bukuKas(){
  $('#view').innerHTML=`<h1>${user.role==='kepsek'?'Laporan Keuangan':'Buku Kas'}</h1>
  <div class="bar"><select id="kas-j" aria-label="Jenis periode">${[['B','Bulanan'],['S','Semester'],['T','Tahun pelajaran'],['K','Tahun kalender'],['A','Semua']].map(([v,l])=>`<option value="${v}" ${v===j?'selected':''}>${l}</option>`).join('')}</select><select id="kas-k" aria-label="Periode">${periode.map(v=>`<option value="${v}" ${v===k?'selected':''}>${kasNama(j,v)}</option>`).join('')}</select></div>
  <div class="am-hero"><small>Saldo akhir · ${kasNama(j,k)}</small><strong data-am="${akhir}">${rp(akhir)}</strong><div><span><b>${rp(awal)}</b>Saldo awal</span><span><b data-am="${masuk}">${rp(masuk)}</b>▲ Masuk</span><span><b data-am="${keluar}">${rp(keluar)}</b>▼ Keluar</span></div></div>
- ${can?'<div class="kas-aksi"><button data-baru="Pemasukan">＋ Pemasukan</button><button data-baru="Pengeluaran">－ Pengeluaran</button></div>':''}
- <div id="kas-rutin"></div>
+ ${can?'<div class="kas-aksi"><button data-baru="Pemasukan">＋ Pemasukan</button><button data-baru="Pengeluaran">📝 Ajukan pengeluaran</button></div>':''}
+ <div id="kas-ajuan"></div><div id="kas-rutin"></div>
  <div class="am-grafik"><b>Arus kas 6 bulan</b><small>hijau: masuk · emas: keluar</small><div class="kas-tren">${tren.map(([l,a,b],i)=>`<span style="--i:${i}"><s><i style="height:${a/maks*100}%" title="${rp(a)}"></i><i style="height:${b/maks*100}%" title="${rp(b)}"></i></s>${l}</span>`).join('')}</div></div>
  ${kasDonat('Pemasukan per kategori',data.filter(kasMasuk))}${kasDonat('Pengeluaran per kategori',data.filter(x=>!kasMasuk(x)))}
  <h2 class="am-judul">Rincian transaksi (${data.length})</h2><div class="bar"><input id="kas-cari" placeholder="Cari uraian atau kategori…"><select id="kas-f" aria-label="Saring jenis"><option value="">Semua jenis</option><option>Pemasukan</option><option>Pengeluaran</option></select></div>
  <div class="kn-list">${baris.map(({x,saldo},i)=>`<button type="button" class="kas-item ${kasMasuk(x)?'':'keluar'}" style="--i:${Math.min(i,14)}" data-id="${esc(x.id)}" data-j="${esc(x.jenis)}" data-c="${esc((x.uraian+' '+x.kategori).toLowerCase())}" ${can?'':'disabled'}><i>${kasMasuk(x)?'↓':'↑'}</i><span><b>${esc(x.uraian)}</b><small>${tglID(x.tanggal)} · ${esc(x.kategori)}</small></span><span><b>${kasMasuk(x)?'+':'−'} ${rp(x.jumlah)}</b><small>Saldo ${rp(saldo)}</small></span></button>`).join('')||'<p class="am-ket">Belum ada transaksi pada periode ini.</p>'}</div>
  <div class="am-petugas am-cetak"><b>🖨 Buku Kas Umum (A4)</b><div><button data-ct="pdf">Unduh PDF</button><button class="s" data-ct="png">Unduh PNG</button><button class="s" id="csv">Excel (CSV)</button></div></div>`;
  naikAm();
- rutinPanel(semua,can);
+ rutinPanel(semua,can);ajuanPanel(can);
  if(can)terbitkanHonor(semua);
  $('#kas-j').onchange=e=>{kasJenis=e.target.value;kasKunci='';bukuKas()};$('#kas-k').onchange=e=>{kasKunci=e.target.value;bukuKas()};
  $('#view').querySelectorAll('[data-baru]').forEach(b=>b.onclick=()=>kasForm({jenis:b.dataset.baru}));
- $('#view').querySelectorAll('.kas-item').forEach(b=>b.onclick=()=>kasForm(data.find(x=>x.id===b.dataset.id)));
+ $('#view').querySelectorAll('.kas-item').forEach(b=>b.onclick=()=>/^(aj|rutin)_/.test(b.dataset.id)?batalBayar(b.dataset.id):kasForm(data.find(x=>x.id===b.dataset.id)));
  const saring=()=>{const q=$('#kas-cari').value.toLowerCase(),f=$('#kas-f').value;$('#view').querySelectorAll('.kas-item').forEach(b=>b.style.display=b.dataset.c.includes(q)&&(!f||b.dataset.j===f)?'':'none')};
  $('#kas-cari').oninput=saring;$('#kas-f').onchange=saring;
  /* tools() butuh tombol cetak; dipakai hanya untuk CSV */
@@ -832,13 +832,15 @@ async function rutinPanel(trx,can){
  if(!el.isConnected)return;
  const l=rutinTempo(rutin,trx),belum=l.filter(x=>!x.lunas);
  el.innerHTML=`<div class="am-grafik"><b>🔔 Gaji & tagihan rutin</b><small>${belum.length} belum dibayar · ${rp(belum.reduce((n,x)=>n+x.r.jumlah,0))}</small>
- ${l.map((x,i)=>{const[c,t]=rutinStatus(x);return`<div class="rt ${c}" style="--i:${Math.min(i,12)}"><i>${x.r.jenis==='Gaji'?'👤':'🧾'}</i><span><b>${esc(x.r.nama)}</b><small>${rp(x.r.jumlah)} · jatuh tempo ${tglID(x.tgl)}</small></span><em>${t}</em>${can?`<p>${x.lunas?'':`<button data-bayar="${i}">Bayar</button>`}<button class="s" data-ubah="${i}">Ubah</button></p>`:''}</div>`}).join('')}
+ ${l.map((x,i)=>{const[c,t]=rutinStatus(x);return`<div class="rt ${c}" style="--i:${Math.min(i,12)}"><i>${x.r.jenis==='Gaji'?'👤':'🧾'}</i><span><b>${esc(x.r.nama)}</b><small>${rp(x.r.jumlah)} · jatuh tempo ${tglID(x.tgl)}</small></span><em>${t}</em>${can?`<p>${x.lunas?'':`<button data-bayar="${i}">Ajukan</button>`}<button class="s" data-ubah="${i}">Ubah</button></p>`:''}</div>`}).join('')}
  ${can?'<div class="kas-aksi"><button data-tambah="Gaji">＋ Gaji guru</button><button data-tambah="Tagihan">＋ Tagihan</button></div>':''}</div>`;
  el.querySelectorAll('[data-tambah]').forEach(b=>b.onclick=()=>rutinForm({jenis:b.dataset.tambah}));
  el.querySelectorAll('[data-ubah]').forEach(b=>b.onclick=()=>rutinForm(l[b.dataset.ubah].r));
  el.querySelectorAll('[data-bayar]').forEach(b=>b.onclick=async()=>{const{r,bln}=l[b.dataset.bayar],nb=blnAm(bln,{month:'long',year:'numeric'});
-  if(!confirm(`Bayar ${r.nama} untuk ${nb}: ${rp(r.jumlah)}?\nAkan dicatat sebagai pengeluaran hari ini.`))return;b.disabled=true;
-  try{await db.set('transaksi','rutin_'+r.id+'_'+bln,{tanggal:today(),jenis:'Pengeluaran',kategori:r.kategori,uraian:`${r.jenis==='Gaji'?'Gaji ':''}${r.nama} - ${nb}`,jumlah:r.jumlah});await bukuKas()}catch(e){b.disabled=false;alert('Gagal mencatat pembayaran: '+e.message)}});
+  try{const id='rutin_'+r.id+'_'+bln,ada=(await db.list('ajuan')).find(y=>y.id===id);
+   if(ada&&ada.status!=='Ditolak')return alert('Sudah diajukan. Status: '+ada.status);
+   if(!confirm(`Ajukan ${r.nama} untuk ${nb}: ${rp(r.jumlah)} ke Kepala Sekolah?`))return;
+   await db.set('ajuan',id,{tanggal:today(),jenis:'Pengeluaran',kategori:r.kategori,uraian:`${r.jenis==='Gaji'?'Gaji ':''}${r.nama} - ${nb}`,jumlah:r.jumlah,status:'Menunggu',pengaju:user.nama,catatan:''});await bukuKas()}catch(e){alert('Gagal mengajukan: '+e.message)}});
 }
 async function rutinForm(x){
  const d=$('#dlg'),gaji=x.jenis==='Gaji';let guru=[];if(gaji)try{guru=await db.list('guru')}catch{}
@@ -860,6 +862,38 @@ async function pingatRutin(h){
   $('#rt-buka').onclick=()=>go('transaksi');
   const kunci='ms_rutin_'+user.uid;if(store.getItem(kunci)!==today()){store.setItem(kunci,today());toast('Pengingat pembayaran',l.length+' gaji/tagihan perlu dibayar')}
  }catch{}
+}
+
+/* ===== PENGAJUAN PENGELUARAN: Menunggu → Disetujui / Ditolak → Dibayar ===== */
+async function ajuanPanel(can){
+ const el=$('#kas-ajuan');if(!el)return;
+ let l;try{l=await db.list('ajuan')}catch(e){el.innerHTML=`<p class="am-ket">Pengajuan gagal dimuat: ${esc(e.message)}. Cek aturan Firestore.</p>`;return}
+ if(!el.isConnected)return;
+ const kepsek=user.role==='kepsek',urut=['Menunggu','Disetujui','Ditolak'];
+ l=l.filter(x=>urut.includes(x.status)).sort((a,b)=>urut.indexOf(a.status)-urut.indexOf(b.status)||a.tanggal.localeCompare(b.tanggal));
+ el.innerHTML=`<div class="am-grafik"><b>📝 Pengajuan pengeluaran</b><small>${l.filter(x=>x.status==='Menunggu').length} menunggu persetujuan</small>${l.map((x,i)=>`<div class="rt ${x.status==='Ditolak'?'telat':x.status==='Menunggu'?'dekat':''}" style="--i:${Math.min(i,12)}"><i>${x.status==='Menunggu'?'⏳':x.status==='Disetujui'?'✅':'❌'}</i><span><b>${esc(x.uraian)}</b><small>${rp(x.jumlah)} · ${esc(x.kategori)} · ${tglID(x.tanggal)}<br>Diajukan ${esc(x.pengaju)}${x.catatan?' · Catatan: '+esc(x.catatan):''}</small></span><em>${x.status}</em><p>${
+  kepsek&&x.status==='Menunggu'?`<button data-a="setuju" data-i="${i}">Setujui</button><button class="d" data-a="tolak" data-i="${i}">Tolak</button>`:''}${
+  can&&x.status==='Disetujui'?`<button data-a="bayar" data-i="${i}">Bayar sekarang</button>`:''}${
+  can&&x.status==='Ditolak'?`<button data-a="lagi" data-i="${i}">Ajukan lagi</button>`:''}${
+  can&&x.status!=='Disetujui'?`<button class="s" data-a="hapus" data-i="${i}">Hapus</button>`:''}</p></div>`).join('')||'<p class="am-ket">Tidak ada pengajuan.</p>'}</div>`;
+ el.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const x=l[b.dataset.i],a=b.dataset.a,isi=rp(x.jumlah)+' untuk '+x.uraian;
+  try{
+   if(a==='setuju'){if(!confirm('Setujui '+isi+'?'))return;await db.set('ajuan',x.id,{status:'Disetujui',penyetuju:user.nama,tglSetuju:today(),catatan:''})}
+   if(a==='tolak'){const c=prompt('Alasan menolak:');if(c===null)return;await db.set('ajuan',x.id,{status:'Ditolak',penyetuju:user.nama,tglSetuju:today(),catatan:c.trim()})}
+   if(a==='bayar'){if(!confirm('Sudah dibayarkan '+isi+'?'))return;b.disabled=true;await db.set('transaksi',x.id,{tanggal:today(),jenis:'Pengeluaran',kategori:x.kategori,uraian:x.uraian,jumlah:x.jumlah});await db.set('ajuan',x.id,{status:'Dibayar'});return await bukuKas()}
+   if(a==='lagi')await db.set('ajuan',x.id,{status:'Menunggu',tanggal:today()});
+   if(a==='hapus'){if(!confirm('Hapus pengajuan ini?'))return;await db.del('ajuan',x.id)}
+   await ajuanPanel(can)}catch(e){b.disabled=false;alert('Gagal: '+e.message)}});
+}
+async function batalBayar(id){
+ if(!confirm('Transaksi ini sudah disetujui sehingga tidak bisa diubah. Batalkan pembayarannya?'))return;
+ try{await db.del('transaksi',id);if((await db.list('ajuan')).some(x=>x.id===id))await db.set('ajuan',id,{status:'Disetujui'});await bukuKas()}catch(e){alert('Gagal membatalkan: '+e.message)}
+}
+async function pingatAjuan(h){
+ if(user.role!=='kepsek')return;
+ try{const l=(await db.list('ajuan')).filter(x=>x.status==='Menunggu');if(!l.length||!h.isConnected)return;
+  h.insertAdjacentHTML('afterend',`<div class="am-grafik rt-pingat"><b>📝 ${l.length} pengajuan menunggu persetujuan</b><small>Total ${rp(l.reduce((n,x)=>n+x.jumlah,0))}</small><button id="aj-buka" style="margin-top:10px;width:100%">Periksa sekarang</button></div>`);
+  $('#aj-buka').onclick=()=>go('transaksi')}catch{}
 }
 
 /* ===== AMAL JUMAT ===== */
@@ -1844,7 +1878,7 @@ function hias(){
  if(tabs.dataset.k!==k){tabs.dataset.k=k;tabs.innerHTML=MENU[user.role].slice(0,4).map(([m])=>`<button data-p="${m}" class="${m===page?'on':''}">${ico(m)}${PENDEK[m]}</button>`).join('')+'<button>☰<span>Lainnya</span></button>'}
  const h=$('#view>h1');
  if(h&&!h.dataset.hias){h.dataset.hias=1;
-  if(page==='beranda'){h.className='hero';pingatRutin(h);h.insertAdjacentHTML('afterend','<div class="tiles">'+MENU[user.role].slice(1).map(([m])=>`<button data-p="${m}">${ico(m)}${PENDEK[m]}</button>`).join('')+'</div>');h.insertAdjacentHTML('afterend',`<p class="am-ket"><b>${esc(NAMA_SEKOLAH)}</b><br>Tahun Ajaran ${esc(TA)} · Semester ${esc(SMT)}${TUGASKU.length?'<br>Tugas tambahan: '+esc(TUGASKU.join(', ')):''}</p>`)}}
+  if(page==='beranda'){h.className='hero';pingatRutin(h);pingatAjuan(h);h.insertAdjacentHTML('afterend','<div class="tiles">'+MENU[user.role].slice(1).map(([m])=>`<button data-p="${m}">${ico(m)}${PENDEK[m]}</button>`).join('')+'</div>');h.insertAdjacentHTML('afterend',`<p class="am-ket"><b>${esc(NAMA_SEKOLAH)}</b><br>Tahun Ajaran ${esc(TA)} · Semester ${esc(SMT)}${TUGASKU.length?'<br>Tugas tambahan: '+esc(TUGASKU.join(', ')):''}</p>`)}}
  $('#view').querySelectorAll('table').forEach(rapikan);
  const n=$('#tb')&&$('#tb').querySelectorAll('.sw,.ab,tbody tr:not(.grup) td:not(.kosong):first-child').length;
  if(h&&$('#tb')&&page!=='jadwal'&&page!=='pengumuman'&&page!=='ptk'){let k=h.querySelector('small');if(!k)h.append(k=document.createElement('small'));if(k.textContent!==n+' data')k.textContent=n+' data'}
