@@ -1,6 +1,6 @@
 // Network-first: selalu ambil versi terbaru, cache hanya dipakai saat offline.
-const CACHE = 'sim-sekolah-v2';
-const ASSETS = ['./', './index.html', './manifest.json', './logo.jpg', './icon-192.png', './icon-512.png'];
+const CACHE = 'sim-sekolah-v3';
+const ASSETS = ['./', './index.html', './manifest.json', './logo.jpg', './icons/icon-192.png', './icons/icon-512.png'];
 const LUAR = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
