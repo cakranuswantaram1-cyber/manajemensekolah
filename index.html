@@ -1100,10 +1100,11 @@ function pasangPTK(data,can){
  const tombol=(teks,aksi,kls='s')=>{const b=document.createElement('button');b.className=kls;b.textContent=teks;b.onclick=aksi;$('#csv').parentElement.append(b)};
  tombol('Unduh / cetak',()=>unduhPTK(data),'');
  if(!can)return;
- const f=document.createElement('input');f.type='file';f.accept='.json';f.hidden=true;$('#csv').parentElement.append(f);
+ const f=document.createElement('input');f.type='file';f.accept='.json,.xlsx,.xls';f.hidden=true;$('#csv').parentElement.append(f);
  tombol('Impor data PTK',()=>f.click());
- f.onchange=async()=>{try{const isi=JSON.parse(await f.files[0].text());
-   if(!Array.isArray(isi)||!isi.every(x=>x&&x.ptk&&x.id&&x.nama))throw Error('Pilih berkas data-ptk.json.');
+ f.onchange=async()=>{const berkas=f.files[0];if(/\.xlsx?$/i.test(berkas.name)){await imporGtk(berkas,'ptk');f.value='';return}
+  try{const isi=JSON.parse(await berkas.text());
+   if(!Array.isArray(isi)||!isi.every(x=>x&&x.ptk&&x.id&&x.nama))throw Error('Pilih berkas Excel GTK atau data-ptk.json.');
    if(!confirm(`Simpan data ${isi.length} orang? Data dengan PEG ID sama akan diperbarui.`))return;
    for(const {id,ptk,...o} of isi)await db.set('ptk',id,o);
    alert('Data PTK tersimpan.');crud('ptk')
@@ -1138,9 +1139,12 @@ function bacaGtk(X,wb){
 function pasangImporGtk(){
  const f=document.createElement('input'),b=document.createElement('button');
  f.type='file';f.accept='.xlsx,.xls';f.hidden=true;b.className='s';b.textContent='Impor GTK (Excel)';b.onclick=()=>f.click();$('#add').parentElement.append(b,f);
- f.onchange=async()=>{b.disabled=true;try{
+ f.onchange=async()=>{b.disabled=true;await imporGtk(f.files[0],'guru');b.disabled=false;f.value=''};
+}
+async function imporGtk(berkas,halaman){
+ try{
    const X=await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs');
-   const isi=bacaGtk(X,X.read(await f.files[0].arrayBuffer()));
+   const isi=bacaGtk(X,X.read(await berkas.arrayBuffer()));
    if(!isi.length)throw Error('Tidak ada data. Pastikan ada kolom "Nama Lengkap".');
    if(!confirm(`Simpan data ${isi.length} guru & tenaga kependidikan?`))return;
    const guru=await db.list('guru'),ptk=await db.list('ptk'),lewat=[];
@@ -1151,8 +1155,8 @@ function pasangImporGtk(){
     const {nama,fungsi,kepegawaian,...data}=x;
     await db.set('ptk',p?p.id:'gtk_'+(x.nik||uuid()),isiSaja(p?data:{...data,nama,fungsi,kepegawaian,status:'Aktif'}));
    }
-   alert('Data GTK tersimpan.'+(lewat.length?'\nTidak ditemukan di Data Guru (hanya masuk Data PTK):\n'+lewat.join('\n'):''));crud('guru')
-  }catch(e){alert('Gagal impor: '+e.message+(/permission/i.test(e.message)?' Periksa aturan koleksi guru dan ptk di Rules Firestore.':''))}finally{b.disabled=false;f.value=''}};
+   alert('Data GTK tersimpan.'+(lewat.length?'\nTidak ditemukan di Data Guru (hanya masuk Data PTK):\n'+lewat.join('\n'):''));crud(halaman)
+  }catch(e){alert('Gagal impor: '+e.message+(/permission/i.test(e.message)?' Periksa aturan koleksi guru dan ptk di Rules Firestore.':''))}
 }
 async function crud(k,month=''){
  refresh=()=>crud(k,month);
