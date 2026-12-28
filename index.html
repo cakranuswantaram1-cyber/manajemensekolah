@@ -504,6 +504,8 @@ for(const r of['operator','kepsek','guru'])MENU[r].push(['ekskul','Ekstrakurikul
 Object.assign(ICON,{izin:'M4 6h16v12H4zM4 7l8 6 8-6',barang:'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',agenda:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 15h3'});
 for(const[r,l]of[['operator',['izin','barang','agenda']],['kepsek',['izin','barang','agenda']],['guru',['izin','agenda']],['keuangan',['agenda']]])
  for(const k of l)MENU[r].push([k,{izin:'Izin & Sakit Siswa',barang:'Inventaris',agenda:'Kalender Akademik'}[k]]);
+Object.assign(ICON,{mengajar:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0'});
+for(const r of['operator','kepsek','guru'])MENU[r].push(['mengajar','Waktu Mengajar']);
 const galatAturan=e=>`<div class="card"><b>Data gagal dimuat</b><p class="ket" style="margin-top:8px">${esc(e.message)}. Tambahkan aturan koleksi ini di Rules Firestore.</p></div>`;
 const unduhBerkas=(isi,nama,tipe)=>simpanBerkas(new Blob([isi],{type:tipe}),nama);
 
@@ -622,7 +624,7 @@ async function menuCadangan(){
    const t=ok+' data dipulihkan.'+(Object.keys(gagal).length?' Gagal: '+Object.entries(gagal).map(([c,n])=>`${c} (${n})`).join(', '):'');status(t);alert(t)
   }catch(er){alert('Gagal memulihkan: '+er.message)}finally{e.target.value=''}};
 }
-const MENU_BARU={jurnal:menuJurnal,statuskelas:menuStatusKelas,izin:()=>menuSekolah('izin'),barang:()=>menuSekolah('barang'),agenda:()=>menuSekolah('agenda'),ekskul:menuEkskul,nilai:menuNilai,kontak:menuKontak,cadangan:menuCadangan};
+const MENU_BARU={jurnal:menuJurnal,statuskelas:menuStatusKelas,mengajar:menuMengajar,izin:()=>menuSekolah('izin'),barang:()=>menuSekolah('barang'),agenda:()=>menuSekolah('agenda'),ekskul:menuEkskul,nilai:menuNilai,kontak:menuKontak,cadangan:menuCadangan};
 
 /* ----- Status kelas: ada / tanpa guru (operator & kepala sekolah) ----- */
 let skJam='';
@@ -751,6 +753,93 @@ async function menuSekolah(j){
  if($('#sd-baru'))$('#sd-baru').onclick=()=>j==='izin'&&!siswa.length?alert('Belum ada data siswa.'):form({});
  $('#view').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>form(rows.find(x=>x.id===b.dataset.u)));
  $('#view').querySelectorAll('[data-h]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus data ini?'))return;try{await db.del('sekolah',b.dataset.h);await menuSekolah(j)}catch(er){alert('Gagal: '+er.message)}});
+}
+/* ----- Waktu mengajar: siapa di kelas mana + hitung mundur ----- */
+let mjTimer=null,mjSiapa='',mjBuka=false;
+const mjJam=m=>pad(Math.floor(m/60))+'.'+pad(m%60);
+const mjSisa=d=>(d>=3600?Math.floor(d/3600)+' jam ':'')+pad(Math.floor(d%3600/60))+':'+pad(d%60);
+/* jam berurutan (guru, kelas, mapel sama) digabung */
+function mjSusun(jad){
+ const l=jad.filter(j=>j.hari===hariIni()&&/\d{1,2}[.:]\d{2}/.test(j.jam)).map(j=>{const [m,s]=rentang(j.jam);return{guru:j.pengajar,kelas:j.kelas,mapel:j.mapel||'',m,s}}).sort((a,b)=>a.m-b.m||a.kelas.localeCompare(b.kelas)),h=[];
+ for(const x of l){const y=h.find(y=>y.guru===x.guru&&y.kelas===x.kelas&&y.mapel===x.mapel&&y.s===x.m);y?y.s=x.s:h.push(x)}
+ return h;
+}
+function mjKartu(x,kini){
+ const jalan=x.m*60<=kini,sisa=(jalan?x.s:x.m)*60-kini,warna=!jalan?'#9cc9ff':sisa<=300?'#ff9d9d':sisa<=900?'#ffd56b':'#8ff0bd';
+ return`<div style="margin-top:8px;padding:12px;border-radius:14px;background:#ffffff14"><div style="display:flex;justify-content:space-between;gap:8px"><div><b>Kelas ${esc(x.kelas)} · ${esc(x.mapel)}</b><br><small>${esc(x.guru)}<br>${mjJam(x.m)}–${mjJam(x.s)}</small></div><div style="text-align:right;color:${warna};font-variant-numeric:tabular-nums"><small>${jalan?'Selesai dalam':'Mulai dalam'}</small><br><b style="font-size:20px">${mjSisa(sisa)}</b></div></div>${jalan?`<div style="height:6px;margin-top:8px;border-radius:6px;background:#ffffff26"><div style="height:100%;border-radius:6px;background:${warna};width:${Math.round((kini-x.m*60)/((x.s-x.m)*60||1)*100)}%"></div></div>`:''}</div>`;
+}
+function mjIsi(l,siapa){
+ const n=new Date(),kini=n.getHours()*3600+n.getMinutes()*60+n.getSeconds(),libur=liburDi(today())||(hariIni()?'':'Minggu');
+ if(libur)return`<p style="margin-top:8px">Hari libur: ${esc(libur)}</p>`;
+ if(!l.length)return'<p style="margin-top:8px">Belum ada jadwal hari ini. Isi kolom Jam di Jadwal Pelajaran dengan format 07.00-07.35.</p>';
+ const sisaL=l.filter(x=>x.s*60>kini),jalan=sisaL.filter(x=>x.m*60<=kini),lanjut=sisaL.filter(x=>x.m*60>kini);
+ if(siapa){
+  const saya=sisaL.filter(x=>samaNama(x.guru,siapa));
+  return saya.length?saya.map(x=>mjKartu(x,kini)).join(''):`<p style="margin-top:8px">${l.some(x=>samaNama(x.guru,siapa))?'Jam mengajar hari ini sudah selesai.':'Tidak ada jadwal mengajar hari ini.'}</p>`;
+ }
+ const berikut=lanjut.filter(x=>x.m===lanjut[0].m);
+ return(jalan.length?jalan.map(x=>mjKartu(x,kini)).join(''):'<p style="margin-top:8px">Tidak ada pelajaran yang berlangsung saat ini.</p>')+(berikut.length?'<p style="margin-top:12px"><b>Berikutnya</b></p>'+berikut.map(x=>mjKartu(x,kini)).join(''):'');
+}
+const mjGaya='padding:16px;margin-bottom:12px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#0b4a37,#16906a)';
+function mjJalan(gambar,el){
+ clearInterval(mjTimer);gambar();
+ mjTimer=setInterval(()=>el.isConnected?gambar():clearInterval(mjTimer),1000);
+}
+/* pengingat jam mengajar sendiri: 5 menit sebelum mulai, mulai, 5 menit sebelum selesai, selesai */
+function mjAlarm(judul,isi){
+ toast(judul,isi);
+ if(bersuara()){bunyi();setTimeout(bunyi,800);setTimeout(bunyi,1600);try{navigator.vibrate?.([500,200,500,200,800])}catch{}}
+ if(window.Notification?.permission==='granted'){
+  const o={body:isi,icon:'icons/icon-192.png',tag:'jam-mengajar',renotify:true,vibrate:[500,200,500,200,800]};
+  navigator.serviceWorker?.getRegistration().then(r=>r?r.showNotification(judul,o):new Notification(judul,o)).catch(()=>{});
+ }
+}
+async function mjCek(){
+ if(!user||user.tiru||liburDi(today())||!hariIni())return;
+ try{
+  const saya=mjSusun(await dataN('jadwal')||[]).filter(x=>samaNama(x.guru,user.nama));
+  const n=new Date(),kini=n.getHours()*3600+n.getMinutes()*60+n.getSeconds(),kunci='ms_alarm_'+user.uid;
+  let sudah=[];try{sudah=JSON.parse(store.getItem(kunci))||[]}catch{}
+  sudah=sudah.filter(k=>k.startsWith(today()));
+  for(const x of saya)for(const [t,judul] of [[x.m*60-300,'5 menit lagi mengajar'],[x.m*60,'Waktunya mengajar'],[x.s*60-300,'5 menit lagi selesai'],[x.s*60,'Jam mengajar selesai']]){
+   const k=[today(),t,x.kelas,judul].join('|');
+   if(kini<t||kini>t+90||sudah.includes(k))continue;
+   sudah.push(k);store.setItem(kunci,JSON.stringify(sudah));
+   mjAlarm(judul,`Kelas ${x.kelas} · ${x.mapel} · ${mjJam(x.m)}–${mjJam(x.s)}`);
+  }
+ }catch{}
+}
+setInterval(mjCek,10000);
+async function mjAktifkan(){
+ siapkanAudio();
+ try{await window.Notification?.requestPermission()}catch{}
+ store.setItem('ms_bunyi','aktif');
+ mjAlarm('Pengingat mengajar aktif',window.Notification?.permission==='granted'?'Bunyi, getar, dan notifikasi siap.':'Notifikasi HP belum diizinkan. Bunyi dan getar tetap aktif.');
+}
+async function kartuMengajar(){
+ let el=$('#mjr');
+ if(!el){el=document.createElement('section');el.id='mjr';$('#view').before(el)}
+ el.innerHTML='';
+ if(page!=='beranda'||!['operator','kepsek','guru'].includes(user?.role))return;
+ try{
+  await muatJam();
+  const l=mjSusun(await db.list('jadwal'));
+  if(page!=='beranda')return;
+  const punya=user.role==='guru'||l.some(x=>samaNama(x.guru,user.nama));
+  el.innerHTML=`<div style="${mjGaya}">${punya?'<b>⏱ Jam mengajar saya</b><div id="mj-saya"></div><button type="button" id="mj-bunyi" style="margin-top:10px;width:100%;background:#fff;color:#0b4a37">🔔 Aktifkan &amp; tes pengingat</button>':''}<details id="mj-lain" ${mjBuka||!punya?'open':''} style="margin-top:${punya?12:0}px"><summary style="cursor:pointer;font-weight:800">${punya?'Guru lain saat ini':'⏱ Siapa mengajar saat ini'}</summary><div id="mj-semua"></div></details></div>`;
+  if(punya)$('#mj-bunyi').onclick=mjAktifkan;
+  $('#mj-lain').ontoggle=e=>mjBuka=e.target.open;
+  mjJalan(()=>{if(punya)$('#mj-saya').innerHTML=mjIsi(l,user.nama);$('#mj-semua').innerHTML=mjIsi(punya?l.filter(x=>!samaNama(x.guru,user.nama)):l,'')},$('#mj-lain'));
+ }catch(e){el.innerHTML=''}
+}
+async function menuMengajar(){
+ refresh=menuMengajar;
+ const l=mjSusun(await db.list('jadwal'));
+ if(page!=='mengajar')return;
+ const nama=[...new Set(l.map(x=>x.guru))].sort();
+ $('#view').innerHTML=`<h1>Waktu Mengajar</h1><div class="bar"><select id="mj-g" aria-label="Guru"><option value="">Semua guru (saat ini)</option>${[...new Set([user.nama,...nama])].map(n=>`<option value="${esc(n)}" ${n===mjSiapa?'selected':''}>${n===user.nama?'Saya sendiri':esc(n)}</option>`).join('')}</select></div><div id="mj-isi" style="${mjGaya}"></div>`;
+ $('#mj-g').onchange=e=>{mjSiapa=e.target.value;menuMengajar()};
+ const el=$('#mj-isi');mjJalan(()=>el.innerHTML=mjIsi(l,mjSiapa),el);
 }
 /* ===== LOGIN ===== */
 /* NIP / PEG ID disimpan di Firebase sebagai alamat buatan (tanpa kotak surat) */
@@ -992,7 +1081,7 @@ $('#av').onclick=$('#who').onclick=bukaProfil;
 const GRUP=[['🕘','Kehadiran',['hadir','absen','murid','piket']],['📚','Pembelajaran',['jadwal','jurnal','nilai']],['🎒','Siswa',['siswa','alumni','kontak']],['👥','Guru & Staf',['guru','ptk','sk']],['💰','Keuangan',['transaksi','spp','honor','amal','tabungan']],['🏫','Sekolah',['pengumuman']]];
 const ATUR=['identitas','atur','akun','tugas','amalp','kelas','cadangan'];
 const grupBuka=new Set();
-GRUP.find(g=>g[2].includes('jadwal'))?.[2].push('statuskelas','ekskul','agenda');
+GRUP.find(g=>g[2].includes('jadwal'))?.[2].push('statuskelas','ekskul','agenda','mengajar');
 GRUP.find(g=>g[2].includes('siswa'))?.[2].push('izin');
 function susunMenu(p){
  const menu=MENU[user.role],tombol=([k,v])=>`<button data-p="${k}" class="${k===p?'on':''}">${ico(k)}${v}</button>`;
@@ -1086,7 +1175,7 @@ async function menuPiket(){
 async function go(p){
  if(p!==page)tampilBaru=new Set();
  await muatIdentitas();await muatAmal();await muatBendahara();
- page=p;setTimeout(kartuPiket,0);$('#app').classList.remove('open');dirty=false;clearInterval(timer);refresh=p==='beranda'?home:null;
+ page=p;setTimeout(kartuPiket,0);setTimeout(kartuMengajar,0);$('#app').classList.remove('open');dirty=false;clearInterval(timer);refresh=p==='beranda'?home:null;
  $('#nav').innerHTML=`<b>${esc(NAMA_SEKOLAH)}</b>`+susunMenu(p)+`<button data-out>${ico('keluar')}Keluar</button>`;
  $('#view').innerHTML='Memuat…';
  try{await muatJam();await(p==='beranda'?home():p==='hadir'?hadir():p==='atur'?atur():p==='absen'?absen():p==='murid'?murid():p==='akun'?akun():p==='amal'?amal():p==='amalp'?amalPetugas():p==='kelas'?kenaikan():p==='tugas'?tugasTambahan():p==='transaksi'?bukuKas():p==='honor'?honorGuru():p==='identitas'?identitas():p==='sk'?menuSK():p==='piket'?menuPiket():MENU_BARU[p]?MENU_BARU[p]():crud(p))}
