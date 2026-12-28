@@ -358,6 +358,24 @@ details.tt.sk[data-ada=sudah]{border-left-color:#17895f}
 @keyframes acDenyut{50%{background:#ffffff45}}
 @media(prefers-reduced-motion:reduce){.acv *,.acv::before,.acv::after{animation:none!important}}
 </style>
+<style>
+#av,#who{cursor:pointer}
+#pf{position:fixed;inset:0;z-index:40;overflow-y:auto;background:linear-gradient(180deg,#0b4a37,#072c21);color:#fff;animation:pfMasuk .4s cubic-bezier(.2,.8,.2,1) both}
+.pf-muat{text-align:center;margin-top:45vh}
+.pf-tutup{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:14px;z-index:2;width:42px;height:42px;padding:0;border-radius:50%;border:0;background:#0008;color:#fff;font-size:18px}
+.pf-foto{position:relative;height:68vh;min-height:380px;overflow:hidden}
+.pf-foto img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;animation:pfZoom 1.4s ease-out both}
+.pf-foto>span{display:grid;place-items:center;height:100%;font:800 110px sans-serif;background:radial-gradient(circle at 50% 35%,#23a67c,#0b4a37)}
+.pf-foto>div{position:absolute;left:0;right:0;bottom:0;padding:80px 22px 18px;background:linear-gradient(transparent,#0b4a37)}
+.pf-foto h1{color:#fff;font-size:30px;line-height:1.15;margin:8px 0 4px}.pf-foto em{font:800 11px sans-serif;text-transform:uppercase;letter-spacing:.08em;background:#f2c65a;color:#3b2a00;padding:4px 10px;border-radius:99px}
+.pf-isi{padding:6px 18px calc(30px + env(safe-area-inset-bottom,0px));max-width:620px;margin:auto}
+.pf-isi section,.pf-fakta div{background:#ffffff14;border:1px solid #ffffff22;border-radius:18px;padding:16px;animation:pfNaik .5s .15s both}
+.pf-isi h2{color:#f2c65a;font-size:15px;margin:0 0 8px}.pf-isi p{white-space:pre-line;line-height:1.7;margin:0}
+.pf-fakta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.pf-fakta div{padding:12px;animation-delay:.25s;overflow-wrap:anywhere}.pf-fakta small{display:block;opacity:.7}
+.pf-ubah{width:100%;margin-top:16px;background:#f2c65a;color:#3b2a00;border:0}
+@keyframes pfMasuk{from{opacity:0;transform:translateY(40px)}}@keyframes pfNaik{from{opacity:0;transform:translateY(18px)}}@keyframes pfZoom{from{transform:scale(1.15)}}
+@media(prefers-reduced-motion:reduce){#pf,#pf *{animation:none!important}}
+</style>
 </head><body>
 <div id="login"><div class="box" id="lb"><p>Memuat… Jika tulisan ini tidak hilang, buka file ini di Chrome (bukan pratinjau file).</p></div></div>
 <div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><button id="bel" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0"/></svg><em hidden></em></button><div id="who"></div><i id="av"></i></header><div id="tiru" hidden><span></span><button>Kembali ke operator</button></div><main id="view"></main></div>
@@ -734,7 +752,7 @@ async function menuSK(){
  refresh=menuSK;
  const op=user.role==='operator',url=await urlDrive();
  const guru=op?(await db.list('guru')).sort((a,b)=>String(a.nama).localeCompare(String(b.nama))):[];
- let data=[],galat='';try{if(url)data=(await drive({aksi:'daftar',jenis:'sk'})).data}catch(e){galat=e.message}
+ let data=[],galat='';try{if(url)data=(await drive({aksi:'daftar',jenis:'sk'})).data.filter(x=>!x.profil)}catch(e){galat=e.message}
  if(page!=='sk')return;
  if(!op&&user.role==='guru')data=data.filter(x=>x.pemilik===user.uid);
  data.sort((a,b)=>smtSK(b).localeCompare(smtSK(a))||String(b.tanggal).localeCompare(String(a.tanggal)));
@@ -776,6 +794,42 @@ async function menuSK(){
   d.querySelector('form').onsubmit=async e=>{e.preventDefault();const F=e.target,b=F.querySelector('button'),g=op?guru[F.g.value]:{akunId:user.uid,nama:user.nama};b.disabled=true;b.textContent='Mengunggah…';
    try{await drive({aksi:'unggah',...await siapkan(F.f.files[0]),info:{jenis:'sk',pemilik:g.akunId||g.id,namaGuru:g.nama,nama:F.nama.value.trim(),nomor:F.nomor.value.trim(),tanggal:F.tanggal.value,periode:F.periode.value,...(op?{}:{oleh:user.uid})}});d.close();await menuSK()}catch(er){b.disabled=false;b.textContent='Unggah';alert('Gagal: '+er.message)}}};
 }
+/* ===== PROFIL SATU HALAMAN ===== */
+async function bukaProfil(){
+ if(!user||$('#pf'))return;
+ const u=user,el=document.createElement('div');el.id='pf';el.setAttribute('role','dialog');
+ el.innerHTML='<p class="pf-muat">Memuat profil…</p>';document.body.append(el);
+ let g={},rec=null,foto='',info='';
+ try{const l=await db.list('guru');g=l.find(x=>x.akunId===u.uid)||(u.role==='kepsek'?l.find(x=>x.mapel==='Kepala Madrasah'):null)||{}}catch{}
+ try{
+  rec=(await drive({aksi:'daftar',jenis:'sk'})).data.filter(x=>x.profil&&x.pemilik===u.uid).sort((a,b)=>b.dibuat-a.dibuat)[0]||null;
+  if(rec&&rec.adaFoto){const r=await drive({aksi:'ambil',id:rec.id});foto=`data:${r.tipe};base64,${r.isi}`}
+ }catch(e){info=e.message}
+ if(!el.isConnected||user!==u)return;
+ const nama=g.nama?g.nama+(g.gelar&&!g.nama.includes(g.gelar)?', '+g.gelar:''):u.nama;
+ const fakta=[['Tugas / mapel',g.mapel],['Status',g.status],['PEG ID',g.pegid],['NIP / NUPTK',g.nip],['Sertifikasi',g.sertifikasi],['No. HP',g.hp],['Jenis kelamin',g.jk==='L'?'Laki-laki':g.jk==='P'?'Perempuan':'']].filter(x=>x[1]);
+ el.innerHTML=`<button type="button" class="pf-tutup" aria-label="Tutup">✕</button>
+ <div class="pf-foto">${foto?`<img src="${foto}" alt="Foto ${esc(nama)}">`:`<span>${esc(inisial(nama))}</span>`}<div><em>${esc(g.mapel==='Kepala Madrasah'?'Kepala Madrasah':ROLE[u.role])}</em><h1>${esc(nama)}</h1><small>MIS Islamiyah Purwawinangun</small></div></div>
+ <div class="pf-isi"><section><h2>Biografi</h2><p>${rec?.bio?esc(rec.bio):'Belum ada biografi. Ketuk tombol di bawah untuk mengisinya.'}</p></section>
+ ${fakta.length?`<div class="pf-fakta">${fakta.map(([k,v])=>`<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>`:''}
+ ${info?`<p class="ket">${esc(info)}</p>`:'<button type="button" class="pf-ubah">✏️ Ubah foto & biografi</button>'}</div>`;
+ el.querySelector('.pf-tutup').onclick=()=>el.remove();
+ const ubah=el.querySelector('.pf-ubah');
+ if(ubah)ubah.onclick=()=>{const d=$('#dlg');d.innerHTML=`<form><h1>Ubah profil</h1><label>Foto (kosongkan jika tidak diganti)<input type="file" name="f" accept="image/*"></label><label>Biografi<textarea name="bio" rows="8" maxlength="1500" placeholder="Riwayat pendidikan, pengalaman mengajar, prestasi, motto hidup…">${esc(rec?.bio||'')}</textarea></label><div class="bar"><button>Simpan</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
+  d.showModal();$('#batal').onclick=()=>d.close();
+  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const F=e.target,tb=F.querySelector('button');tb.disabled=true;tb.textContent='Menyimpan…';
+   try{
+    let berkas,adaFoto=true;
+    if(F.f.files[0])berkas=await siapkan(F.f.files[0]);
+    else if(foto){const[kepala,isi]=foto.split(',');berkas={isi,tipe:kepala.slice(5).split(';')[0]}}
+    else{adaFoto=false;const c=document.createElement('canvas');c.width=c.height=1;berkas={isi:c.toDataURL('image/png').split(',')[1],tipe:'image/png'}}
+    await drive({aksi:'unggah',...berkas,info:{jenis:'sk',profil:true,adaFoto,pemilik:u.uid,oleh:u.uid,nama:'Profil '+u.nama,bio:F.bio.value.trim(),dibuat:Date.now()}});
+    if(rec)await drive({aksi:'hapus',id:rec.id}).catch(()=>{});
+    d.close();el.remove();bukaProfil();
+   }catch(er){tb.disabled=false;tb.textContent='Simpan';alert('Gagal: '+er.message)}};
+ };
+}
+$('#av').onclick=$('#who').onclick=bukaProfil;
 async function go(p){
  if(p!==page)tampilBaru=new Set();
  await muatIdentitas();await muatAmal();await muatBendahara();
