@@ -334,6 +334,30 @@ details.tt.sk[data-ada=sudah]{border-left-color:#17895f}
 @keyframes skNaik{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.sk,.sk-hero,.sk[open]>div{animation:none!important}.sk-ring{transition:none}}
 </style>
+<style>
+.acv-rel{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:12px 16px 0;border-radius:22px}.acv-rel::-webkit-scrollbar{display:none}
+.acv{flex:0 0 100%;box-sizing:border-box;scroll-snap-align:start;position:relative;overflow:hidden;padding:16px;border-radius:22px;color:#fff;background:linear-gradient(135deg,#0b4a37,#16906a)}
+.acv.dekat{background:linear-gradient(135deg,#7a4a00,#d08a14)}.acv.genting{background:linear-gradient(135deg,#8c1f2b,#e0663a)}
+.acv::before,.acv::after{content:'';position:absolute;border-radius:50%;background:#ffffff1c;animation:acApung 7s ease-in-out infinite alternate}
+.acv::before{width:150px;height:150px;right:-45px;top:-60px}.acv::after{width:90px;height:90px;left:-30px;bottom:-40px;animation-delay:-3s}
+.acv header{display:flex;gap:12px;align-items:center;position:relative;z-index:1;background:none;border:0;padding:0;margin:0;color:inherit}
+.acv header>i{flex:none;width:48px;height:48px;border-radius:16px;background:#ffffff2b;display:grid;place-items:center;font-size:24px;font-style:normal;animation:acBel 2.4s ease-in-out infinite;transform-origin:50% 15%}
+.acv header div{min-width:0}.acv header b{display:block;font-size:17px;overflow-wrap:anywhere}.acv header small{opacity:.9}
+.acv header em{font:800 10px sans-serif;text-transform:uppercase;letter-spacing:.06em;background:#fff;color:#333;padding:2px 8px;border-radius:99px}
+.acv p{position:relative;font-weight:800;margin:12px 0 0}
+.acv-angka{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.acv-angka span{text-align:center;font-size:11px;padding:8px 0;border-radius:14px;background:#ffffff26;border:1px solid #ffffff2e}
+.acv-angka b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.acv-angka span:last-child{animation:acDenyut 1s ease-in-out infinite}
+.acv-bawah{display:flex;justify-content:space-between;align-items:center;margin:8px 20px 0}
+.acv-titik{display:flex;gap:6px}.acv-titik i{width:7px;height:7px;border-radius:9px;background:#8886;transition:width .3s}.acv-titik i.on{width:22px;background:#c98212}
+.acv-bawah button{font-size:12px;padding:6px 12px;margin:0}
+.acv-baris{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--l)}.acv-baris>i{flex:none;width:52px;height:56px;border-radius:14px;background:linear-gradient(135deg,#0b4a37,#16906a);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 20px sans-serif}.acv-baris small{display:block;color:var(--m)}.acv-baris>i small{color:#fff;font-size:11px}
+@keyframes acBel{0%,60%,100%{transform:rotate(0)}66%{transform:rotate(18deg)}72%{transform:rotate(-15deg)}78%{transform:rotate(10deg)}84%{transform:rotate(-6deg)}}
+@keyframes acApung{to{transform:translate(-18px,16px) scale(1.15)}}
+@keyframes acDenyut{50%{background:#ffffff45}}
+@media(prefers-reduced-motion:reduce){.acv *,.acv::before,.acv::after{animation:none!important}}
+</style>
 </head><body>
 <div id="login"><div class="box" id="lb"><p>Memuat… Jika tulisan ini tidak hilang, buka file ini di Chrome (bukan pratinjau file).</p></div></div>
 <div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><button id="bel" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0"/></svg><em hidden></em></button><div id="who"></div><i id="av"></i></header><div id="tiru" hidden><span></span><button>Kembali ke operator</button></div><main id="view"></main></div>
@@ -2012,14 +2036,35 @@ function ingatkanAcara(l){
   return;
  }
 }
+let geserDiam=0,detikGeser=0;
+const jamAc=x=>String(x.jam||'07:00').replace(':','.');
+function gambarAcara(el,l){
+ const mulai=x=>sisaWaktu(x).every(v=>!v[0]);
+ const kunci=JSON.stringify(l.map(x=>[x.id,x.judul,x.acara,x.jam,x.isi,mulai(x),new Date(x.acara+'T'+(x.jam||'07:00'))-Date.now()<864e5]));
+ if(el.dataset.k!==kunci||(l.length&&!el.firstChild)){
+  el.dataset.k=kunci;
+  if(!l.length){el.innerHTML='';return}
+  const kartu=(x,i)=>{const sisa=new Date(x.acara+'T'+(x.jam||'07:00'))-Date.now(),kelas=sisa<864e5?'genting':sisa<6048e5?'dekat':'jauh';
+   return`<article class="acv ${kelas}" data-i="${i}"><header><i>🔔</i><div><em>${mulai(x)?'Berlangsung':sisa<864e5?'Segera':sisa<6048e5?'Minggu ini':'Akan datang'}</em><b>${esc(x.judul)}</b><small>${esc(tglID(x.acara))} · pukul ${esc(jamAc(x))}</small></div></header>${mulai(x)?'<p>🎉 Acara berlangsung hari ini</p>':`<div class="acv-angka">${sisaWaktu(x).map(([v,n])=>`<span><b data-u="${n}">${pad(v)}</b>${n}</span>`).join('')}</div>`}</article>`};
+  const n=Math.min(l.length,8);
+  el.innerHTML=`<div class="acv-rel">${l.slice(0,n).map(kartu).join('')}</div>${l.length>1?`<div class="acv-bawah"><div class="acv-titik">${l.slice(0,n).map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div><button type="button" class="s">Lihat semua (${l.length})</button></div>`:''}`;
+  const rel=el.querySelector('.acv-rel'),titik=el.querySelectorAll('.acv-titik i');
+  rel.onscroll=()=>{const k=Math.round(rel.scrollLeft/rel.clientWidth);titik.forEach((t,i)=>t.className=i===k?'on':'')};
+  rel.onpointerdown=rel.ontouchstart=()=>geserDiam=Date.now();
+  const semua=el.querySelector('.acv-bawah button');
+  if(semua)semua.onclick=()=>{const d=$('#dlg');d.innerHTML=`<h1>Semua pengumuman acara</h1>${l.map(x=>`<div class="acv-baris"><i>${new Date(x.acara+'T00:00').getDate()}<small>${new Date(x.acara+'T00:00').toLocaleDateString('id-ID',{month:'short'})}</small></i><div><b>${esc(x.judul)}</b><small>pukul ${esc(jamAc(x))}</small><small>${esc(x.isi)}</small></div></div>`).join('')}<button type="button" class="s" id="batal">Tutup</button>`;d.showModal();$('#batal').onclick=()=>d.close()};
+ }
+ el.querySelectorAll('.acv').forEach(c=>sisaWaktu(l[c.dataset.i]).forEach(([v,n])=>{const b=c.querySelector(`[data-u="${n}"]`);if(b&&b.textContent!==String(pad(v)))b.textContent=pad(v)}));
+ const rel=el.querySelector('.acv-rel');
+ if(rel&&++detikGeser>=6&&Date.now()-geserDiam>10000&&!$('#dlg').open&&!matchMedia('(prefers-reduced-motion:reduce)').matches){detikGeser=0;const w=rel.clientWidth,k=Math.round(rel.scrollLeft/w)+1;rel.scrollTo({left:k<rel.children.length?k*w:0,behavior:'smooth'})}
+}
 async function detakAcara(){
  let el=$('#acara');
  if(!el){el=document.createElement('section');el.id='acara';$('#view').before(el)}
  if(!user){el.innerHTML='';$('#ac-muncul')?.remove();dataAcara=[];pemilikAcara=null;return}
  if(pemilikAcara!==user||Date.now()-muatAcaraPada>60000){pemilikAcara=user;muatAcaraPada=Date.now();try{dataAcara=(await db.list('pengumuman')).filter(x=>x.acara)}catch(e){}}
- const l=dataAcara.filter(x=>x.acara>=today()&&untukSaya(x)).sort((a,b)=>(a.acara+a.jam).localeCompare(b.acara+b.jam)).slice(0,3);
- const html=(page==='beranda'?l:[]).map(x=>{const w=sisaWaktu(x),mulai=w.every(v=>!v[0]);return`<div class="ac"><header-ac><b>🔔 ${esc(x.judul)}</b><small>${esc(tglID(x.acara))} · pukul ${esc(String(x.jam||'07:00').replace(':','.'))}</small></header-ac>${mulai?'<p>Acara berlangsung hari ini</p>':`<div class="ac-angka">${w.map(([v,n])=>`<span><b>${pad(v)}</b>${n}</span>`).join('')}</div>`}</div>`}).join('');
- if(el.innerHTML!==html)el.innerHTML=html;
+ const l=dataAcara.filter(x=>x.acara>=today()&&untukSaya(x)).sort((a,b)=>(a.acara+a.jam).localeCompare(b.acara+b.jam));
+ gambarAcara(el,page==='beranda'?l:[]);
  ingatkanAcara(l);
 }
 setInterval(detakAcara,1000);
