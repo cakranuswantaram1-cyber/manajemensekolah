@@ -681,24 +681,49 @@ async function nota(x,can,b){
   alert('Nota tersimpan di Google Drive.');
  }catch(e){alert('Gagal: '+e.message)}finally{b.disabled=false}
 }
+const smtDari=t=>{const[y,m]=String(t).split('-').map(Number),a=m>=7?y:y-1;return`${a}/${a+1} ${m>=7?'Ganjil':'Genap'}`};
+const smtSK=x=>x.periode||smtDari(x.tanggal);
+var skPilih='',skSaring='semua';
 async function menuSK(){
  refresh=menuSK;
  const op=user.role==='operator',url=await urlDrive();
  const guru=op?(await db.list('guru')).sort((a,b)=>String(a.nama).localeCompare(String(b.nama))):[];
  let data=[],galat='';try{if(url)data=(await drive({aksi:'daftar',jenis:'sk'})).data}catch(e){galat=e.message}
  if(page!=='sk')return;
- data.sort((a,b)=>String(a.namaGuru).localeCompare(String(b.namaGuru))||String(b.tanggal).localeCompare(String(a.tanggal)));
- $('#view').innerHTML=`<h1>SK Yayasan</h1>${op?`<div class="bar"><button id="sk-baru">＋ Unggah SK</button><button class="s" id="sk-url">${url?'Ubah':'Hubungkan'} Google Drive</button></div>`:''}${galat?`<p class="am-ket">Gagal memuat: ${esc(galat)}</p>`:''}${!url&&!op?'<p class="am-ket">Arsip belum dihubungkan operator.</p>':''}
- ${data.map((x,i)=>`<div class="card"><b>${esc(x.nama)}</b><p class="ket">${esc(x.namaGuru)} · No. ${esc(x.nomor)} · ${tglID(x.tanggal)}</p><button type="button" data-l="${i}">Lihat</button> ${op?`<button type="button" class="d" data-h="${i}">Hapus</button>`:''}</div>`).join('')||'<p class="am-ket">Belum ada SK.</p>'}`;
+ if(!op&&user.role==='guru')data=data.filter(x=>x.pemilik===user.uid);
+ data.sort((a,b)=>smtSK(b).localeCompare(smtSK(a))||String(b.tanggal).localeCompare(String(a.tanggal)));
+ const kartuSK=x=>{const i=data.indexOf(x);return`<div style="padding:10px 0;border-bottom:1px solid var(--l)"><b>${esc(x.nama)}</b><p class="ket">No. ${esc(x.nomor)} · ${tglID(x.tanggal)}</p><button type="button" data-l="${i}">Lihat</button> ${op||x.oleh===user.uid?`<button type="button" class="d" data-h="${i}">Hapus</button>`:''}</div>`};
+ const perSmt=l=>[...new Set(l.map(smtSK))].map(p=>`<p style="margin:14px 0 0"><b>📁 Semester ${esc(p.split(' ')[1])} ${esc(p.split(' ')[0])}</b></p>${l.filter(x=>smtSK(x)===p).map(kartuSK).join('')}`).join('');
+ const lipat=(judul,ket,isi,i,buka,cari='',ada='')=>`<details class="tt" data-cari="${esc(cari)}" data-ada="${ada}" style="--i:${Math.min(i,14)}" ${buka?'open':''}><summary><i>${esc(inisial(judul))}</i><div><b>${esc(judul)}</b><p>${ket}</p></div></summary><div>${isi}</div></details>`;
+ const semua=user.role==='operator'||user.role==='kepsek';
+ let isi;
+ if(semua){
+  const orang=new Map();
+  if(op)guru.forEach(g=>orang.set(g.akunId||g.id,g.nama));
+  else(await db.list('guru')).forEach(g=>orang.set(g.akunId||g.id,g.nama));
+  data.forEach(x=>{if(!orang.has(x.pemilik))orang.set(x.pemilik,x.namaGuru)});
+  if(page!=='sk')return;
+  const smt=[...new Set([smtDari(today()),...data.map(smtSK)])].sort().reverse();
+  if(!smt.includes(skPilih))skPilih=smtDari(today());
+  const list=[...orang].map(([id,nama])=>({nama,l:data.filter(x=>x.pemilik===id)})).sort((a,b)=>String(a.nama).localeCompare(String(b.nama)));
+  const sudah=list.filter(g=>g.l.some(x=>smtSK(x)===skPilih)).length;
+  isi=`<div class="bar"><select id="sk-smt" aria-label="Semester">${smt.map(v=>`<option ${v===skPilih?'selected':''}>${v}</option>`).join('')}</select><input id="sk-cari" placeholder="Cari nama…"></div>
+  <div class="bar">${[['semua',`Semua (${list.length})`],['belum',`Belum ada (${list.length-sudah})`],['sudah',`Sudah (${sudah})`]].map(([v,l])=>`<button type="button" class="${skSaring===v?'':'s'}" data-s="${v}">${l}</button>`).join('')}</div>
+  <div class="kn-list">${list.map((g,i)=>{const n=g.l.filter(x=>smtSK(x)===skPilih).length;return lipat(g.nama,`<span>${n?'✅ Ada SK':'⚠️ Belum ada SK'}</span><small> ${g.l.length} berkas</small>`,perSmt(g.l)||'<p class="ket">Belum ada berkas.</p>',i,false,String(g.nama).toLowerCase(),n?'sudah':'belum')}).join('')}</div>`;
+ }else{
+  isi=`<div class="kn-list">${[...new Set(data.map(smtSK))].map((p,i)=>lipat('Semester '+p.split(' ')[1]+' '+p.split(' ')[0],`<span>${data.filter(x=>smtSK(x)===p).length} SK</span>`,data.filter(x=>smtSK(x)===p).map(kartuSK).join(''),i,i===0)).join('')||'<p class="am-ket">Belum ada SK.</p>'}</div>`;
+ }
+ $('#view').innerHTML=`<h1>${semua?'SK Yayasan':'SK Saya'}</h1>${op||(url&&user.role==='guru')?`<div class="bar"><button id="sk-baru">＋ Unggah SK</button>${op?`<button class="s" id="sk-url">${url?'Ubah':'Hubungkan'} Google Drive</button>`:''}</div>`:''}${galat?`<p class="am-ket">Gagal memuat: ${esc(galat)}</p>`:''}${!url&&!op?'<p class="am-ket">Arsip belum dihubungkan operator.</p>':''}${url&&!galat||!semua?isi:''}`;
+ const saring=()=>{const q=($('#sk-cari')?.value||'').toLowerCase();$('#view').querySelectorAll('.tt[data-ada]').forEach(k=>{if(semua)k.hidden=!k.dataset.cari.includes(q)||(skSaring!=='semua'&&k.dataset.ada!==skSaring)})};
+ if(semua&&$('#sk-smt')){saring();$('#sk-cari').oninput=saring;$('#sk-smt').onchange=e=>{skPilih=e.target.value;menuSK()};$('#view').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{skSaring=b.dataset.s;$('#view').querySelectorAll('[data-s]').forEach(x=>x.className=x===b?'':'s');saring()})}
  const jalan=async(b,f)=>{b.disabled=true;try{await f()}catch(e){alert('Gagal: '+e.message)}b.disabled=false};
  $('#view').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>jalan(b,async()=>tampilBerkas(await drive({aksi:'ambil',id:data[b.dataset.l].id}))));
  $('#view').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>jalan(b,async()=>{if(!confirm('Hapus SK ini? Berkas dipindah ke Sampah Drive.'))return;await drive({aksi:'hapus',id:data[b.dataset.h].id});await menuSK()}));
- if(!op)return;
- $('#sk-url').onclick=async()=>{const u=prompt('Tempel URL Web App Apps Script:',url);if(u===null)return;if(u&&!u.startsWith('https://script.google.com/'))return alert('URL harus diawali https://script.google.com/');try{await db.set('pengaturan','drive',{url:u.trim()});await menuSK()}catch(e){alert('Gagal: '+e.message)}};
- $('#sk-baru').onclick=()=>{const d=$('#dlg');d.innerHTML=`<form><h1>Unggah SK</h1><label>Guru<select name="g">${guru.map((g,i)=>`<option value="${i}">${esc(g.nama)}${g.akunId?'':' (belum punya akun)'}</option>`).join('')}</select></label><label>Jenis SK<input name="nama" required placeholder="Contoh: SK Pengangkatan"></label><label>Nomor SK<input name="nomor" required></label><label>Tanggal SK<input type="date" name="tanggal" value="${today()}" required></label><label>Berkas (PDF atau foto)<input type="file" name="f" accept="image/*,application/pdf" required></label><div class="bar"><button>Unggah</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
+ if($('#sk-url'))$('#sk-url').onclick=async()=>{const u=prompt('Tempel URL Web App Apps Script:',url);if(u===null)return;if(u&&!u.startsWith('https://script.google.com/'))return alert('URL harus diawali https://script.google.com/');try{await db.set('pengaturan','drive',{url:u.trim()});await menuSK()}catch(e){alert('Gagal: '+e.message)}};
+ if($('#sk-baru'))$('#sk-baru').onclick=()=>{const d=$('#dlg');d.innerHTML=`<form><h1>Unggah SK</h1>${op?`<label>Guru<select name="g">${guru.map((g,i)=>`<option value="${i}">${esc(g.nama)}${g.akunId?'':' (belum punya akun)'}</option>`).join('')}</select></label>`:''}<label>Jenis SK<input name="nama" required placeholder="Contoh: SK Pengangkatan"></label><label>Nomor SK<input name="nomor" required></label><label>Tanggal SK<input type="date" name="tanggal" value="${today()}" required></label><label>Untuk semester<select name="periode">${[1,0,-1,-2].flatMap(n=>{const y=Number(today().slice(0,4))+n;return[`${y}/${y+1} Genap`,`${y}/${y+1} Ganjil`]}).map(v=>`<option ${v===smtDari(today())?'selected':''}>${v}</option>`).join('')}</select></label><label>Berkas (PDF atau foto)<input type="file" name="f" accept="image/*,application/pdf" required></label><div class="bar"><button>Unggah</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
   d.showModal();$('#batal').onclick=()=>d.close();
-  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const F=e.target,b=F.querySelector('button'),g=guru[F.g.value];b.disabled=true;b.textContent='Mengunggah…';
-   try{await drive({aksi:'unggah',...await siapkan(F.f.files[0]),info:{jenis:'sk',pemilik:g.akunId||g.id,namaGuru:g.nama,nama:F.nama.value.trim(),nomor:F.nomor.value.trim(),tanggal:F.tanggal.value}});d.close();await menuSK()}catch(er){b.disabled=false;b.textContent='Unggah';alert('Gagal: '+er.message)}}};
+  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const F=e.target,b=F.querySelector('button'),g=op?guru[F.g.value]:{akunId:user.uid,nama:user.nama};b.disabled=true;b.textContent='Mengunggah…';
+   try{await drive({aksi:'unggah',...await siapkan(F.f.files[0]),info:{jenis:'sk',pemilik:g.akunId||g.id,namaGuru:g.nama,nama:F.nama.value.trim(),nomor:F.nomor.value.trim(),tanggal:F.tanggal.value,periode:F.periode.value,...(op?{}:{oleh:user.uid})}});d.close();await menuSK()}catch(er){b.disabled=false;b.textContent='Unggah';alert('Gagal: '+er.message)}}};
 }
 async function go(p){
  if(p!==page)tampilBaru=new Set();
