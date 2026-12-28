@@ -380,6 +380,23 @@ details.tt.sk[data-ada=sudah]{border-left-color:#17895f}
 @keyframes pfMasuk{from{opacity:0;transform:translateY(40px)}}@keyframes pfNaik{from{opacity:0;transform:translateY(18px)}}@keyframes pfZoom{from{transform:scale(1.15)}}
 @media(prefers-reduced-motion:reduce){#pf,#pf *{animation:none!important}}
 </style>
+<style>
+#nav details.nv{flex:none;margin:4px 0;border-radius:16px;background:#ffffff0a}
+#nav .nv summary{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;list-style:none;color:#fff;font-weight:800}
+#nav .nv summary::-webkit-details-marker{display:none}
+#nav .nv summary::after{content:'›';margin-left:auto;font-size:22px;transition:transform .25s}
+#nav .nv[open]>summary::after{transform:rotate(90deg)}#nav .nv[open]>summary{color:#f2c65a}
+#nav .nv>div{display:flex;flex-direction:column;padding:0 6px 8px 14px;animation:nvBuka .25s ease-out}
+#nav .nv:not([open]):has([data-baru])>summary::before{content:'';order:2;width:9px;height:9px;border-radius:50%;background:#e5484d}
+@keyframes nvBuka{from{opacity:0;transform:translateY(-6px)}}
+</style>
+<style>
+#piketku .pk-kartu{margin:12px 16px 0}
+.pk-kartu{background:var(--c,#8881);border:1px solid var(--l);border-radius:18px;padding:14px;margin:12px 0}.pk-kartu.ini{border:2px solid #c98212}
+.pk-tugas{display:flex;gap:12px;align-items:center;margin-top:10px;padding:10px;border-radius:14px;background:#17895f1a}.pk-tugas.kurang{background:#e0a02226}
+.pk-tugas>i{flex:none;width:44px;height:44px;border-radius:12px;background:#0f6b4f;color:#fff;display:grid;place-items:center;font:800 16px sans-serif}.pk-tugas small{display:block}
+.pk-chip{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.pk-chip span{padding:6px 12px;border-radius:99px;background:#17895f22;font-weight:700;font-size:13px}
+</style>
 </head><body>
 <div id="login"><div class="box" id="lb"><p>Memuat… Jika tulisan ini tidak hilang, buka file ini di Chrome (bukan pratinjau file).</p></div></div>
 <div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><button id="bel" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0"/></svg><em hidden></em></button><div id="who"></div><i id="av"></i></header><div id="tiru" hidden><span></span><button>Kembali ke operator</button></div><main id="view"></main></div>
@@ -468,9 +485,9 @@ const M={
  pengumuman:{t:'Pengumuman',see:all,edit:['operator','kepsek'],f:[['tanggal','Tanggal','date'],['judul','Judul'],['isi','Isi','textarea']]}
 };
 const MENU={
- operator:[['beranda','Beranda'],['hadir','Absen Saya'],['absen','Kehadiran Guru'],['guru','Data Guru'],['tugas','Tugas Tambahan'],['ptk','Data PTK Lengkap'],['atur','Jam & Lokasi Absen'],['akun','Akun Pengguna'],['amalp','Petugas Amal Jumat'],['siswa','Data Siswa'],['kelas','Kelas & Kenaikan'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman'],['identitas','Identitas Sekolah'],['sk','SK Yayasan']],
- kepsek:[['beranda','Beranda'],['absen','Kehadiran & Persetujuan'],['murid','Rekap Absen Siswa'],['transaksi','Laporan Keuangan'],['guru','Data Guru'],['ptk','Data PTK Lengkap'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman'],['sk','SK Yayasan']],
- guru:[['beranda','Beranda'],['hadir','Absen & Izin'],['murid','Absen Siswa'],['jadwal','Jadwal Mengajar'],['siswa','Data Siswa'],['honor','Total Honor Guru'],['pengumuman','Pengumuman'],['sk','SK Saya']],
+ operator:[['beranda','Beranda'],['hadir','Absen Saya'],['absen','Kehadiran Guru'],['guru','Data Guru'],['tugas','Tugas Tambahan'],['ptk','Data PTK Lengkap'],['atur','Jam & Lokasi Absen'],['akun','Akun Pengguna'],['amalp','Petugas Amal Jumat'],['siswa','Data Siswa'],['kelas','Kelas & Kenaikan'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman'],['identitas','Identitas Sekolah'],['sk','SK Yayasan'],['piket','Guru Piket']],
+ kepsek:[['beranda','Beranda'],['absen','Kehadiran & Persetujuan'],['murid','Rekap Absen Siswa'],['transaksi','Laporan Keuangan'],['guru','Data Guru'],['ptk','Data PTK Lengkap'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman'],['sk','SK Yayasan'],['piket','Guru Piket']],
+ guru:[['beranda','Beranda'],['hadir','Absen & Izin'],['murid','Absen Siswa'],['jadwal','Jadwal Mengajar'],['siswa','Data Siswa'],['honor','Total Honor Guru'],['pengumuman','Pengumuman'],['sk','SK Saya'],['piket','Guru Piket']],
  keuangan:[['beranda','Beranda'],['transaksi','Buku Kas'],['siswa','Data Siswa'],['hadir','Absen Saya'],['pengumuman','Pengumuman']]};
 const ICON={honor:'M3 6h18v12H3zM12 15a3 3 0 100-6 3 3 0 000 6M6 9v.1M18 15v.1',tugas:'M9 4h6v3H9zM6 5H4v16h16V5h-2M8 14l3 3 5-6',kelas:'M4 20V10l8-6 8 6v10M9 20v-6h6v6',identitas:'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',amal:'M3 7h18v13H3zM3 7l3-4h12l3 4M9 13h6',amalp:'M3 7h18v13H3zM3 7l3-4h12l3 4M9 13h6',ptk:'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3',atur:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0',hadir:'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4',beranda:'M3 11l9-8 9 8M5 10v10h14V10',akun:'M15 8a4 4 0 11-8 0 4 4 0 018 0M3 21c0-7 16-7 16 0M19 8v6M16 11h6',guru:'M12 3l10 5-10 5L2 8zM6 10v6c3 3 9 3 12 0v-6',siswa:'M13 8a4 4 0 11-8 0 4 4 0 018 0M2 21c0-7 14-7 14 0M16 4a4 4 0 010 8M22 21c0-4-2-5-4-6',jadwal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',absen:'M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0',murid:'M9 4h6v3H9zM6 5H4v16h16V5h-2M8 14l3 3 5-6',transaksi:'M3 6h18v13H3zM3 10h18M16 15h2',spp:'M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6',pengumuman:'M3 10v4h4l9 5V5l-9 5zM19 9v6',keluar:'M9 4H4v16h5M15 8l4 4-4 4M19 12H9'};
 const ico=k=>`<svg viewBox="0 0 24 24"><path d="${ICON[k]}"/></svg>`;
@@ -836,13 +853,101 @@ async function bukaProfil(){
  };
 }
 $('#av').onclick=$('#who').onclick=bukaProfil;
+const GRUP=[['🕘','Kehadiran',['hadir','absen','murid','piket']],['📚','Pembelajaran',['jadwal','jurnal','nilai']],['🎒','Siswa',['siswa','alumni','kontak']],['👥','Guru & Staf',['guru','ptk','sk']],['💰','Keuangan',['transaksi','spp','honor','amal','tabungan']],['🏫','Sekolah',['pengumuman']]];
+const ATUR=['identitas','atur','akun','tugas','amalp','kelas','cadangan'];
+const grupBuka=new Set();
+function susunMenu(p){
+ const menu=MENU[user.role],tombol=([k,v])=>`<button data-p="${k}" class="${k===p?'on':''}">${ico(k)}${v}</button>`;
+ const dikenal=[...GRUP.flatMap(g=>g[2]),...ATUR];
+ const grup=[...GRUP,['✨','Lainnya',menu.map(x=>x[0]).filter(k=>k!=='beranda'&&!dikenal.includes(k))],['⚙️','Pengaturan',ATUR]];
+ return menu.filter(x=>x[0]==='beranda').map(tombol).join('')+grup.map(([ikon,nama,kunci])=>{const isi=kunci.map(k=>menu.find(x=>x[0]===k)).filter(Boolean);
+  if(!isi.length)return'';
+  return`<details class="nv" data-g="${nama}" ${kunci.includes(p)||grupBuka.has(nama)?'open':''}><summary><span>${ikon}</span>${nama}</summary><div>${isi.map(tombol).join('')}</div></details>`}).join('');
+}
+$('#nav').addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.g)grupBuka[d.open?'add':'delete'](d.dataset.g)},true);
+/* ===== GURU PIKET ===== */
+ICON.piket='M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5';
+const HARI_P=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const hariIni=()=>HARI_P[new Date(today()+'T00:00').getDay()-1]||'';
+function rentang(t){
+ const w=[...String(t).matchAll(/(\d{1,2})[.:](\d{2})/g)].map(m=>+m[1]*60+ +m[2]);
+ if(w.length)return[w[0],w[1]??w[0]+35];
+ const n=(String(t).match(/\d+/g)||[]).map(Number);return n.length?[n[0],(n[n.length-1])+1]:[String(t),String(t)];
+}
+const tabrakan=(a,b)=>{const x=rentang(a),y=rentang(b);return a===b||(x[0]<y[1]&&y[0]<x[1])};
+async function dataPiket(){
+ const[atur,guru,jadwal]=await Promise.all([db.list('pengaturan'),db.list('guru'),db.list('jadwal')]);
+ const set=atur.find(x=>x.id==='piket')||{};
+ return{set:{hari:set.hari||{},manual:set.manual||{},riwayat:set.riwayat||{}},guru:guru.filter(g=>g.mapel!=='Kepala Madrasah').sort((a,b)=>String(a.nama).localeCompare(String(b.nama))),jadwal};
+}
+function bagiPiket(guru,jadwal){
+ const beban=(g,h)=>jadwal.filter(j=>j.hari===h&&samaNama(j.pengajar,g.nama)).length;
+ const padat=[...HARI_P].sort((a,b)=>jadwal.filter(j=>j.hari===b).length-jadwal.filter(j=>j.hari===a).length);
+ const jatah=Object.fromEntries(padat.map((h,i)=>[h,Math.floor(guru.length/6)+(i<guru.length%6?1:0)])),hasil=Object.fromEntries(HARI_P.map(h=>[h,[]]));
+ const selisih=g=>{const v=HARI_P.map(h=>beban(g,h));return Math.max(...v)-Math.min(...v)};
+ [...guru].sort((a,b)=>selisih(b)-selisih(a)).forEach(g=>{const h=HARI_P.filter(h=>hasil[h].length<jatah[h]).sort((a,b)=>beban(g,a)-beban(g,b)||hasil[a].length-hasil[b].length)[0];if(h)hasil[h].push(g.id)});
+ return hasil;
+}
+/* dihitung di akun operator, lalu disimpan agar terbaca guru piket */
+async function hitungPiket(d){
+ const tgl=today(),h=hariIni();
+ if(!h||liburDi(tgl))return[];
+ const absen=(await db.list('absen')).filter(x=>x.tanggal===tgl&&!['Hadir','Telat'].includes(x.status)&&x.persetujuan!=='Ditolak');
+ const manual=d.set.manual[tgl]||[];
+ const kosong=d.guru.filter(g=>manual.includes(g.id)||absen.some(a=>a.uid===g.akunId||samaNama(a.nama,g.nama)));
+ const piket=(d.set.hari[h]||[]).map(id=>d.guru.find(g=>g.id===id)).filter(g=>g&&!kosong.includes(g));
+ const lalu=Object.entries(d.set.riwayat).filter(([t])=>t!==tgl).flatMap(([,l])=>l);
+ const hasil=[];
+ d.jadwal.filter(j=>j.hari===h&&kosong.some(g=>samaNama(g.nama,j.pengajar))).sort((a,b)=>rentang(a.jam)[0]-rentang(b.jam)[0]||a.kelas.localeCompare(b.kelas)).forEach(j=>{
+  const bisa=piket.filter(g=>!d.jadwal.some(x=>x.hari===h&&samaNama(x.pengajar,g.nama)&&tabrakan(x.jam,j.jam))&&!hasil.some(t=>t.id===g.id&&tabrakan(t.jam,j.jam)));
+  const n=(l,g)=>l.filter(t=>t.id===g.id).length;
+  const g=bisa.sort((a,b)=>n(hasil,a)-n(hasil,b)||n(lalu,a)-n(lalu,b))[0];
+  hasil.push({jam:j.jam,kelas:j.kelas,mapel:j.mapel||'',asli:j.pengajar,id:g?g.id:'',pengganti:g?g.nama:''});
+ });
+ return hasil;
+}
+async function segarkanPiket(d){
+ if(user.role!=='operator'||user.tiru)return d.set.riwayat[today()]||[];
+ const l=await hitungPiket(d),lama=d.set.riwayat[today()]||[];
+ if(JSON.stringify(l)!==JSON.stringify(lama)){d.set.riwayat[today()]=l;Object.keys(d.set.riwayat).sort().slice(0,-30).forEach(k=>delete d.set.riwayat[k]);await db.set('pengaturan','piket',d.set)}
+ return l;
+}
+const barisPiket=t=>`<div class="pk-tugas ${t.id?'':'kurang'}"><i>${esc(t.kelas)}</i><div><b>Jam ${esc(t.jam)} · ${esc(t.mapel)}</b><small>Kosong: ${esc(t.asli)}</small><small>${t.id?'Pengganti: <b>'+esc(t.pengganti)+'</b>':'⚠️ Belum ada pengganti'}</small></div></div>`;
+async function kartuPiket(){
+ let el=$('#piketku');
+ if(!el){el=document.createElement('section');el.id='piketku';$('#view').before(el)}
+ el.innerHTML='';
+ if(page!=='beranda'||!user)return;
+ try{
+  const d=await dataPiket(),l=await segarkanPiket(d),g=d.guru.find(g=>g.akunId===user.uid);
+  if(page!=='beranda')return;
+  const saya=user.role==='guru'&&g&&(d.set.hari[hariIni()]||[]).includes(g.id);
+  const tampil=saya?l.filter(t=>t.id===g.id):user.role==='operator'||user.role==='kepsek'?l:[];
+  if(saya||tampil.length)el.innerHTML=`<div class="pk-kartu"><b>🛡️ ${saya?'Anda piket hari ini':'Kelas kosong hari ini'}</b>${tampil.map(barisPiket).join('')||'<p class="ket">Belum ada kelas yang perlu digantikan.</p>'}</div>`;
+ }catch(e){}
+}
+async function menuPiket(){
+ refresh=menuPiket;
+ const d=await dataPiket(),op=user.role==='operator'&&!user.tiru,l=await segarkanPiket(d);
+ if(page!=='piket')return;
+ const nama=id=>d.guru.find(g=>g.id===id)?.nama;
+ $('#view').innerHTML=`<h1>Guru Piket</h1>${op?'<div class="bar"><button id="pk-bagi">🔀 Bagi otomatis</button><button class="s" id="pk-kosong">Tandai guru tidak hadir</button></div>':''}
+ <div class="pk-kartu"><b>Hari ini ${esc(hariIni()||'Minggu')}</b>${l.map(barisPiket).join('')||'<p class="ket">Tidak ada kelas kosong yang tercatat.</p>'}</div>
+ ${HARI_P.map(h=>`<div class="pk-kartu ${h===hariIni()?'ini':''}"><b>${h} <small>(${(d.set.hari[h]||[]).filter(nama).length} guru)</small></b><div class="pk-chip">${(d.set.hari[h]||[]).filter(nama).map(id=>`<span>${esc(nama(id))}</span>`).join('')||'<small>Belum dibagi</small>'}</div>${op?`<button type="button" class="s" data-h="${h}">Ubah</button>`:''}</div>`).join('')}`;
+ if(!op)return;
+ const simpan=async()=>{try{await db.set('pengaturan','piket',d.set);$('#dlg').close();await menuPiket()}catch(e){alert('Gagal: '+e.message)}};
+ $('#pk-bagi').onclick=async()=>{if(!confirm(`Bagi ${d.guru.length} guru ke hari Senin–Sabtu? Pembagian lama akan diganti.`))return;d.set.hari=bagiPiket(d.guru,d.jadwal);await simpan()};
+ const pilih=(judul,aktif,jadi)=>{const x=$('#dlg');x.innerHTML=`<form><h1>${judul}</h1><div class="ac-pilih">${d.guru.map(g=>`<label><input type="checkbox" value="${esc(g.id)}" ${aktif.includes(g.id)?'checked':''}> ${esc(g.nama)}</label>`).join('')}</div><div class="bar"><button>Simpan</button><button type="button" class="s" id="batal">Batal</button></div></form>`;x.showModal();$('#batal').onclick=()=>x.close();x.querySelector('form').onsubmit=e=>{e.preventDefault();jadi([...x.querySelectorAll('input:checked')].map(c=>c.value));simpan()}};
+ $('#pk-kosong').onclick=()=>pilih('Tidak hadir hari ini',d.set.manual[today()]||[],v=>d.set.manual[today()]=v);
+ $('#view').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>pilih('Piket '+b.dataset.h,d.set.hari[b.dataset.h]||[],v=>d.set.hari[b.dataset.h]=v));
+}
 async function go(p){
  if(p!==page)tampilBaru=new Set();
  await muatIdentitas();await muatAmal();await muatBendahara();
- page=p;$('#app').classList.remove('open');dirty=false;clearInterval(timer);refresh=p==='beranda'?home:null;
- $('#nav').innerHTML=`<b>${esc(NAMA_SEKOLAH)}</b>`+MENU[user.role].map(([k,v])=>`<button data-p="${k}" class="${k===p?'on':''}">${ico(k)}${v}</button>`).join('')+`<button data-out>${ico('keluar')}Keluar</button>`;
+ page=p;setTimeout(kartuPiket,0);$('#app').classList.remove('open');dirty=false;clearInterval(timer);refresh=p==='beranda'?home:null;
+ $('#nav').innerHTML=`<b>${esc(NAMA_SEKOLAH)}</b>`+susunMenu(p)+`<button data-out>${ico('keluar')}Keluar</button>`;
  $('#view').innerHTML='Memuat…';
- try{await muatJam();await(p==='beranda'?home():p==='hadir'?hadir():p==='atur'?atur():p==='absen'?absen():p==='murid'?murid():p==='akun'?akun():p==='amal'?amal():p==='amalp'?amalPetugas():p==='kelas'?kenaikan():p==='tugas'?tugasTambahan():p==='transaksi'?bukuKas():p==='honor'?honorGuru():p==='identitas'?identitas():p==='sk'?menuSK():MENU_BARU[p]?MENU_BARU[p]():crud(p))}
+ try{await muatJam();await(p==='beranda'?home():p==='hadir'?hadir():p==='atur'?atur():p==='absen'?absen():p==='murid'?murid():p==='akun'?akun():p==='amal'?amal():p==='amalp'?amalPetugas():p==='kelas'?kenaikan():p==='tugas'?tugasTambahan():p==='transaksi'?bukuKas():p==='honor'?honorGuru():p==='identitas'?identitas():p==='sk'?menuSK():p==='piket'?menuPiket():MENU_BARU[p]?MENU_BARU[p]():crud(p))}
  catch(e){$('#view').innerHTML=`<p>Data gagal dimuat: ${esc(e.message)}. Cek koneksi dan aturan Firestore.</p>`}
  tandaiPengumuman();
 }
