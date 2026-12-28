@@ -395,6 +395,7 @@ details.tt.sk[data-ada=sudah]{border-left-color:#17895f}
 .pk-kartu{background:var(--c,#8881);border:1px solid var(--l);border-radius:18px;padding:14px;margin:12px 0}.pk-kartu.ini{border:2px solid #c98212}
 .pk-tugas{display:flex;gap:12px;align-items:center;margin-top:10px;padding:10px;border-radius:14px;background:#17895f1a}.pk-tugas.kurang{background:#e0a02226}
 .pk-tugas>i{flex:none;width:44px;height:44px;border-radius:12px;background:#0f6b4f;color:#fff;display:grid;place-items:center;font:800 16px sans-serif}.pk-tugas small{display:block}
+.pk-pesan{margin:8px 0;padding:8px 10px;border-radius:10px;background:#c9821222;white-space:pre-line;font-size:14px}
 .pk-chip{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.pk-chip span{padding:6px 12px;border-radius:99px;background:#17895f22;font-weight:700;font-size:13px}
 </style>
 </head><body>
@@ -902,7 +903,7 @@ async function hitungPiket(d){
   const bisa=piket.filter(g=>!d.jadwal.some(x=>x.hari===h&&samaNama(x.pengajar,g.nama)&&tabrakan(x.jam,j.jam))&&!hasil.some(t=>t.id===g.id&&tabrakan(t.jam,j.jam)));
   const n=(l,g)=>l.filter(t=>t.id===g.id).length;
   const g=bisa.sort((a,b)=>n(hasil,a)-n(hasil,b)||n(lalu,a)-n(lalu,b))[0];
-  hasil.push({jam:j.jam,kelas:j.kelas,mapel:j.mapel||'',asli:j.pengajar,id:g?g.id:'',pengganti:g?g.nama:''});
+  hasil.push({jam:j.jam,kelas:j.kelas,mapel:j.mapel||'',asli:j.pengajar,pesan:kosong.find(x=>samaNama(x.nama,j.pengajar))?.akunId&&absen.find(a=>a.uid===kosong.find(x=>samaNama(x.nama,j.pengajar)).akunId)?.pesan||'',id:g?g.id:'',pengganti:g?g.nama:''});
  });
  return hasil;
 }
@@ -912,7 +913,7 @@ async function segarkanPiket(d){
  if(JSON.stringify(l)!==JSON.stringify(lama)){d.set.riwayat[today()]=l;Object.keys(d.set.riwayat).sort().slice(0,-30).forEach(k=>delete d.set.riwayat[k]);await db.set('pengaturan','piket',d.set)}
  return l;
 }
-const barisPiket=t=>`<div class="pk-tugas ${t.id?'':'kurang'}"><i>${esc(t.kelas)}</i><div><b>Jam ${esc(t.jam)} · ${esc(t.mapel)}</b><small>Kosong: ${esc(t.asli)}</small><small>${t.id?'Pengganti: <b>'+esc(t.pengganti)+'</b>':'⚠️ Belum ada pengganti'}</small></div></div>`;
+const barisPiket=t=>`<div class="pk-tugas ${t.id?'':'kurang'}"><i>${esc(t.kelas)}</i><div><b>Jam ${esc(t.jam)} · ${esc(t.mapel)}</b><small>Kosong: ${esc(t.asli)}</small>${t.pesan?`<p class="pk-pesan">✉️ ${esc(t.pesan)}</p>`:''}<small>${t.id?'Pengganti: <b>'+esc(t.pengganti)+'</b>':'⚠️ Belum ada pengganti'}</small></div></div>`;
 async function kartuPiket(){
  let el=$('#piketku');
  if(!el){el=document.createElement('section');el.id='piketku';$('#view').before(el)}
@@ -931,9 +932,13 @@ async function menuPiket(){
  const d=await dataPiket(),op=user.role==='operator'&&!user.tiru,l=await segarkanPiket(d);
  if(page!=='piket')return;
  const nama=id=>d.guru.find(g=>g.id===id)?.nama;
+ let izin=null;if(user.role==='guru')try{izin=(await db.list('absen',user.uid)).find(x=>x.tanggal===today()&&!['Hadir','Telat'].includes(x.status))}catch(e){}
+ if(page!=='piket')return;
  $('#view').innerHTML=`<h1>Guru Piket</h1>${op?'<div class="bar"><button id="pk-bagi">🔀 Bagi otomatis</button><button class="s" id="pk-kosong">Tandai guru tidak hadir</button></div>':''}
+ ${izin?`<div class="pk-kartu"><b>✉️ Pesan untuk guru pengganti</b>${izin.pesan?`<p class="pk-pesan">${esc(izin.pesan)}</p>`:''}<button type="button" id="pk-pesan">${izin.pesan?'Ubah pesan':'Tulis pesan'}</button></div>`:''}
  <div class="pk-kartu"><b>Hari ini ${esc(hariIni()||'Minggu')}</b>${l.map(barisPiket).join('')||'<p class="ket">Tidak ada kelas kosong yang tercatat.</p>'}</div>
  ${HARI_P.map(h=>`<div class="pk-kartu ${h===hariIni()?'ini':''}"><b>${h} <small>(${(d.set.hari[h]||[]).filter(nama).length} guru)</small></b><div class="pk-chip">${(d.set.hari[h]||[]).filter(nama).map(id=>`<span>${esc(nama(id))}</span>`).join('')||'<small>Belum dibagi</small>'}</div>${op?`<button type="button" class="s" data-h="${h}">Ubah</button>`:''}</div>`).join('')}`;
+ if(izin)$('#pk-pesan').onclick=async()=>{const t=prompt('Materi atau halaman LKS yang harus dikerjakan:',izin.pesan||'');if(t===null)return;try{await db.set('absen',izin.id,{pesan:t.trim().slice(0,500)});await menuPiket()}catch(e){alert('Gagal: '+e.message)}};
  if(!op)return;
  const simpan=async()=>{try{await db.set('pengaturan','piket',d.set);$('#dlg').close();await menuPiket()}catch(e){alert('Gagal: '+e.message)}};
  $('#pk-bagi').onclick=async()=>{if(!confirm(`Bagi ${d.guru.length} guru ke hari Senin–Sabtu? Pembagian lama akan diganti.`))return;d.set.hari=bagiPiket(d.guru,d.jadwal);await simpan()};
@@ -1633,7 +1638,7 @@ async function hadir(month=today().slice(0,7)){
 }
 function formIzin(month){
  const d=$('#dlg');
- d.innerHTML=`<form><h1>Ajukan izin / sakit</h1><label>Jenis<select name="status"><option>Izin</option><option>Sakit</option></select></label><label>Dari tanggal<input type="date" name="dari" value="${today()}" required></label><label>Sampai tanggal<input type="date" name="sampai" value="${today()}" required></label><label>Alasan<textarea name="ket" required></textarea></label><div class="bar"><button>Kirim ke kepala sekolah</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
+ d.innerHTML=`<form><h1>Ajukan izin / sakit</h1><label>Jenis<select name="status"><option>Izin</option><option>Sakit</option></select></label><label>Dari tanggal<input type="date" name="dari" value="${today()}" required></label><label>Sampai tanggal<input type="date" name="sampai" value="${today()}" required></label><label>Alasan<textarea name="ket" required></textarea></label><label>Pesan untuk guru pengganti<textarea name="pesan" maxlength="500" placeholder="Kelas 4A: kerjakan LKS halaman 20. Materi Bab 3 belum dijelaskan."></textarea></label><div class="bar"><button>Kirim ke kepala sekolah</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
  d.showModal();$('#batal').onclick=()=>d.close();
  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target)),btn=e.target.querySelector('button');btn.disabled=true;
   try{
@@ -1642,7 +1647,7 @@ function formIzin(month){
    if(!hari.length)throw Error('Tanggal yang dipilih hari libur.');
    const ada=(await db.list('absen',user.uid)).find(x=>hari.includes(x.tanggal)&&x.persetujuan!=='Ditolak'&&x.persetujuan!=='Luar area');
    if(ada)throw Error(`Tanggal ${tglID(ada.tanggal)} sudah tercatat (${ada.status}).`);
-   for(const tanggal of hari)await db.set('absen',user.uid+'_'+tanggal,{uid:user.uid,nama:user.nama,tanggal,status:o.status,ket:o.ket.trim(),masuk:'',pulang:'',lok:null,persetujuan:'Menunggu'});
+   for(const tanggal of hari)await db.set('absen',user.uid+'_'+tanggal,{uid:user.uid,nama:user.nama,tanggal,status:o.status,ket:o.ket.trim(),pesan:(o.pesan||'').trim(),masuk:'',pulang:'',lok:null,persetujuan:'Menunggu'});
    d.close();alert('Pengajuan terkirim. Menunggu persetujuan kepala sekolah.');hadir(month);
   }catch(er){btn.disabled=false;alert('Gagal: '+er.message)}};
 }
