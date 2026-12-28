@@ -854,8 +854,18 @@ async function menuAkunSiswa(){
  if(user.role!=='operator')return;
  const [siswa,users]=await Promise.all([db.list('siswa'),db.list('users')]);
  if(page!=='akunsiswa')return;
- const semuaK=asKelas==='Semua',l=siswa.filter(x=>semuaK?KELAS.includes(x.kelas):x.kelas===asKelas).sort((a,b)=>a.kelas.localeCompare(b.kelas)||a.nama.localeCompare(b.nama)),akunnya=x=>users.find(u=>u.siswaId===x.id),belum=l.filter(x=>!akunnya(x));
- $('#view').innerHTML=`<h1>Akun Siswa</h1><p class="ket">Login memakai NISN. Akun dipegang wali murid.</p><div class="bar"><select id="as-k" aria-label="Kelas">${['Semua',...KELAS].map(k=>`<option ${k===asKelas?'selected':''}>${k}</option>`).join('')}</select>${belum.length?`<button id="as-buat">Buat ${belum.length} akun</button>`:''}</div>${table(['Kelas','Nama','NISN','Akun'],l.map(x=>`<tr><td>${x.kelas}</td><td>${esc(x.nama)}</td><td>${esc(x.nisn||'-')}</td><td>${akunnya(x)?'Sudah ada':'Belum'}</td></tr>`))}`;
+ const semuaK=asKelas==='Semua',l=siswa.filter(x=>semuaK?KELAS.includes(x.kelas):x.kelas===asKelas).sort((a,b)=>a.kelas.localeCompare(b.kelas)||a.nama.localeCompare(b.nama)),akunnya=x=>users.find(u=>u.siswaId===x.id),belum=l.filter(x=>!akunnya(x)),lupa=l.filter(x=>akunnya(x)&&!akunnya(x).sandi);
+ $('#view').innerHTML=`<h1>Akun Siswa</h1><p class="ket">Login memakai NISN. Akun dipegang wali murid.</p><div class="bar"><select id="as-k" aria-label="Kelas">${['Semua',...KELAS].map(k=>`<option ${k===asKelas?'selected':''}>${k}</option>`).join('')}</select>${belum.length?`<button id="as-buat">Buat ${belum.length} akun</button>`:''}</div><div class="bar">${exp}${lupa.length?`<button class="s" id="as-reset">Reset ${lupa.length} sandi yang belum tersimpan</button>`:''}</div>${table(['Kelas','Nama','NISN','Sandi','Akun','Aksi'],l.map(x=>{const a=akunnya(x);return`<tr><td>${x.kelas}</td><td>${esc(x.nama)}</td><td>${esc(x.nisn||'-')}</td><td>${a?esc(a.sandi||'Belum tersimpan, reset dulu'):'-'}</td><td>${a?'Sudah ada':'Belum'}</td><td>${a?`<button class="s" data-rs="${esc(x.id)}">Reset sandi</button> `:''}<button class="s" data-lihat="${esc(x.id)}">Masuk akun siswa</button></td></tr>`}))}`;
+ tools(l.map(x=>({kelas:x.kelas,nama:x.nama,login:akunnya(x)?idLogin(akunnya(x).email)||x.nisn:x.nisn,sandi:akunnya(x)?.sandi||'-'})),[['kelas','Kelas'],['nama','Nama'],['login','NISN (login)'],['sandi','Sandi']],'akun-siswa-'+asKelas);
+ $('#view').querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{const x=l.find(x=>x.id===b.dataset.rs);if(!confirm(`Reset sandi ${x.nama}?`))return;b.disabled=true;try{await resetSandi(akunnya(x))}catch(er){b.disabled=false;alert('Gagal reset: '+er.message)}});
+ $('#view').querySelectorAll('[data-lihat]').forEach(b=>b.onclick=()=>{const x=l.find(x=>x.id===b.dataset.lihat);portalSiswa({nama:x.nama,role:'siswa',siswaId:x.id},true)});
+ if($('#as-reset'))$('#as-reset').onclick=async e=>{
+  if(!confirm(`Buat sandi baru untuk ${lupa.length} siswa? Sandi lama tidak berlaku lagi.`))return;
+  const t=e.target;t.disabled=true;refresh=null;let n=0;
+  try{for(const x of lupa){t.textContent=`Mereset ${n+1}/${lupa.length}…`;await gantiSandi(akunnya(x));n++}}
+  catch(er){alert(`${n} berhasil, lalu berhenti: ${er.message}. Bila Firebase membatasi, lanjutkan sekitar 1 jam lagi.`)}
+  menuAkunSiswa();
+ };
  $('#as-k').onchange=e=>{asKelas=e.target.value;menuAkunSiswa()};
  if($('#as-buat'))$('#as-buat').onclick=async e=>{
   if(!confirm(`Buat akun untuk ${belum.length} siswa (${semuaK?'semua kelas':'kelas '+asKelas})? Jangan tutup aplikasi sampai selesai.`))return;
@@ -868,7 +878,7 @@ async function menuAkunSiswa(){
     if(dipakai.has(id))throw Error('NISN sudah dipakai akun lain');
     dipakai.add(id);
     const pass=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000),a=await buatID(id,pass);
-    await db.set('users',a.uid,{nama:x.nama,email:a.email,role:'siswa',siswaId:x.id,...(db.demo?{pass}:{})});baris.sandi=pass;
+    await db.set('users',a.uid,{nama:x.nama,email:a.email,role:'siswa',siswaId:x.id,sandi:pass,...(db.demo?{pass}:{})});baris.sandi=pass;
    }catch(er){if(er.code==='auth/too-many-requests')penuh=true;baris.ket='Gagal: '+er.message}
    hasil.push(baris);tombol.textContent=`Membuat ${++selesai}/${belum.length}…`;
   };
@@ -882,7 +892,7 @@ async function menuAkunSiswa(){
   $('#as-ok').onclick=()=>{if(confirm('Sudah menyimpan daftar sandi?'))menuAkunSiswa()};
  };
 }
-async function portalSiswa(u){
+async function portalSiswa(u,dariOperator){
  $('#login').hidden=true;$('#app').hidden=true;
  let el=$('#portal');if(!el){el=document.createElement('main');el.id='portal';document.body.append(el)}
  el.style.cssText='max-width:640px;margin:0 auto;padding:16px';el.innerHTML='<p>Memuat…</p>';
@@ -891,15 +901,15 @@ async function portalSiswa(u){
  const [jad,absen,agenda,izin,info,eks]=x?await Promise.all([()=>db.list('jadwal'),()=>db.cari('absen_siswa',{siswaId:u.siswaId}),()=>db.cari('sekolah',{jenis:'agenda'}),()=>db.cari('sekolah',{jenis:'izin',siswaId:u.siswaId}),()=>db.list('pengumuman'),()=>db.cari('ekskul',{jenis:'unit'})].map(coba)):[];
  const kartu=(judul,data,isi,kosong)=>`<div class="card" style="margin-bottom:12px"><b>${judul}</b>${!data?'<p class="ket">Data gagal dimuat.</p>':data.length?data.map(d=>`<p style="margin-top:8px">${isi(d)}</p>`).join(''):`<p class="ket">${kosong}</p>`}</div>`;
  const hitung=s=>(absen||[]).filter(a=>a.status===s).length;
- el.innerHTML=`<div class="bar"><button class="s" id="ps-muat">Muat ulang</button><button class="s" id="ps-keluar">Keluar</button></div>${!x?'<div class="card">Akun belum tertaut ke data siswa, atau koneksi bermasalah. Hubungi operator.</div>':`<h1>${esc(x.nama)}</h1><p class="ket">Kelas ${esc(x.kelas)}</p>
+ el.innerHTML=`<div class="bar"><button class="s" id="ps-muat">Muat ulang</button><button class="s" id="ps-keluar">${dariOperator?'← Kembali ke operator':'Keluar'}</button></div>${!x?'<div class="card">Akun belum tertaut ke data siswa, atau koneksi bermasalah. Hubungi operator.</div>':`<h1>${esc(x.nama)}</h1><p class="ket">Kelas ${esc(x.kelas)}</p>
  <div style="${mjGaya}"><b>⏱ Pelajaran kelas ${esc(x.kelas)}</b><div id="ps-jam"></div></div>
  ${kartu('Kehadiran',absen&&['Hadir','Sakit','Izin','Alpa'],s=>s+': '+hitung(s),'')}
  ${kartu('Izin & sakit',izin&&[...izin].sort((a,b)=>b.dari.localeCompare(a.dari)).slice(0,5),d=>esc(`${d.status}: ${tglID(d.dari)} s.d. ${tglID(d.sampai)}`),'Belum ada.')}
  ${kartu('Pengumuman',info&&info.filter(d=>!d.untuk?.length).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).slice(0,5),d=>`<b>${esc(d.judul)}</b><br>${esc(d.isi)}`,'Belum ada.')}
  ${kartu('Kalender akademik',agenda&&agenda.filter(d=>d.sampai>=today()).sort((a,b)=>a.dari.localeCompare(b.dari)).slice(0,8),d=>esc(`${tglID(d.dari)} · ${d.judul}`),'Belum ada agenda.')}
  ${kartu('Ekskul untuk kelasmu',eks&&eks.filter(d=>!d.kelas?.length||d.kelas.includes(x.kelas)),d=>esc(`${d.nama} · ${d.hari||'-'}`),'Belum ada.')}`}`;
- $('#ps-muat').onclick=()=>portalSiswa(u);
- $('#ps-keluar').onclick=async()=>{await db.logout();location.reload()};
+ $('#ps-muat').onclick=()=>portalSiswa(u,dariOperator);
+ $('#ps-keluar').onclick=async()=>{if(dariOperator){clearInterval(mjTimer);el.remove();$('#app').hidden=false;return menuAkunSiswa()}await db.logout();location.reload()};
  if(x){const l=mjSusun(jad||[]).filter(j=>j.kelas===x.kelas),t=$('#ps-jam');mjJalan(()=>t.innerHTML=mjIsi(l,''),t)}
 }
 /* ===== LOGIN ===== */
@@ -917,12 +927,16 @@ async function buatID(id,pass){
   catch(e){if(e.code!=='auth/email-already-in-use')throw e}}
  throw Error('Tidak bisa membuat akun untuk nomor ini.');
 }
-async function resetSandi(x){
+async function gantiSandi(x){
  const id=idLogin(x.email),pass=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
  const baru=await buatID(id,pass);
- await db.set('users',baru.uid,{nama:x.nama,email:baru.email,role:x.role,pid:x.pid||x.id,...(x.siswaId?{siswaId:x.siswaId}:{}),...(db.demo?{pass}:{})});
+ await db.set('users',baru.uid,{nama:x.nama,email:baru.email,role:x.role,pid:x.pid||x.id,...(x.siswaId?{siswaId:x.siswaId,sandi:pass}:{}),...(db.demo?{pass}:{})});
  await db.del('users',x.id);
- await akun();
+ return{id,pass};
+}
+async function resetSandi(x){
+ const {id,pass}=await gantiSandi(x);
+ await (page==='akunsiswa'?menuAkunSiswa():akun());
  const d=$('#dlg');d.innerHTML=`<h1>Sandi baru</h1><p>${esc(x.nama)} (${esc(ROLE[x.role])})</p><p>Login: <b>${esc(id)}</b></p><p class="sandi">${pass}</p><p class="ket">Catat atau kirim sekarang. Sandi ini tidak ditampilkan lagi.</p><button id="batal">Selesai</button>`;
  d.showModal();$('#batal').onclick=()=>d.close();
 }
