@@ -312,7 +312,28 @@ tbody tr:nth-child(4n+1) td.judul::before{background:#dcf3e8;color:#0b5c43}tbody
 .mn-kartu.ok{border-left:5px solid var(--p)}.mn-kartu.ok .mn-atas>span{color:var(--p)}.mn-kartu>p{margin-top:8px;white-space:pre-line;overflow-wrap:anywhere}.mn-kartu>small{color:var(--m)}.mn-kartu>button{width:100%;margin-top:10px}
 .mn-atas>span.mn-na{font-size:22px;color:var(--p)}.mn-nilai{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.mn-nilai label{font-size:11px;color:var(--m);min-width:0}.mn-nilai input{text-align:center;font-weight:700;padding:9px 4px}
 .mn-atas .kt-wa{margin:0;flex:none;background:#128c4a}
-</style></head><body>
+</style><style>
+@property --skp{syntax:'<number>';inherits:false;initial-value:0}
+.sk-hero{display:flex;gap:18px;align-items:center;padding:20px;margin:12px 0;border-radius:24px;background:linear-gradient(135deg,#0b4a37,#138a68);color:#fff;box-shadow:0 10px 24px #0b4a3740;animation:skNaik .5s both}
+.sk-ring{--skp:0;flex:none;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#f2c65a calc(var(--skp)*1%),#ffffff2e 0);transition:--skp 1.1s cubic-bezier(.2,.8,.2,1)}
+.sk-ring span{width:74px;height:74px;border-radius:50%;background:#0f5f48;display:grid;place-items:center;font-size:20px;font-weight:800}
+.sk-hero b{font-size:18px}.sk-hero small{display:block;opacity:.85;margin-top:4px}
+details.tt.sk{border-left:6px solid #e0a022;animation:skNaik .45s both;animation-delay:calc(var(--i)*55ms)}
+details.tt.sk[data-ada=sudah]{border-left-color:#17895f}
+.sk summary p span{display:inline-block;padding:3px 10px;border-radius:99px;background:#e0a02226;color:#9a6a08;font-weight:700;font-size:12px}
+.sk[data-ada=sudah] summary p span{background:#17895f22;color:#11734f}
+.sk summary::after{content:'⌄';margin-left:auto;font-size:22px;transition:transform .3s}.sk[open] summary::after{transform:rotate(180deg)}
+.sk[open]>div{animation:skNaik .35s both}
+.sk-smt{display:inline-block;margin:14px 0 4px;padding:5px 12px;border-radius:99px;background:#c79a3b22;font-weight:700;font-size:13px}
+.sk-doc{display:flex;gap:12px;align-items:center;padding:12px;margin-top:8px;border:1px solid var(--l);border-radius:16px;transition:transform .2s}
+.sk-doc:active{transform:scale(.98)}
+.sk-doc>i{flex:none;width:40px;height:48px;border-radius:8px 14px 8px 8px;background:linear-gradient(160deg,#e8605f,#b9353b);color:#fff;display:grid;place-items:center;font:800 12px sans-serif}
+.sk-doc>span{flex:1;min-width:0;overflow-wrap:anywhere}.sk-doc small{display:block;color:var(--m)}
+.sk-doc button{flex:none;width:44px;height:44px;padding:0;margin:0}
+@keyframes skNaik{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.sk,.sk-hero,.sk[open]>div{animation:none!important}.sk-ring{transition:none}}
+</style>
+</head><body>
 <div id="login"><div class="box" id="lb"><p>Memuat… Jika tulisan ini tidak hilang, buka file ini di Chrome (bukan pratinjau file).</p></div></div>
 <div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><button id="bel" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0"/></svg><em hidden></em></button><div id="who"></div><i id="av"></i></header><div id="tiru" hidden><span></span><button>Kembali ke operator</button></div><main id="view"></main></div>
 <div id="toast" role="status" hidden></div><dialog id="dlg"></dialog>
@@ -692,9 +713,9 @@ async function menuSK(){
  if(page!=='sk')return;
  if(!op&&user.role==='guru')data=data.filter(x=>x.pemilik===user.uid);
  data.sort((a,b)=>smtSK(b).localeCompare(smtSK(a))||String(b.tanggal).localeCompare(String(a.tanggal)));
- const kartuSK=x=>{const i=data.indexOf(x);return`<div style="padding:10px 0;border-bottom:1px solid var(--l)"><b>${esc(x.nama)}</b><p class="ket">No. ${esc(x.nomor)} · ${tglID(x.tanggal)}</p><button type="button" data-l="${i}">Lihat</button> ${op||x.oleh===user.uid?`<button type="button" class="d" data-h="${i}">Hapus</button>`:''}</div>`};
- const perSmt=l=>[...new Set(l.map(smtSK))].map(p=>`<p style="margin:14px 0 0"><b>📁 Semester ${esc(p.split(' ')[1])} ${esc(p.split(' ')[0])}</b></p>${l.filter(x=>smtSK(x)===p).map(kartuSK).join('')}`).join('');
- const lipat=(judul,ket,isi,i,buka,cari='',ada='')=>`<details class="tt" data-cari="${esc(cari)}" data-ada="${ada}" style="--i:${Math.min(i,14)}" ${buka?'open':''}><summary><i>${esc(inisial(judul))}</i><div><b>${esc(judul)}</b><p>${ket}</p></div></summary><div>${isi}</div></details>`;
+ const kartuSK=x=>{const i=data.indexOf(x);return`<div class="sk-doc"><i>SK</i><span><b>${esc(x.nama)}</b><small>No. ${esc(x.nomor)}</small><small>${tglID(x.tanggal)}</small></span><button type="button" data-l="${i}" aria-label="Lihat" title="Lihat">👁️</button>${op||x.oleh===user.uid?`<button type="button" class="d" data-h="${i}" aria-label="Hapus" title="Hapus">🗑️</button>`:''}</div>`};
+ const perSmt=l=>[...new Set(l.map(smtSK))].map(p=>`<span class="sk-smt">📁 Semester ${esc(p.split(' ')[1])} ${esc(p.split(' ')[0])}</span>${l.filter(x=>smtSK(x)===p).map(kartuSK).join('')}`).join('');
+ const lipat=(judul,ket,isi,i,buka,cari='',ada='')=>`<details class="tt sk" data-cari="${esc(cari)}" data-ada="${ada}" style="--i:${Math.min(i,14)}" ${buka?'open':''}><summary><i>${esc(inisial(judul))}</i><div><b>${esc(judul)}</b><p>${ket}</p></div></summary><div>${isi}</div></details>`;
  const semua=user.role==='operator'||user.role==='kepsek';
  let isi;
  if(semua){
@@ -707,13 +728,14 @@ async function menuSK(){
   if(!smt.includes(skPilih))skPilih=smtDari(today());
   const list=[...orang].map(([id,nama])=>({nama,l:data.filter(x=>x.pemilik===id)})).sort((a,b)=>String(a.nama).localeCompare(String(b.nama)));
   const sudah=list.filter(g=>g.l.some(x=>smtSK(x)===skPilih)).length;
-  isi=`<div class="bar"><select id="sk-smt" aria-label="Semester">${smt.map(v=>`<option ${v===skPilih?'selected':''}>${v}</option>`).join('')}</select><input id="sk-cari" placeholder="Cari nama…"></div>
+  isi=`<div class="sk-hero"><div class="sk-ring" data-p="${list.length?Math.round(sudah/list.length*100):0}"><span>${list.length?Math.round(sudah/list.length*100):0}%</span></div><div><b>${sudah} dari ${list.length} guru</b><small>sudah ada SK · ${esc(skPilih)}</small><small>${list.length-sudah} guru belum ada</small></div></div><div class="bar"><select id="sk-smt" aria-label="Semester">${smt.map(v=>`<option ${v===skPilih?'selected':''}>${v}</option>`).join('')}</select><input id="sk-cari" placeholder="Cari nama…"></div>
   <div class="bar">${[['semua',`Semua (${list.length})`],['belum',`Belum ada (${list.length-sudah})`],['sudah',`Sudah (${sudah})`]].map(([v,l])=>`<button type="button" class="${skSaring===v?'':'s'}" data-s="${v}">${l}</button>`).join('')}</div>
   <div class="kn-list">${list.map((g,i)=>{const n=g.l.filter(x=>smtSK(x)===skPilih).length;return lipat(g.nama,`<span>${n?'✅ Ada SK':'⚠️ Belum ada SK'}</span><small> ${g.l.length} berkas</small>`,perSmt(g.l)||'<p class="ket">Belum ada berkas.</p>',i,false,String(g.nama).toLowerCase(),n?'sudah':'belum')}).join('')}</div>`;
  }else{
   isi=`<div class="kn-list">${[...new Set(data.map(smtSK))].map((p,i)=>lipat('Semester '+p.split(' ')[1]+' '+p.split(' ')[0],`<span>${data.filter(x=>smtSK(x)===p).length} SK</span>`,data.filter(x=>smtSK(x)===p).map(kartuSK).join(''),i,i===0)).join('')||'<p class="am-ket">Belum ada SK.</p>'}</div>`;
  }
  $('#view').innerHTML=`<h1>${semua?'SK Yayasan':'SK Saya'}</h1>${op||(url&&user.role==='guru')?`<div class="bar"><button id="sk-baru">＋ Unggah SK</button>${op?`<button class="s" id="sk-url">${url?'Ubah':'Hubungkan'} Google Drive</button>`:''}</div>`:''}${galat?`<p class="am-ket">Gagal memuat: ${esc(galat)}</p>`:''}${!url&&!op?'<p class="am-ket">Arsip belum dihubungkan operator.</p>':''}${url&&!galat||!semua?isi:''}`;
+ const ring=$('#view .sk-ring');if(ring){ring.getBoundingClientRect();setTimeout(()=>ring.style.setProperty('--skp',ring.dataset.p),60)}
  const saring=()=>{const q=($('#sk-cari')?.value||'').toLowerCase();$('#view').querySelectorAll('.tt[data-ada]').forEach(k=>{if(semua)k.hidden=!k.dataset.cari.includes(q)||(skSaring!=='semua'&&k.dataset.ada!==skSaring)})};
  if(semua&&$('#sk-smt')){saring();$('#sk-cari').oninput=saring;$('#sk-smt').onchange=e=>{skPilih=e.target.value;menuSK()};$('#view').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{skSaring=b.dataset.s;$('#view').querySelectorAll('[data-s]').forEach(x=>x.className=x===b?'':'s');saring()})}
  const jalan=async(b,f)=>{b.disabled=true;try{await f()}catch(e){alert('Gagal: '+e.message)}b.disabled=false};
