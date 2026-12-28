@@ -361,6 +361,7 @@ if(!CONFIG.apiKey){
  await U.setPersistence(auth,U.browserSessionPersistence);
  try{if(!sessionStorage.getItem('ms_sesi')){await U.signOut(auth);sessionStorage.setItem('ms_sesi','1')}}catch{await U.signOut(auth)}
  db={
+  token:()=>auth.currentUser.getIdToken(),
   list:async(c,uid)=>{const r=F.collection(fs,c);const s=await F.getDocs(uid?F.query(r,F.where('uid','==',uid)):r);return s.docs.map(d=>({...d.data(),id:d.id}))},
   set:(c,id,d)=>F.setDoc(id?F.doc(fs,c,id):F.doc(F.collection(fs,c)),d,{merge:true}),
   del:(c,id)=>F.deleteDoc(F.doc(fs,c,id)),
@@ -399,9 +400,9 @@ const M={
  pengumuman:{t:'Pengumuman',see:all,edit:['operator','kepsek'],f:[['tanggal','Tanggal','date'],['judul','Judul'],['isi','Isi','textarea']]}
 };
 const MENU={
- operator:[['beranda','Beranda'],['hadir','Absen Saya'],['absen','Kehadiran Guru'],['guru','Data Guru'],['tugas','Tugas Tambahan'],['ptk','Data PTK Lengkap'],['atur','Jam & Lokasi Absen'],['akun','Akun Pengguna'],['amalp','Petugas Amal Jumat'],['siswa','Data Siswa'],['kelas','Kelas & Kenaikan'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman'],['identitas','Identitas Sekolah']],
- kepsek:[['beranda','Beranda'],['absen','Kehadiran & Persetujuan'],['murid','Rekap Absen Siswa'],['transaksi','Laporan Keuangan'],['guru','Data Guru'],['ptk','Data PTK Lengkap'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman']],
- guru:[['beranda','Beranda'],['hadir','Absen & Izin'],['murid','Absen Siswa'],['jadwal','Jadwal Mengajar'],['siswa','Data Siswa'],['honor','Total Honor Guru'],['pengumuman','Pengumuman']],
+ operator:[['beranda','Beranda'],['hadir','Absen Saya'],['absen','Kehadiran Guru'],['guru','Data Guru'],['tugas','Tugas Tambahan'],['ptk','Data PTK Lengkap'],['atur','Jam & Lokasi Absen'],['akun','Akun Pengguna'],['amalp','Petugas Amal Jumat'],['siswa','Data Siswa'],['kelas','Kelas & Kenaikan'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman'],['identitas','Identitas Sekolah'],['sk','SK Yayasan']],
+ kepsek:[['beranda','Beranda'],['absen','Kehadiran & Persetujuan'],['murid','Rekap Absen Siswa'],['transaksi','Laporan Keuangan'],['guru','Data Guru'],['ptk','Data PTK Lengkap'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman'],['sk','SK Yayasan']],
+ guru:[['beranda','Beranda'],['hadir','Absen & Izin'],['murid','Absen Siswa'],['jadwal','Jadwal Mengajar'],['siswa','Data Siswa'],['honor','Total Honor Guru'],['pengumuman','Pengumuman'],['sk','SK Saya']],
  keuangan:[['beranda','Beranda'],['transaksi','Buku Kas'],['siswa','Data Siswa'],['hadir','Absen Saya'],['pengumuman','Pengumuman']]};
 const ICON={honor:'M3 6h18v12H3zM12 15a3 3 0 100-6 3 3 0 000 6M6 9v.1M18 15v.1',tugas:'M9 4h6v3H9zM6 5H4v16h16V5h-2M8 14l3 3 5-6',kelas:'M4 20V10l8-6 8 6v10M9 20v-6h6v6',identitas:'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',amal:'M3 7h18v13H3zM3 7l3-4h12l3 4M9 13h6',amalp:'M3 7h18v13H3zM3 7l3-4h12l3 4M9 13h6',ptk:'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3',atur:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0',hadir:'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4',beranda:'M3 11l9-8 9 8M5 10v10h14V10',akun:'M15 8a4 4 0 11-8 0 4 4 0 018 0M3 21c0-7 16-7 16 0M19 8v6M16 11h6',guru:'M12 3l10 5-10 5L2 8zM6 10v6c3 3 9 3 12 0v-6',siswa:'M13 8a4 4 0 11-8 0 4 4 0 018 0M2 21c0-7 14-7 14 0M16 4a4 4 0 010 8M22 21c0-4-2-5-4-6',jadwal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',absen:'M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0',murid:'M9 4h6v3H9zM6 5H4v16h16V5h-2M8 14l3 3 5-6',transaksi:'M3 6h18v13H3zM3 10h18M16 15h2',spp:'M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6',pengumuman:'M3 10v4h4l9 5V5l-9 5zM19 9v6',keluar:'M9 4H4v16h5M15 8l4 4-4 4M19 12H9'};
 const ico=k=>`<svg viewBox="0 0 24 24"><path d="${ICON[k]}"/></svg>`;
@@ -644,13 +645,68 @@ function gambarPengumuman(data,l,can){
  $('#tb').innerHTML=`<div class="pg-hero"><div class="pg-toa"><i></i><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h3l9 5V5l-9 5zM18 9a4 4 0 010 6M7 15l1 5h3l-1-4"/></svg></div><div><b>${baru?baru+' pengumuman baru':'Semua sudah dibaca'}</b><span>${data.length} pengumuman</span></div></div>`+
  (l.map((x,i)=>{const tg=x.acara||x.tanggal,d=new Date(tg+'T00:00'),ada=!isNaN(d),br=tampilBaru.has(x.id);
   return`<article class="pg${br?' br':''}${ada&&d<nol?' lewat':''}" style="--i:${Math.min(i,8)}"><time datetime="${esc(tg)}"><b>${ada?d.getDate():'-'}</b>${ada?d.toLocaleDateString('id-ID',{month:'short'}):''}</time><div><h3>${esc(x.judul)}</h3><p class="pg-meta">${x.acara?'<strong class="pg-acara">Acara</strong>':''}${br?'<em>Baru</em>':''}<span>${ada?d.toLocaleDateString('id-ID',{weekday:'long'})+', '+kapan(tg)+(x.acara?' · pukul '+esc(String(x.jam||'07:00').replace(':','.')):''):''}</span></p></div><p class="pg-isi">${esc(x.isi)}</p>${can?`<div class="pg-aksi"><button class="s" data-e="${esc(x.id)}">Ubah</button><button class="d" data-d="${esc(x.id)}">Hapus</button></div>`:''}</article>`}).join('')||'<div class="card" style="padding:28px;text-align:center">Belum ada pengumuman.</div>')}
+/* ===== ARSIP GOOGLE DRIVE: SK Yayasan & foto nota ===== */
+ICON.sk='M6 3h9l4 4v14H6zM9 12h7M9 16h5';
+const urlDrive=async()=>{try{return(await db.list('pengaturan')).find(x=>x.id==='drive')?.url||''}catch{return''}};
+async function drive(q){
+ const url=await urlDrive();if(!url)throw Error('Google Drive belum dihubungkan. Operator mengisinya di menu SK Yayasan.');
+ if(!db.token)throw Error('Fitur ini tidak tersedia di mode demo.');
+ const r=await(await fetch(url,{method:'POST',body:JSON.stringify({...q,token:await db.token()})})).json();
+ if(r.galat)throw Error(r.galat);return r;
+}
+function pilihBerkas(terima){return new Promise(ok=>{const i=document.createElement('input');i.type='file';i.accept=terima;i.onchange=()=>ok(i.files[0]);i.click()})}
+async function siapkan(f){
+ let blob=f;
+ if(f.type.startsWith('image/')){const g=await createImageBitmap(f),k=Math.min(1,1600/Math.max(g.width,g.height)),c=document.createElement('canvas');c.width=g.width*k;c.height=g.height*k;c.getContext('2d').drawImage(g,0,0,c.width,c.height);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.75))}
+ if(blob.size>5e6)throw Error('Berkas maksimal 5 MB.');
+ const isi=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});
+ return{isi,tipe:blob.type};
+}
+function tampilBerkas(r){
+ const u=URL.createObjectURL(new Blob([Uint8Array.from(atob(r.isi),c=>c.charCodeAt(0))],{type:r.tipe})),d=$('#dlg');
+ d.innerHTML=`<h1>${esc(r.nama)}</h1>${r.tipe.startsWith('image/')?`<img src="${u}" alt="" style="max-width:100%">`:''}<p><a href="${u}" download="${esc(r.nama)}${r.tipe==='application/pdf'?'.pdf':'.jpg'}">⬇️ Unduh berkas</a></p><button type="button" class="s" id="batal">Tutup</button>`;
+ d.showModal();$('#batal').onclick=()=>{d.close();URL.revokeObjectURL(u)};
+}
+async function nota(x,can,b){
+ b.disabled=true;
+ try{
+  const ada=(await drive({aksi:'daftar',jenis:'nota'})).data.filter(n=>n.trx===x.id).at(-1);
+  if(ada&&!(can&&confirm('Nota sudah ada. OK = ganti atau hapus, Batal = lihat.')))return tampilBerkas(await drive({aksi:'ambil',id:ada.id}));
+  if(ada&&confirm('OK = hapus nota ini. Batal = ganti dengan foto baru.')){await drive({aksi:'hapus',id:ada.id});return alert('Nota dihapus.')}
+  if(!can)return alert('Belum ada nota.');
+  if(!ada&&!confirm('Belum ada nota. Unggah foto sekarang?'))return;
+  const f=await pilihBerkas('image/*,application/pdf');if(!f)return;
+  await drive({aksi:'unggah',...await siapkan(f),info:{jenis:'nota',trx:x.id,bulan:x.tanggal.slice(0,7),nama:x.tanggal+' '+x.uraian}});
+  if(ada)await drive({aksi:'hapus',id:ada.id});
+  alert('Nota tersimpan di Google Drive.');
+ }catch(e){alert('Gagal: '+e.message)}finally{b.disabled=false}
+}
+async function menuSK(){
+ refresh=menuSK;
+ const op=user.role==='operator',url=await urlDrive();
+ const guru=op?(await db.list('guru')).sort((a,b)=>String(a.nama).localeCompare(String(b.nama))):[];
+ let data=[],galat='';try{if(url)data=(await drive({aksi:'daftar',jenis:'sk'})).data}catch(e){galat=e.message}
+ if(page!=='sk')return;
+ data.sort((a,b)=>String(a.namaGuru).localeCompare(String(b.namaGuru))||String(b.tanggal).localeCompare(String(a.tanggal)));
+ $('#view').innerHTML=`<h1>SK Yayasan</h1>${op?`<div class="bar"><button id="sk-baru">＋ Unggah SK</button><button class="s" id="sk-url">${url?'Ubah':'Hubungkan'} Google Drive</button></div>`:''}${galat?`<p class="am-ket">Gagal memuat: ${esc(galat)}</p>`:''}${!url&&!op?'<p class="am-ket">Arsip belum dihubungkan operator.</p>':''}
+ ${data.map((x,i)=>`<div class="card"><b>${esc(x.nama)}</b><p class="ket">${esc(x.namaGuru)} · No. ${esc(x.nomor)} · ${tglID(x.tanggal)}</p><button type="button" data-l="${i}">Lihat</button> ${op?`<button type="button" class="d" data-h="${i}">Hapus</button>`:''}</div>`).join('')||'<p class="am-ket">Belum ada SK.</p>'}`;
+ const jalan=async(b,f)=>{b.disabled=true;try{await f()}catch(e){alert('Gagal: '+e.message)}b.disabled=false};
+ $('#view').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>jalan(b,async()=>tampilBerkas(await drive({aksi:'ambil',id:data[b.dataset.l].id}))));
+ $('#view').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>jalan(b,async()=>{if(!confirm('Hapus SK ini? Berkas dipindah ke Sampah Drive.'))return;await drive({aksi:'hapus',id:data[b.dataset.h].id});await menuSK()}));
+ if(!op)return;
+ $('#sk-url').onclick=async()=>{const u=prompt('Tempel URL Web App Apps Script:',url);if(u===null)return;if(u&&!u.startsWith('https://script.google.com/'))return alert('URL harus diawali https://script.google.com/');try{await db.set('pengaturan','drive',{url:u.trim()});await menuSK()}catch(e){alert('Gagal: '+e.message)}};
+ $('#sk-baru').onclick=()=>{const d=$('#dlg');d.innerHTML=`<form><h1>Unggah SK</h1><label>Guru<select name="g">${guru.map((g,i)=>`<option value="${i}">${esc(g.nama)}${g.akunId?'':' (belum punya akun)'}</option>`).join('')}</select></label><label>Jenis SK<input name="nama" required placeholder="Contoh: SK Pengangkatan"></label><label>Nomor SK<input name="nomor" required></label><label>Tanggal SK<input type="date" name="tanggal" value="${today()}" required></label><label>Berkas (PDF atau foto)<input type="file" name="f" accept="image/*,application/pdf" required></label><div class="bar"><button>Unggah</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
+  d.showModal();$('#batal').onclick=()=>d.close();
+  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const F=e.target,b=F.querySelector('button'),g=guru[F.g.value];b.disabled=true;b.textContent='Mengunggah…';
+   try{await drive({aksi:'unggah',...await siapkan(F.f.files[0]),info:{jenis:'sk',pemilik:g.akunId||g.id,namaGuru:g.nama,nama:F.nama.value.trim(),nomor:F.nomor.value.trim(),tanggal:F.tanggal.value}});d.close();await menuSK()}catch(er){b.disabled=false;b.textContent='Unggah';alert('Gagal: '+er.message)}}};
+}
 async function go(p){
  if(p!==page)tampilBaru=new Set();
  await muatIdentitas();await muatAmal();await muatBendahara();
  page=p;$('#app').classList.remove('open');dirty=false;clearInterval(timer);refresh=p==='beranda'?home:null;
  $('#nav').innerHTML=`<b>${esc(NAMA_SEKOLAH)}</b>`+MENU[user.role].map(([k,v])=>`<button data-p="${k}" class="${k===p?'on':''}">${ico(k)}${v}</button>`).join('')+`<button data-out>${ico('keluar')}Keluar</button>`;
  $('#view').innerHTML='Memuat…';
- try{await muatJam();await(p==='beranda'?home():p==='hadir'?hadir():p==='atur'?atur():p==='absen'?absen():p==='murid'?murid():p==='akun'?akun():p==='amal'?amal():p==='amalp'?amalPetugas():p==='kelas'?kenaikan():p==='tugas'?tugasTambahan():p==='transaksi'?bukuKas():p==='honor'?honorGuru():p==='identitas'?identitas():MENU_BARU[p]?MENU_BARU[p]():crud(p))}
+ try{await muatJam();await(p==='beranda'?home():p==='hadir'?hadir():p==='atur'?atur():p==='absen'?absen():p==='murid'?murid():p==='akun'?akun():p==='amal'?amal():p==='amalp'?amalPetugas():p==='kelas'?kenaikan():p==='tugas'?tugasTambahan():p==='transaksi'?bukuKas():p==='honor'?honorGuru():p==='identitas'?identitas():p==='sk'?menuSK():MENU_BARU[p]?MENU_BARU[p]():crud(p))}
  catch(e){$('#view').innerHTML=`<p>Data gagal dimuat: ${esc(e.message)}. Cek koneksi dan aturan Firestore.</p>`}
  tandaiPengumuman();
 }
@@ -919,19 +975,75 @@ function kasKanvas(data,awal,periode,bendahara,kepala){
    [['Mengetahui, Kepala Madrasah',kepala,360],['Bendahara',bendahara,W-360]].forEach(([j,nm,x])=>{tulis(j,x,1040,22,700);tulis('( '+(nm||'..............................')+' )',x,1170,22,700,'#14211c','center',520)})}
   tulis(`Halaman ${h+1} dari ${n}`,W-70,1215,18,500,'#66756e','right');return c});
 }
+/* ===== KAS LENGKAP: sumber dana, anggaran, kuitansi, tunai/bank, tutup buku ===== */
+const SUMBER=['BOS','Infaq','SPP','Donasi','Lainnya'],DOMPET=['Tunai','Bank'];
+var kasCfg={anggaran:{},tutup:''};
+const sumberDari=x=>x.sumber||(String(x.id).startsWith('spp_')?'SPP':SUMBER.includes(x.kategori)&&x.kategori!=='Lainnya'?x.kategori:'Belum ditentukan');
+const pilih=(n,l,v)=>`<select name="${n}">${l.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
+const terkunci=t=>{const k=!!(t&&kasCfg.tutup&&t.slice(0,7)<=kasCfg.tutup);if(k)alert('Buku bulan itu sudah ditutup. Buka kembali dulu di bagian Tutup buku.');return k};
+function kasDialog(judul,isi,simpan){
+ const d=$('#dlg');d.innerHTML=`<form><h1>${judul}</h1>${isi}<div class="bar"><button>Simpan</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
+ d.showModal();$('#batal').onclick=()=>d.close();
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{await simpan(Object.fromEntries(new FormData(e.target)));d.close();await bukuKas()}catch(er){b.disabled=false;alert('Gagal: '+er.message)}};
+}
+const angkaSaja=v=>Number(String(v).replace(/\D/g,''))||0;
+function terbilang(n){
+ const a=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
+ const f=n=>n<12?a[n]:n<20?f(n-10)+' belas':n<100?f(Math.floor(n/10))+' puluh '+f(n%10):n<200?'seratus '+f(n-100):n<1000?f(Math.floor(n/100))+' ratus '+f(n%100):n<2000?'seribu '+f(n-1000):n<1e6?f(Math.floor(n/1000))+' ribu '+f(n%1000):n<1e9?f(Math.floor(n/1e6))+' juta '+f(n%1e6):f(Math.floor(n/1e9))+' miliar '+f(n%1e9);
+ return(f(n).replace(/\s+/g,' ').trim()||'nol')+' rupiah';
+}
+async function kuitansi(x,semua){
+ const penerima=prompt('Nama penerima uang:');if(penerima===null)return;
+ let kepala='';try{const g=(await db.list('guru')).find(g=>g.mapel==='Kepala Madrasah');kepala=g?g.nama+(g.gelar?', '+g.gelar:''):''}catch{}
+ const bln=x.tanggal.slice(0,7),no=semua.filter(y=>y.jenis==='Pengeluaran'&&y.tanggal.startsWith(bln)).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||a.id.localeCompare(b.id)).findIndex(y=>y.id===x.id)+1;
+ await document.fonts?.ready;
+ const c=document.createElement('canvas');c.width=1240;c.height=800;const g=c.getContext('2d');
+ g.fillStyle='#fff';g.fillRect(0,0,1240,800);g.strokeStyle='#0f6b4f';g.lineWidth=4;g.strokeRect(30,30,1180,740);g.fillStyle='#111';
+ const t=(s,x,y,z=26,w=400,al='left')=>{g.font=`${w} ${z}px sans-serif`;g.textAlign=al;g.fillText(s,x,y)};
+ t(store.getItem('ms_kop')||'MIS Islamiyah Purwawinangun',620,90,32,700,'center');t('KUITANSI',620,140,30,700,'center');
+ t(`No. KW-${bln.replace('-','')}-${String(no).padStart(3,'0')}`,620,175,22,400,'center');
+ let y=250;
+ for(const[l,v]of[['Telah terima dari','Bendahara Madrasah'],['Uang sejumlah',rp(x.jumlah)],['Terbilang',terbilang(Number(x.jumlah))],['Untuk pembayaran',x.uraian],['Sumber dana',sumberDari(x)+' ('+(x.dompet||'Tunai')+')']]){
+  t(l,80,y);t(':',340,y);g.font='400 26px sans-serif';let baris='';for(const k of String(v).split(' ')){if(baris&&g.measureText(baris+' '+k).width>800){t(baris,365,y);y+=36;baris=k}else baris=baris?baris+' '+k:k}t(baris,365,y);y+=52}
+ t(tglID(x.tanggal),1020,560,24,400,'center');
+ for(const[j,n,px]of[['Kepala Madrasah',kepala,220],['Bendahara',can_?user.nama:'',620],['Penerima',penerima.trim(),1020]]){t(j,px,600,24,700,'center');t('( '+(n||'..................')+' )',px,720,24,400,'center')}
+ const a=document.createElement('a');a.href=URL.createObjectURL(jadiPDF([c]));a.download=`kuitansi-${bln}-${no}.pdf`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+var can_=false;
+function kasLengkap(semua,lain,can,bln){
+ can_=can;const pindah=lain.filter(x=>x.jenis==='Pindah');
+ const saldo={};SUMBER.forEach(s=>saldo[s]=0);semua.forEach(x=>saldo[sumberDari(x)]=(saldo[sumberDari(x)]||0)+kasNilai(x));
+ const dp={Tunai:0,Bank:0};semua.forEach(x=>dp[x.dompet||'Tunai']+=kasNilai(x));
+ pindah.forEach(p=>{dp[p.dari]-=p.jumlah;dp[p.dari==='Bank'?'Tunai':'Bank']+=p.jumlah});
+ const pakai={};semua.filter(x=>x.jenis==='Pengeluaran'&&x.tanggal.startsWith(bln)).forEach(x=>pakai[x.kategori]=(pakai[x.kategori]||0)+Number(x.jumlah));
+ const baris=(a,b)=>`<div class="kas-leg"><i style="background:#0f8a63"></i><span>${esc(a)}</span><b>${b}</b></div>`;
+ const tombol=(id,l)=>can?`<button type="button" id="${id}" style="margin-top:10px;width:100%">${l}</button>`:'';
+ const angg=Object.entries(kasCfg.anggaran).filter(([,v])=>v>0);
+ $('#kas-rutin').insertAdjacentHTML('afterend',`<div class="am-grafik"><b>💰 Saldo per sumber dana</b>${Object.entries(saldo).map(([k,v])=>baris(k,rp(v))).join('')}</div>
+ <div class="am-grafik"><b>🏦 Kas tunai & bank</b>${DOMPET.map(k=>baris(k,rp(dp[k]))).join('')}${tombol('kas-pindah','Tarik / setor')}${pindah.sort((a,b)=>b.tgl.localeCompare(a.tgl)).slice(0,5).map(p=>`<small style="display:block;margin-top:6px">${tglID(p.tgl)} · ${p.dari==='Bank'?'Tarik':'Setor'} ${rp(p.jumlah)} ${can?`<button type="button" class="d" data-hp="${esc(p.id)}">✕</button>`:''}</small>`).join('')}</div>
+ <div class="am-grafik"><b>📊 Anggaran per bulan</b><small>Terpakai ${namaAm('B',kasKel('B',bln+'-01'))}</small>${angg.map(([k,v])=>{const p=pakai[k]||0;return baris(k,`${rp(p)} / ${rp(v)}`)+`<small>${p>v?'⚠️ Lewat '+rp(p-v):(p>=v*.8?'⚠️ Hampir habis, ':'')+'sisa '+rp(v-p)}</small>`}).join('')||'<p class="am-ket">Anggaran belum diisi.</p>'}${tombol('kas-angg','Atur anggaran')}</div>
+ <div class="am-grafik"><b>🔒 Tutup buku</b><p class="am-ket">${kasCfg.tutup?'Ditutup sampai '+kasCfg.tutup:'Belum ada bulan yang ditutup.'}</p>${tombol('kas-tutup','Tutup / buka bulan')}</div>`);
+ const cfg=d=>db.set('transaksi','cfg_kas',{...kasCfg,...d});
+ const on=(id,f)=>{const b=$('#'+id);if(b)b.onclick=f};
+ on('kas-pindah',()=>kasDialog('Tarik / setor',`<label>Jenis${pilih('j',['Tarik dari bank','Setor ke bank'])}</label><label>Tanggal<input type="date" name="tgl" value="${today()}" required></label><label>Jumlah (Rp)<input name="n" inputmode="numeric" required></label>`,async o=>{const n=angkaSaja(o.n),dari=o.j.startsWith('Tarik')?'Bank':'Tunai';if(!n)throw Error('Jumlah belum diisi.');if(kasCfg.tutup&&o.tgl.slice(0,7)<=kasCfg.tutup)throw Error('Buku bulan itu sudah ditutup.');if(n>dp[dari])throw Error('Saldo '+dari+' tidak cukup.');await db.set('transaksi','pindah_'+uuid(),{jenis:'Pindah',tgl:o.tgl,dari,jumlah:n})}));
+ $('#view').querySelectorAll('[data-hp]').forEach(b=>b.onclick=async()=>{const p=pindah.find(x=>x.id===b.dataset.hp);if(terkunci(p.tgl)||!confirm('Hapus catatan ini?'))return;try{await db.del('transaksi',p.id);await bukuKas()}catch(e){alert('Gagal: '+e.message)}});
+ on('kas-angg',()=>kasDialog('Anggaran per bulan',M.transaksi.f[2][2].filter(k=>!['BOS','Infaq','Donasi'].includes(k)).map(k=>`<label>${k}<input name="${k}" inputmode="numeric" value="${kasCfg.anggaran[k]||''}"></label>`).join(''),o=>cfg({anggaran:Object.fromEntries(Object.entries(o).map(([k,v])=>[k,angkaSaja(v)]))})));
+ on('kas-tutup',()=>kasDialog('Tutup buku',`<label>Tutup sampai bulan (kosongkan untuk membuka semua)<input type="month" name="t" value="${kasCfg.tutup}" max="${today().slice(0,7)}"></label>`,o=>cfg({tutup:o.t})));
+ $('#view').querySelectorAll('.kas-item.keluar').forEach(b=>{b.insertAdjacentHTML('afterend','<span data-kw><button type="button" class="s">🧾 Kuitansi</button> <button type="button" class="s">📷 Nota</button></span>');const[k,n]=b.nextElementSibling.children,x=semua.find(x=>x.id===b.dataset.id);k.onclick=()=>kuitansi(x,semua).catch(e=>alert('Gagal: '+e.message));n.onclick=()=>nota(x,can,n)});
+}
 function kasForm(x){
  const d=$('#dlg'),kat=[...new Set([...M.transaksi.f[2][2],x.kategori].filter(Boolean))];
- d.innerHTML=`<form><h1>${x.id?'Ubah transaksi':x.jenis==='Pengeluaran'?'Ajukan pengeluaran':'Tambah pemasukan'}</h1><label>Jenis<select name="jenis"><option>${esc(x.jenis)}</option></select></label><label>Tanggal<input type="date" name="tanggal" value="${esc(x.tanggal||today())}" required></label><label>Kategori<select name="kategori">${kat.map(v=>`<option ${v===x.kategori?'selected':''}>${esc(v)}</option>`).join('')}</select></label><label>Uraian<input name="uraian" value="${esc(x.uraian)}" required></label><label>Jumlah (Rp)<input id="kas-jml" inputmode="numeric" value="${x.jumlah?titikAm(x.jumlah):''}" required></label><div class="tt-pil">${[5000,10000,50000,100000,500000,1000000].map(v=>`<button type="button" data-n="${v}">+${titikAm(v)}</button>`).join('')}</div><button id="kas-ok" style="margin-top:12px">Simpan</button> ${x.id?'<button type="button" class="d" id="kas-hapus">Hapus</button>':''} <button type="button" class="s" id="kas-batal">Batal</button></form>`;
+ d.innerHTML=`<form><h1>${x.id?'Ubah transaksi':x.jenis==='Pengeluaran'?'Ajukan pengeluaran':'Tambah pemasukan'}</h1><label>Jenis<select name="jenis"><option>${esc(x.jenis)}</option></select></label><label>Tanggal<input type="date" name="tanggal" value="${esc(x.tanggal||today())}" required></label><label>Kategori<select name="kategori">${kat.map(v=>`<option ${v===x.kategori?'selected':''}>${esc(v)}</option>`).join('')}</select></label><label>Uraian<input name="uraian" value="${esc(x.uraian)}" required></label><label>Sumber dana${pilih('sumber',SUMBER,x.sumber||(x.id?sumberDari(x):'BOS'))}</label><label>Uang di${pilih('dompet',DOMPET,x.dompet||'Tunai')}</label><label>Jumlah (Rp)<input id="kas-jml" inputmode="numeric" value="${x.jumlah?titikAm(x.jumlah):''}" required></label><div class="tt-pil">${[5000,10000,50000,100000,500000,1000000].map(v=>`<button type="button" data-n="${v}">+${titikAm(v)}</button>`).join('')}</div><button id="kas-ok" style="margin-top:12px">Simpan</button> ${x.id?'<button type="button" class="d" id="kas-hapus">Hapus</button>':''} <button type="button" class="s" id="kas-batal">Batal</button></form>`;
  d.showModal();const j=$('#kas-jml'),angka=()=>Number(j.value.replace(/\D/g,''))||0;
  j.oninput=()=>j.value=angka()?titikAm(angka()):'';d.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>j.value=titikAm(angka()+Number(b.dataset.n)));
  $('#kas-batal').onclick=()=>d.close();
- const h=$('#kas-hapus');if(h)h.onclick=async()=>{if(!confirm('Hapus transaksi ini?'))return;try{await db.del('transaksi',x.id);d.close();await bukuKas()}catch(e){alert('Gagal menghapus: '+e.message)}};
- d.querySelector('form').onsubmit=async e=>{e.preventDefault();const o={...Object.fromEntries(new FormData(e.target)),jumlah:angka()};if(!o.jumlah)return alert('Jumlah belum diisi.');$('#kas-ok').disabled=true;
+ const h=$('#kas-hapus');if(h)h.onclick=async()=>{if(terkunci(x.tanggal)||!confirm('Hapus transaksi ini?'))return;try{await db.del('transaksi',x.id);d.close();await bukuKas()}catch(e){alert('Gagal menghapus: '+e.message)}};
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();const o={...Object.fromEntries(new FormData(e.target)),jumlah:angka()};if(!o.jumlah)return alert('Jumlah belum diisi.');if(terkunci(o.tanggal)||terkunci(x.tanggal&&x.id?x.tanggal:''))return;$('#kas-ok').disabled=true;
   try{if(!x.id&&o.jenis==='Pengeluaran')await db.set('ajuan','aj_'+uuid(),{...o,status:'Menunggu',pengaju:user.nama,catatan:''});else await db.set('transaksi',x.id,o);d.close();kasKunci=kasKel(kasJenis,o.tanggal);await bukuKas()}catch(er){$('#kas-ok').disabled=false;alert('Gagal menyimpan: '+er.message)}};
 }
 async function bukuKas(){
  refresh=bukuKas;
- const can=M.transaksi.edit.includes(user.role),semua=(await db.list('transaksi')).filter(x=>x.tanggal).sort((a,b)=>a.tanggal.localeCompare(b.tanggal));
+ const can=M.transaksi.edit.includes(user.role),mentah=await db.list('transaksi'),_c=Object.assign(kasCfg,{anggaran:{},tutup:''},mentah.find(x=>x.id==='cfg_kas')),semua=mentah.filter(x=>x.tanggal).sort((a,b)=>a.tanggal.localeCompare(b.tanggal));
  const j=kasJenis;if(!kasKunci)kasKunci=kasKel(j,today());const k=kasKunci;
  const data=semua.filter(x=>kasKel(j,x.tanggal)===k),awal=j==='A'?0:semua.filter(x=>kasKel(j,x.tanggal)<k).reduce((n,x)=>n+kasNilai(x),0);
  const masuk=sum(data,'Pemasukan'),keluar=sum(data,'Pengeluaran'),akhir=awal+masuk-keluar;
@@ -950,12 +1062,12 @@ async function bukuKas(){
  <div class="kn-list">${baris.map(({x,saldo},i)=>`<button type="button" class="kas-item ${kasMasuk(x)?'':'keluar'}" style="--i:${Math.min(i,14)}" data-id="${esc(x.id)}" data-j="${esc(x.jenis)}" data-c="${esc((x.uraian+' '+x.kategori).toLowerCase())}" ${can?'':'disabled'}><i>${kasMasuk(x)?'↓':'↑'}</i><span><b>${esc(x.uraian)}</b><small>${tglID(x.tanggal)} · ${esc(x.kategori)}</small></span><span><b>${kasMasuk(x)?'+':'−'} ${rp(x.jumlah)}</b><small>Saldo ${rp(saldo)}</small></span></button>`).join('')||'<p class="am-ket">Belum ada transaksi pada periode ini.</p>'}</div>
  <div class="am-petugas am-cetak"><b>🖨 Buku Kas Umum (A4)</b><div><button data-ct="pdf">Unduh PDF</button><button class="s" data-ct="png">Unduh PNG</button><button class="s" id="csv">Excel (CSV)</button></div></div>`;
  naikAm();
- rutinPanel(semua,can);ajuanPanel(can);
+ rutinPanel(semua,can);ajuanPanel(can);kasLengkap(semua,mentah.filter(x=>!x.tanggal),can,ujung);
  if(can)terbitkanHonor(semua);
  $('#kas-j').onchange=e=>{kasJenis=e.target.value;kasKunci='';bukuKas()};$('#kas-k').onchange=e=>{kasKunci=e.target.value;bukuKas()};
  $('#view').querySelectorAll('[data-baru]').forEach(b=>b.onclick=()=>kasForm({jenis:b.dataset.baru}));
  $('#view').querySelectorAll('.kas-item').forEach(b=>b.onclick=()=>/^(aj|rutin)_/.test(b.dataset.id)?batalBayar(b.dataset.id):kasForm(data.find(x=>x.id===b.dataset.id)));
- const saring=()=>{const q=$('#kas-cari').value.toLowerCase(),f=$('#kas-f').value;$('#view').querySelectorAll('.kas-item').forEach(b=>b.style.display=b.dataset.c.includes(q)&&(!f||b.dataset.j===f)?'':'none')};
+ const saring=()=>{const q=$('#kas-cari').value.toLowerCase(),f=$('#kas-f').value;$('#view').querySelectorAll('.kas-item').forEach(b=>{b.style.display=b.dataset.c.includes(q)&&(!f||b.dataset.j===f)?'':'none';if(b.nextElementSibling?.hasAttribute('data-kw'))b.nextElementSibling.style.display=b.style.display})};
  $('#kas-cari').oninput=saring;$('#kas-f').onchange=saring;
  /* tools() butuh tombol cetak; dipakai hanya untuk CSV */
  $('#view').insertAdjacentHTML('beforeend','<button id="print" hidden></button>');
@@ -1049,12 +1161,13 @@ async function ajuanPanel(can){
    if(a==='batal'){if(!confirm('Batalkan pengajuan '+isi+'?'))return;await db.del('ajuan',x.id)}
    if(a==='setuju'){if(!confirm('Setujui '+isi+'?'))return;await db.set('ajuan',x.id,{status:'Disetujui',penyetuju:user.nama,tglSetuju:today(),catatan:''})}
    if(a==='tolak'){const c=prompt('Alasan menolak:');if(c===null)return;await db.set('ajuan',x.id,{status:'Ditolak',penyetuju:user.nama,tglSetuju:today(),catatan:c.trim()})}
-   if(a==='bayar'){if(!confirm('Sudah dibayarkan '+isi+'?'))return;b.disabled=true;await db.set('transaksi',x.id,{tanggal:today(),jenis:'Pengeluaran',kategori:x.kategori,uraian:x.uraian,jumlah:x.jumlah});await db.set('ajuan',x.id,{status:'Dibayar'});return await bukuKas()}
+   if(a==='bayar'){if(terkunci(today()))return;return kasDialog('Bayar '+esc(isi),`<label>Sumber dana${pilih('sumber',SUMBER,x.sumber||'BOS')}</label><label>Uang dari${pilih('dompet',DOMPET,x.dompet||'Tunai')}</label><p class="ket">Tekan Simpan jika uang sudah dibayarkan.</p>`,async o=>{await db.set('transaksi',x.id,{tanggal:today(),jenis:'Pengeluaran',kategori:x.kategori,uraian:x.uraian,jumlah:x.jumlah,...o});await db.set('ajuan',x.id,{status:'Dibayar'})})}
    if(a==='lagi')await db.set('ajuan',x.id,{status:'Menunggu',tanggal:today()});
    if(a==='hapus'){if(!confirm('Hapus pengajuan ini?'))return;await db.del('ajuan',x.id)}
    await ajuanPanel(can)}catch(e){b.disabled=false;alert('Gagal: '+e.message)}});
 }
 async function batalBayar(id){
+ try{const t=(await db.list('transaksi')).find(y=>y.id===id);if(terkunci(t?.tanggal))return}catch(e){return alert('Gagal: '+e.message)}
  if(!confirm('Transaksi ini sudah disetujui sehingga tidak bisa diubah. Batalkan pembayarannya?'))return;
  try{await db.del('transaksi',id);if((await db.list('ajuan')).some(x=>x.id===id))await db.set('ajuan',id,{status:'Disetujui'});await bukuKas()}catch(e){alert('Gagal membatalkan: '+e.message)}
 }
@@ -2037,7 +2150,7 @@ $('#tiru button').onclick=()=>{const u=asli;asli=null;pakai(u)};
 
 /* hiasan tampilan */
 const PENDEK_BARU={jurnal:'Jurnal',nilai:'Nilai',kontak:'Kontak',cadangan:'Cadangan'};
-const PENDEK={honor:'Honor',tugas:'Tugas',kelas:'Kelas',identitas:'Identitas',amal:'Amal',amalp:'Amal Jumat',ptk:'PTK',atur:'Jam Absen',hadir:'Absen',beranda:'Beranda',akun:'Akun',guru:'Guru',siswa:'Siswa',jadwal:'Jadwal',absen:'Kehadiran',murid:'Presensi',transaksi:'Kas',spp:'SPP',pengumuman:'Info',...PENDEK_BARU};
+const PENDEK={sk:'SK',honor:'Honor',tugas:'Tugas',kelas:'Kelas',identitas:'Identitas',amal:'Amal',amalp:'Amal Jumat',ptk:'PTK',atur:'Jam Absen',hadir:'Absen',beranda:'Beranda',akun:'Akun',guru:'Guru',siswa:'Siswa',jadwal:'Jadwal',absen:'Kehadiran',murid:'Presensi',transaksi:'Kas',spp:'SPP',pengumuman:'Info',...PENDEK_BARU};
 const tabs=document.createElement('nav');tabs.id='tabs';$('#app').append(tabs);
 tabs.onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.p?go(b.dataset.p):$('#app').classList.add('open')};
 $('#view').addEventListener('click',e=>{const b=e.target.closest('.tiles button');if(b)go(b.dataset.p)});
