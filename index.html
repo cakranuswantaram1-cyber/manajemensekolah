@@ -373,6 +373,10 @@ details.tt.sk[data-ada=sudah]{border-left-color:#17895f}
 .pf-isi h2{color:#f2c65a;font-size:15px;margin:0 0 8px}.pf-isi p{white-space:pre-line;line-height:1.7;margin:0}
 .pf-fakta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.pf-fakta div{padding:12px;animation-delay:.25s;overflow-wrap:anywhere}.pf-fakta small{display:block;opacity:.7}
 .pf-ubah{width:100%;margin-top:16px;background:#f2c65a;color:#3b2a00;border:0}
+.pf-isi h2{font-size:21px;margin-bottom:12px}.pf-isi p{font-size:18px}
+.pf-baris{display:grid;grid-template-columns:minmax(0,38%) 12px minmax(0,1fr);column-gap:6px;font-size:18px;line-height:1.5;padding:6px 0;overflow-wrap:anywhere}
+.pf-baris span{opacity:.8}.pf-baris i{font-style:normal}.pf-baris b{font-weight:600}
+.pf-fakta small{font-size:14px}.pf-fakta b{font-size:17px}
 @keyframes pfMasuk{from{opacity:0;transform:translateY(40px)}}@keyframes pfNaik{from{opacity:0;transform:translateY(18px)}}@keyframes pfZoom{from{transform:scale(1.15)}}
 @media(prefers-reduced-motion:reduce){#pf,#pf *{animation:none!important}}
 </style>
@@ -795,6 +799,8 @@ async function menuSK(){
    try{await drive({aksi:'unggah',...await siapkan(F.f.files[0]),info:{jenis:'sk',pemilik:g.akunId||g.id,namaGuru:g.nama,nama:F.nama.value.trim(),nomor:F.nomor.value.trim(),tanggal:F.tanggal.value,periode:F.periode.value,...(op?{}:{oleh:user.uid})}});d.close();await menuSK()}catch(er){b.disabled=false;b.textContent='Unggah';alert('Gagal: '+er.message)}}};
 }
 /* ===== PROFIL SATU HALAMAN ===== */
+/* baris "Label : isi" disejajarkan; baris lain jadi paragraf */
+const barisBio=t=>String(t).split('\n').map(l=>{const m=l.match(/^\s*([^:]{1,24}?)\s*:\s*(.*)$/);return m?`<div class="pf-baris"><span>${esc(m[1])}</span><i>:</i><b>${esc(m[2])}</b></div>`:l.trim()?`<p>${esc(l)}</p>`:'<br>'}).join('');
 async function bukaProfil(){
  if(!user||$('#pf'))return;
  const u=user,el=document.createElement('div');el.id='pf';el.setAttribute('role','dialog');
@@ -810,7 +816,7 @@ async function bukaProfil(){
  const fakta=[['Tugas / mapel',g.mapel],['Status',g.status],['PEG ID',g.pegid],['NIP / NUPTK',g.nip],['Sertifikasi',g.sertifikasi],['No. HP',g.hp],['Jenis kelamin',g.jk==='L'?'Laki-laki':g.jk==='P'?'Perempuan':'']].filter(x=>x[1]);
  el.innerHTML=`<button type="button" class="pf-tutup" aria-label="Tutup">✕</button>
  <div class="pf-foto">${foto?`<img src="${foto}" alt="Foto ${esc(nama)}">`:`<span>${esc(inisial(nama))}</span>`}<div><em>${esc(g.mapel==='Kepala Madrasah'?'Kepala Madrasah':ROLE[u.role])}</em><h1>${esc(nama)}</h1><small>MIS Islamiyah Purwawinangun</small></div></div>
- <div class="pf-isi"><section><h2>Biografi</h2><p>${rec?.bio?esc(rec.bio):'Belum ada biografi. Ketuk tombol di bawah untuk mengisinya.'}</p></section>
+ <div class="pf-isi"><section><h2>Biografi</h2>${rec?.bio?barisBio(rec.bio):'<p>Belum ada biografi. Ketuk tombol di bawah untuk mengisinya.</p>'}</section>
  ${fakta.length?`<div class="pf-fakta">${fakta.map(([k,v])=>`<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>`:''}
  ${info?`<p class="ket">${esc(info)}</p>`:'<button type="button" class="pf-ubah">✏️ Ubah foto & biografi</button>'}</div>`;
  el.querySelector('.pf-tutup').onclick=()=>el.remove();
