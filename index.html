@@ -424,7 +424,7 @@ const rp=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 const jam=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
-const ROLE={operator:'Operator',kepsek:'Kepala Sekolah',guru:'Guru',keuangan:'Keuangan'};
+const ROLE={operator:'Operator',kepsek:'Kepala Sekolah',guru:'Guru',keuangan:'Keuangan',siswa:'Siswa'};
 let db,user,page,timer;
 
 /* ===== DATA ===== */
@@ -433,6 +433,8 @@ if(!CONFIG.apiKey){
  const get=c=>{try{return JSON.parse(store.getItem('ms_'+c))||{}}catch{return{}}};
  const put=(c,o)=>store.setItem('ms_'+c,JSON.stringify(o));
  db={demo:true,
+  cari:async(c,w)=>Object.entries(get(c)).map(([id,d])=>({...d,id})).filter(d=>Object.entries(w).every(([k,v])=>d[k]===v)),
+  satu:async(c,id)=>get(c)[id]||null,
   list:async(c,uid)=>Object.entries(get(c)).map(([id,d])=>({...d,id})).filter(d=>!uid||d.uid===uid),
   set:async(c,id,d)=>{const o=get(c);id=id||uuid();o[id]={...o[id],...d};put(c,o)},
   del:async(c,id)=>{const o=get(c);delete o[id];put(c,o)},
@@ -448,12 +450,14 @@ if(!CONFIG.apiKey){
  try{if(!sessionStorage.getItem('ms_sesi')){await U.signOut(auth);sessionStorage.setItem('ms_sesi','1')}}catch{await U.signOut(auth)}
  db={
   token:()=>auth.currentUser.getIdToken(),
+  cari:async(c,w)=>(await F.getDocs(F.query(F.collection(fs,c),...Object.entries(w).map(([k,v])=>F.where(k,'==',v))))).docs.map(d=>({...d.data(),id:d.id})),
+  satu:async(c,id)=>(await F.getDoc(F.doc(fs,c,id))).data()||null,
   list:async(c,uid)=>{const r=F.collection(fs,c);const s=await F.getDocs(uid?F.query(r,F.where('uid','==',uid)):r);return s.docs.map(d=>({...d.data(),id:d.id}))},
   set:(c,id,d)=>F.setDoc(id?F.doc(fs,c,id):F.doc(F.collection(fs,c)),d,{merge:true}),
   del:(c,id)=>F.deleteDoc(F.doc(fs,c,id)),
   versi:async id=>{try{const d=await F.getDoc(F.doc(fs,'login',id));return d.exists()?d.data().v:0}catch{return 0}},
   login:(e,p)=>U.signInWithEmailAndPassword(auth,e,p),
-  buat:async(e,p)=>{const x=A.initializeApp(CONFIG,'buat'+Date.now()),a=U.getAuth(x);await U.setPersistence(a,U.inMemoryPersistence);try{return(await U.createUserWithEmailAndPassword(a,e,p)).user.uid}finally{await A.deleteApp(x)}},
+  buat:async(e,p)=>{const x=A.initializeApp(CONFIG,'buat'+Date.now()+Math.random()),a=U.getAuth(x);await U.setPersistence(a,U.inMemoryPersistence);try{return(await U.createUserWithEmailAndPassword(a,e,p)).user.uid}finally{await A.deleteApp(x)}},
   reset:e=>U.sendPasswordResetEmail(auth,e),
   logout:()=>{user=null;clearInterval(ntimer);subs.forEach(f=>f());subs=[];return U.signOut(auth)},
   watch:cb=>['guru','siswa','jadwal','pengumuman','pengaturan','absen','absen_siswa','spp','transaksi'].map(c=>F.onSnapshot(c==='absen'&&(user.role==='guru'||user.role==='keuangan')?F.query(F.collection(fs,c),F.where('uid','==',user.uid)):F.collection(fs,c),s=>cb(c,s.docs.map(d=>({...d.data(),id:d.id}))),()=>{}))};
@@ -506,6 +510,8 @@ for(const[r,l]of[['operator',['izin','barang','agenda']],['kepsek',['izin','bara
  for(const k of l)MENU[r].push([k,{izin:'Izin & Sakit Siswa',barang:'Inventaris',agenda:'Kalender Akademik'}[k]]);
 Object.assign(ICON,{mengajar:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0'});
 for(const r of['operator','kepsek','guru'])MENU[r].push(['mengajar','Waktu Mengajar']);
+ICON.akunsiswa='M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6';
+MENU.operator.push(['akunsiswa','Akun Siswa']);
 const galatAturan=e=>`<div class="card"><b>Data gagal dimuat</b><p class="ket" style="margin-top:8px">${esc(e.message)}. Tambahkan aturan koleksi ini di Rules Firestore.</p></div>`;
 const unduhBerkas=(isi,nama,tipe)=>simpanBerkas(new Blob([isi],{type:tipe}),nama);
 
@@ -624,7 +630,7 @@ async function menuCadangan(){
    const t=ok+' data dipulihkan.'+(Object.keys(gagal).length?' Gagal: '+Object.entries(gagal).map(([c,n])=>`${c} (${n})`).join(', '):'');status(t);alert(t)
   }catch(er){alert('Gagal memulihkan: '+er.message)}finally{e.target.value=''}};
 }
-const MENU_BARU={jurnal:menuJurnal,statuskelas:menuStatusKelas,mengajar:menuMengajar,izin:()=>menuSekolah('izin'),barang:()=>menuSekolah('barang'),agenda:()=>menuSekolah('agenda'),ekskul:menuEkskul,nilai:menuNilai,kontak:menuKontak,cadangan:menuCadangan};
+const MENU_BARU={jurnal:menuJurnal,statuskelas:menuStatusKelas,akunsiswa:menuAkunSiswa,mengajar:menuMengajar,izin:()=>menuSekolah('izin'),barang:()=>menuSekolah('barang'),agenda:()=>menuSekolah('agenda'),ekskul:menuEkskul,nilai:menuNilai,kontak:menuKontak,cadangan:menuCadangan};
 
 /* ----- Status kelas: ada / tanpa guru (operator & kepala sekolah) ----- */
 let skJam='';
@@ -841,6 +847,61 @@ async function menuMengajar(){
  $('#mj-g').onchange=e=>{mjSiapa=e.target.value;menuMengajar()};
  const el=$('#mj-isi');mjJalan(()=>el.innerHTML=mjIsi(l,mjSiapa),el);
 }
+/* ----- Akun siswa / wali murid ----- */
+let asKelas='1A';
+async function menuAkunSiswa(){
+ refresh=menuAkunSiswa;dirty=false;
+ if(user.role!=='operator')return;
+ const [siswa,users]=await Promise.all([db.list('siswa'),db.list('users')]);
+ if(page!=='akunsiswa')return;
+ const semuaK=asKelas==='Semua',l=siswa.filter(x=>semuaK?KELAS.includes(x.kelas):x.kelas===asKelas).sort((a,b)=>a.kelas.localeCompare(b.kelas)||a.nama.localeCompare(b.nama)),akunnya=x=>users.find(u=>u.siswaId===x.id),belum=l.filter(x=>!akunnya(x));
+ $('#view').innerHTML=`<h1>Akun Siswa</h1><p class="ket">Login memakai NISN. Akun dipegang wali murid.</p><div class="bar"><select id="as-k" aria-label="Kelas">${['Semua',...KELAS].map(k=>`<option ${k===asKelas?'selected':''}>${k}</option>`).join('')}</select>${belum.length?`<button id="as-buat">Buat ${belum.length} akun</button>`:''}</div>${table(['Kelas','Nama','NISN','Akun'],l.map(x=>`<tr><td>${x.kelas}</td><td>${esc(x.nama)}</td><td>${esc(x.nisn||'-')}</td><td>${akunnya(x)?'Sudah ada':'Belum'}</td></tr>`))}`;
+ $('#as-k').onchange=e=>{asKelas=e.target.value;menuAkunSiswa()};
+ if($('#as-buat'))$('#as-buat').onclick=async e=>{
+  if(!confirm(`Buat akun untuk ${belum.length} siswa (${semuaK?'semua kelas':'kelas '+asKelas})? Jangan tutup aplikasi sampai selesai.`))return;
+  e.target.disabled=true;refresh=null;dirty=true;const hasil=[];
+  const tombol=e.target,dipakai=new Set(users.map(u=>idLogin(u.email))),antre=[...belum];let selesai=0,penuh=false;
+  const satu=async x=>{
+   const id=idLogin(keEmail(x.nisn||'')),baris={kelas:x.kelas,nama:x.nama,login:id||x.nisn||'-',sandi:'-',ket:'Berhasil'};
+   try{
+    if(!id)throw Error('NISN kosong / bukan angka');
+    if(dipakai.has(id))throw Error('NISN sudah dipakai akun lain');
+    dipakai.add(id);
+    const pass=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000),a=await buatID(id,pass);
+    await db.set('users',a.uid,{nama:x.nama,email:a.email,role:'siswa',siswaId:x.id,...(db.demo?{pass}:{})});baris.sandi=pass;
+   }catch(er){if(er.code==='auth/too-many-requests')penuh=true;baris.ket='Gagal: '+er.message}
+   hasil.push(baris);tombol.textContent=`Membuat ${++selesai}/${belum.length}…`;
+  };
+  /* 4 akun sekaligus; berhenti bila Firebase membatasi */
+  const pekerja=async()=>{while(antre.length&&!penuh)await satu(antre.shift())};
+  await Promise.all(db.demo?[pekerja()]:[1,2,3,4].map(pekerja));
+  hasil.sort((a,b)=>a.kelas.localeCompare(b.kelas)||a.nama.localeCompare(b.nama));
+  if(penuh)alert(`Firebase membatasi pembuatan akun. ${antre.length} siswa belum diproses. Simpan daftar ini, lalu lanjutkan sekitar 1 jam lagi.`);
+  $('#view').innerHTML=`<h1>Akun ${semuaK?'semua kelas':'kelas '+asKelas}</h1><p class="ket"><b>Unduh atau cetak sekarang.</b> Sandi tidak ditampilkan lagi.</p><div class="bar">${exp}<button class="s" id="as-ok">Selesai</button></div>${table(['Kelas','Nama','NISN (login)','Sandi','Hasil'],hasil.map(h=>`<tr>${[h.kelas,h.nama,h.login,h.sandi,h.ket].map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`))}`;
+  tools(hasil,[['kelas','Kelas'],['nama','Nama'],['login','Login'],['sandi','Sandi'],['ket','Hasil']],'akun-siswa-'+asKelas);
+  $('#as-ok').onclick=()=>{if(confirm('Sudah menyimpan daftar sandi?'))menuAkunSiswa()};
+ };
+}
+async function portalSiswa(u){
+ $('#login').hidden=true;$('#app').hidden=true;
+ let el=$('#portal');if(!el){el=document.createElement('main');el.id='portal';document.body.append(el)}
+ el.style.cssText='max-width:640px;margin:0 auto;padding:16px';el.innerHTML='<p>Memuat…</p>';
+ const coba=async f=>{try{return await f()}catch{return null}};
+ const x=u.siswaId?await coba(()=>db.satu('siswa',u.siswaId)):null;
+ const [jad,absen,agenda,izin,info,eks]=x?await Promise.all([()=>db.list('jadwal'),()=>db.cari('absen_siswa',{siswaId:u.siswaId}),()=>db.cari('sekolah',{jenis:'agenda'}),()=>db.cari('sekolah',{jenis:'izin',siswaId:u.siswaId}),()=>db.list('pengumuman'),()=>db.cari('ekskul',{jenis:'unit'})].map(coba)):[];
+ const kartu=(judul,data,isi,kosong)=>`<div class="card" style="margin-bottom:12px"><b>${judul}</b>${!data?'<p class="ket">Data gagal dimuat.</p>':data.length?data.map(d=>`<p style="margin-top:8px">${isi(d)}</p>`).join(''):`<p class="ket">${kosong}</p>`}</div>`;
+ const hitung=s=>(absen||[]).filter(a=>a.status===s).length;
+ el.innerHTML=`<div class="bar"><button class="s" id="ps-muat">Muat ulang</button><button class="s" id="ps-keluar">Keluar</button></div>${!x?'<div class="card">Akun belum tertaut ke data siswa, atau koneksi bermasalah. Hubungi operator.</div>':`<h1>${esc(x.nama)}</h1><p class="ket">Kelas ${esc(x.kelas)}</p>
+ <div style="${mjGaya}"><b>⏱ Pelajaran kelas ${esc(x.kelas)}</b><div id="ps-jam"></div></div>
+ ${kartu('Kehadiran',absen&&['Hadir','Sakit','Izin','Alpa'],s=>s+': '+hitung(s),'')}
+ ${kartu('Izin & sakit',izin&&[...izin].sort((a,b)=>b.dari.localeCompare(a.dari)).slice(0,5),d=>esc(`${d.status}: ${tglID(d.dari)} s.d. ${tglID(d.sampai)}`),'Belum ada.')}
+ ${kartu('Pengumuman',info&&info.filter(d=>!d.untuk?.length).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).slice(0,5),d=>`<b>${esc(d.judul)}</b><br>${esc(d.isi)}`,'Belum ada.')}
+ ${kartu('Kalender akademik',agenda&&agenda.filter(d=>d.sampai>=today()).sort((a,b)=>a.dari.localeCompare(b.dari)).slice(0,8),d=>esc(`${tglID(d.dari)} · ${d.judul}`),'Belum ada agenda.')}
+ ${kartu('Ekskul untuk kelasmu',eks&&eks.filter(d=>!d.kelas?.length||d.kelas.includes(x.kelas)),d=>esc(`${d.nama} · ${d.hari||'-'}`),'Belum ada.')}`}`;
+ $('#ps-muat').onclick=()=>portalSiswa(u);
+ $('#ps-keluar').onclick=async()=>{await db.logout();location.reload()};
+ if(x){const l=mjSusun(jad||[]).filter(j=>j.kelas===x.kelas),t=$('#ps-jam');mjJalan(()=>t.innerHTML=mjIsi(l,''),t)}
+}
 /* ===== LOGIN ===== */
 /* NIP / PEG ID disimpan di Firebase sebagai alamat buatan (tanpa kotak surat) */
 const DOMAIN_ID='@manajemensekolah-564bb.firebaseapp.com';
@@ -859,7 +920,7 @@ async function buatID(id,pass){
 async function resetSandi(x){
  const id=idLogin(x.email),pass=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
  const baru=await buatID(id,pass);
- await db.set('users',baru.uid,{nama:x.nama,email:baru.email,role:x.role,pid:x.pid||x.id,...(db.demo?{pass}:{})});
+ await db.set('users',baru.uid,{nama:x.nama,email:baru.email,role:x.role,pid:x.pid||x.id,...(x.siswaId?{siswaId:x.siswaId}:{}),...(db.demo?{pass}:{})});
  await db.del('users',x.id);
  await akun();
  const d=$('#dlg');d.innerHTML=`<h1>Sandi baru</h1><p>${esc(x.nama)} (${esc(ROLE[x.role])})</p><p>Login: <b>${esc(id)}</b></p><p class="sandi">${pass}</p><p class="ket">Catat atau kirim sekarang. Sandi ini tidak ditampilkan lagi.</p><button id="batal">Selesai</button>`;
@@ -871,14 +932,14 @@ $('#lb').onclick=e=>{const r=e.target.dataset.demo;if(r){$('#em').value=r+'@seko
 async function masuk(){
  const pw=$('#pw').value;
  try{const em=await alamatMasuk($('#em').value);if(!db.demo)return await db.login(em,pw);
-  const u=(await db.list('users')).find(x=>x.email===em&&x.pass===pw);if(!u)throw 0;start({uid:u.pid||u.id,nama:u.nama,role:u.role})}
+  const u=(await db.list('users')).find(x=>x.email===em&&x.pass===pw);if(!u)throw 0;start({uid:u.pid||u.id,nama:u.nama,role:u.role,siswaId:u.siswaId})}
  catch{$('#err').textContent='Email/NIP/PEG ID atau kata sandi salah, atau koneksi bermasalah.'}
 }
 $('#go').onclick=masuk;$('#pw').onkeydown=e=>{if(e.key==='Enter')masuk()};
 let refresh,dirty,deb,subs=[];
 function live(c,d){if(typeof c==='string'){cache[c]=d;if(c==='pengaturan')muatJam()}if(user){jadwalCek();tandaiPengumuman()}clearTimeout(deb);deb=setTimeout(()=>{const a=document.activeElement;if(user&&!dirty&&!$('#dlg').open&&!/INPUT|SELECT|TEXTAREA/.test(a?.tagName))refresh?.()},400)}
 addEventListener('storage',live);
-function start(u){user=u;asli=null;document.body.classList.remove('tiru');$('#tiru').hidden=true;$('#bel').hidden=false;cache={};subs.forEach(f=>f());subs=db.watch?db.watch(live):[];$('#login').hidden=true;$('#app').hidden=false;
+function start(u){if(u.role==='siswa')return portalSiswa(u);user=u;asli=null;document.body.classList.remove('tiru');$('#tiru').hidden=true;$('#bel').hidden=false;cache={};subs.forEach(f=>f());subs=db.watch?db.watch(live):[];$('#login').hidden=true;$('#app').hidden=false;
  $('#who').innerHTML=`<b>${esc(u.nama)}</b><small>${ROLE[u.role]}</small>`;$('#av').textContent=(u.nama||'?')[0].toUpperCase();go('beranda');mulaiNotif()}
 
 /* ===== AKUN (hanya operator) ===== */
@@ -902,7 +963,7 @@ async function akunForm(role,g){
   }catch(er){btn.disabled=false;alert('Gagal: '+(er.code==='auth/email-already-in-use'?'Email / NIP / PEG ID ini sudah terdaftar. Pakai yang lain.':er.message))}};
 }
 /* akun ganda = nama dan peran sama. Operator + guru milik orang yang sama BUKAN ganda */
-const kunciAkun=x=>x.role+'|'+namaKunci(x.nama||'').replace(/[^a-z]/g,'');
+const kunciAkun=x=>x.role+'|'+namaKunci(x.nama||'').replace(/[^a-z]/g,'')+(x.siswaId||'');
 const idAkun=x=>x.pid||x.id;
 async function cariGanda(u){
  const [guru,absen]=await Promise.all([db.list('guru'),db.list('absen')]),grup={};
@@ -1082,7 +1143,7 @@ const GRUP=[['🕘','Kehadiran',['hadir','absen','murid','piket']],['📚','Pemb
 const ATUR=['identitas','atur','akun','tugas','amalp','kelas','cadangan'];
 const grupBuka=new Set();
 GRUP.find(g=>g[2].includes('jadwal'))?.[2].push('statuskelas','ekskul','agenda','mengajar');
-GRUP.find(g=>g[2].includes('siswa'))?.[2].push('izin');
+GRUP.find(g=>g[2].includes('siswa'))?.[2].push('izin','akunsiswa');
 function susunMenu(p){
  const menu=MENU[user.role],tombol=([k,v])=>`<button data-p="${k}" class="${k===p?'on':''}">${ico(k)}${v}</button>`;
  const dikenal=[...GRUP.flatMap(g=>g[2]),...ATUR];
