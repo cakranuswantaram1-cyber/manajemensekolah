@@ -3188,7 +3188,7 @@ function izPasang(x,sid,izin,gambar){
   if(o.sampai<o.dari)return alert('Tanggal "sampai" tidak boleh sebelum "dari".');
   if((new Date(o.sampai)-new Date(o.dari))/864e5>13)return alert('Satu pengajuan paling lama 14 hari.');
   if(o.ket.trim().length<10||!o.pengirim.trim())return alert('Lengkapi alasan dan nama orang tua.');
-  const data={status:o.status,dari:o.dari,sampai:o.sampai,ket:o.ket.trim(),pengirim:o.pengirim.trim(),jenis:'izin',siswaId:sid,nama:x.nama,kelas:x.kelas,persetujuan:'Menunggu',uid:user.uid,dibuat:new Date().toISOString()},id='izin_'+uuid();
+  const data={status:o.status,dari:o.dari,sampai:o.sampai,ket:o.ket.trim(),pengirim:o.pengirim.trim(),jenis:'izin',siswaId:sid,nama:x.nama,kelas:x.kelas,persetujuan:'Menunggu',uid:sid,dibuat:new Date().toISOString()},id='izin_'+uuid();
   b.disabled=true;
   try{await db.set('sekolah',id,data);izin.push({...data,id});alert('Terkirim. Menunggu persetujuan wali kelas.');gambar()}catch(er){b.disabled=false;alert('Gagal mengirim: '+er.message)}};
 }
@@ -3211,7 +3211,7 @@ async function izPanel(rows,siswa){
 }
 document.head.insertAdjacentHTML('beforeend',`<style>
 .iz-atas{display:flex;justify-content:space-between;align-items:center;gap:8px}.iz-atas em{font-style:normal;font-size:11px;font-weight:800;color:#fff;padding:4px 10px;border-radius:99px}.iz-tolak{padding:8px 10px;border-radius:10px;background:#fdecea;color:#8c2a22}
-.iz-form{display:block;padding:16px;margin-bottom:12px;border-radius:20px;background:#fff;color:#14261f;border-top:5px solid #16906a}.iz-form label{display:block;margin-top:10px}.iz-form input:not([type=checkbox]),.iz-form select,.iz-form textarea{width:100%;box-sizing:border-box}.iz-form .iz-cek{display:flex;gap:10px;align-items:flex-start;font-size:13px}.iz-form button{width:100%;margin-top:12px}
+.iz-form{display:block;padding:16px;margin-bottom:12px;border-radius:20px;background:#fff;color:#14261f;border-top:5px solid #16906a}.iz-form label{display:block;margin-top:10px}.iz-form input:not([type=checkbox]),.iz-form select,.iz-form textarea{width:100%;box-sizing:border-box}.iz-form .iz-cek{display:flex;gap:10px;align-items:flex-start;font-size:13px}.iz-form button{width:100%;margin-top:12px}.iz-form .iz-cek input{flex:none;width:22px;height:22px;margin:2px 0 0;padding:0}.iz-form .iz-cek{justify-content:flex-start}
 .iz-kartu{border-left:5px solid #e0a020}.iz-kali{display:flex;gap:6px;margin:8px 0}.iz-kali span{padding:5px 10px;border-radius:99px;background:#fff1cc;color:#5c4200;font-size:12px;font-weight:800}.iz-aksi{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.iz-aksi a{width:100%;text-align:center;padding:11px;border-radius:12px;background:#1fab5f;color:#fff;font-weight:800;text-decoration:none}.iz-aksi button{flex:1}
 @media(prefers-reduced-motion:no-preference){.iz-kartu,.iz-form{animation:izNaik .45s ease-out backwards;animation-delay:calc(var(--i,0)*80ms)}}@keyframes izNaik{from{opacity:0;transform:translateY(16px)}}
 </style>`);
