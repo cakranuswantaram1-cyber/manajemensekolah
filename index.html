@@ -2982,7 +2982,11 @@ ICON.tugaskelas='M6 3h12v18H6zM9 8h6M9 12h6M9 16h3';
 for(const r of['operator','kepsek','guru'])MENU[r].push(['tugaskelas','Tugas & Materi']);
 const TG_TIPE=['PR','Tugas','Materi sampai'];
 const tgUrut=(a,b)=>b.tanggal.localeCompare(a.tanggal)||String(b.dibuat||'').localeCompare(a.dibuat||'');
-const tgIsi=d=>`<b>${esc(d.tipe)} · ${esc(d.mapel)}</b><small>${esc(tglID(d.tanggal))} · ${esc(d.oleh)}</small><p style="white-space:pre-wrap;margin:6px 0">${esc(d.isi)}</p>${d.batas?`<small><b>Dikumpulkan: ${esc(tglID(d.batas))}</b></small>`:''}`;
+const tgHue=m=>{const n=String(m).toLowerCase();return/mat/.test(n)?217:/indo/.test(n)?354:/ipa|sains/.test(n)?152:/ips/.test(n)?28:/ingg/.test(n)?262:/arab|qur|fiq|akid|ski|agama/.test(n)?168:[...n].reduce((a,c)=>a+c.charCodeAt(0)*7,0)%360};
+const tgSisa=t=>{const n=Math.round((new Date(t+'T00:00')-new Date(today()+'T00:00'))/864e5);return n<0?['Sudah lewat','lewat']:n===0?['Kumpulkan hari ini','mepet']:n===1?['Besok dikumpulkan','mepet']:[n+' hari lagi','']};
+const tgIsi=d=>{const w=d.batas&&tgSisa(d.batas),ik=d.tipe==='PR'?'🏠':d.tipe==='Tugas'?'✏️':'📖';
+ return`<div class="tg" style="--h:${tgHue(d.mapel)}"><div class="tg-kepala"><i>${ik}</i><div><b>${esc(d.mapel)}</b><span>${esc(d.oleh)}</span></div><em>${esc(d.tipe)}</em></div><p>${esc(d.isi)}</p><div class="tg-kaki"><span>${esc(tglID(d.tanggal))}</span>${w?`<strong class="${w[1]}" title="${esc(tglID(d.batas))}">⏳ ${w[0]} · ${esc(tglID(d.batas))}</strong>`:''}</div></div>`};
+const tgDaftar=(l,n)=>!l?'<div class="ps-b">Data gagal dimuat.</div>':l.length?[...l].sort(tgUrut).slice(0,n).map((d,i)=>`<div class="tg-wadah" style="--i:${i}">${tgIsi(d)}</div>`).join(''):'<div class="ps-b tg-kosong"><i>🎉</i><b>Belum ada tugas</b><small>Selamat beristirahat dan tetap semangat belajar.</small></div>';
 let tgKelas='';
 async function menuTugasKelas(){
  refresh=()=>menuTugasKelas();
@@ -3354,6 +3358,30 @@ const PS_CSS=`#portal{max-width:640px;margin:0 auto;padding:0 0 96px}#portal>hea
  .jd-kartu>i{animation:jdApung 3s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-.6s)}@keyframes jdApung{to{transform:translateY(-4px) rotate(6deg)}}
  .jd-jeda i{display:inline-block;animation:goyang 2.4s ease-in-out infinite}
  .jd.jalan .jd-titik::after{animation:jdNadi 1.4s ease-out infinite}@keyframes jdNadi{from{box-shadow:0 0 0 0 hsl(var(--h) 60% 45%/.6)}to{box-shadow:0 0 0 12px transparent}}}
+
+.tg{position:relative;overflow:hidden;border-radius:20px;padding:14px;margin-bottom:8px;background:linear-gradient(140deg,hsl(var(--h) 85% 95%),#fff 65%);border:1px solid hsl(var(--h) 55% 86%);box-shadow:0 12px 24px -16px hsl(var(--h) 70% 30%/.55);color:#14261f}
+.tg::after{content:'';position:absolute;width:110px;height:110px;border-radius:50%;right:-45px;top:-55px;background:hsl(var(--h) 75% 55%/.14)}
+.tg-kepala{display:flex;gap:11px;align-items:center}.tg-kepala>i{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-style:normal;font-size:23px;background:linear-gradient(145deg,hsl(var(--h) 65% 42%),hsl(var(--h) 75% 62%))}
+.tg-kepala div{flex:1;min-width:0}.tg-kepala b{display:block;font-size:16px}.tg-kepala span{font-size:11.5px;opacity:.65}.tg-kepala em{position:relative;z-index:1;font-style:normal;font-size:11px;font-weight:800;padding:4px 10px;border-radius:99px;color:#fff;background:hsl(var(--h) 60% 38%)}
+.tg p{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;padding:10px 12px;border-radius:12px;background:#ffffffc9;border-left:4px solid hsl(var(--h) 65% 48%)}
+.tg-kaki{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;font-size:11.5px}.tg-kaki strong{padding:5px 10px;border-radius:99px;background:#e3f4ec;color:#0f6b4f}.tg-kaki .mepet{background:#ffefd0;color:#8a5200}.tg-kaki .lewat{background:#eee;color:#666}
+#portal .tg-kosong{text-align:center;padding:26px}#portal .tg-kosong i{display:block;font-size:38px;font-style:normal}
+#portal h3{display:flex;align-items:center;gap:8px;margin:22px 0 10px}#portal h3::before{content:'';width:5px;height:18px;border-radius:9px;background:linear-gradient(#e0ab35,#16906a)}
+#portal .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}#portal .tiles button{--h:217;border-radius:20px;background:#fff;box-shadow:0 10px 20px -16px #0b4a37;transition:transform .15s}
+#portal .tiles button:nth-child(2){--h:262}#portal .tiles button:nth-child(3){--h:152}#portal .tiles button:nth-child(4){--h:28}#portal .tiles button:nth-child(5){--h:338}#portal .tiles button:nth-child(6){--h:190}#portal .tiles button:nth-child(7){--h:45}
+#portal .tiles svg{box-sizing:content-box;width:24px;height:24px;padding:11px;border-radius:16px;stroke:#fff;fill:none;background:linear-gradient(145deg,hsl(var(--h) 65% 42%),hsl(var(--h) 75% 62%))}
+#portal .tiles button:active,#ps-tab button:active{transform:scale(.92)}
+#portal .ps-st div{background:linear-gradient(#fff 55%,color-mix(in srgb,currentColor 12%,#fff));border-bottom:4px solid currentColor}
+#ps-tab button{border-radius:16px;transition:.2s}#ps-tab button.on{background:#e3f4ec}
+@media(prefers-reduced-motion:no-preference){
+#ps-isi>*,#portal .tiles button{animation:psNaik .5s cubic-bezier(.2,.8,.3,1.2) backwards}
+#ps-isi>:nth-child(2){animation-delay:.08s}#ps-isi>:nth-child(n+3){animation-delay:.16s}
+#ps-isi>.tg-wadah{animation-delay:calc(var(--i)*90ms + .12s)}
+#portal .tiles button:nth-child(2){animation-delay:.06s}#portal .tiles button:nth-child(3){animation-delay:.12s}#portal .tiles button:nth-child(4){animation-delay:.18s}#portal .tiles button:nth-child(n+5){animation-delay:.24s}
+.tg-kepala>i,#portal .tg-kosong i{animation:psApung 2.6s ease-in-out infinite alternate}.tg-kaki .mepet{animation:psDenyut 1.2s ease-in-out infinite alternate}
+#ps-tab button.on svg{animation:psPop .45s cubic-bezier(.2,.8,.3,1.6)}
+}
+@keyframes psNaik{from{opacity:0;transform:translateY(18px) scale(.96)}}@keyframes psApung{to{transform:translateY(-4px) rotate(7deg)}}@keyframes psDenyut{to{transform:scale(1.05)}}@keyframes psPop{from{transform:scale(.5)}}
 `;
 const IKON_MAPEL=[[/upacara/i,'🚩'],[/matemat/i,'📐'],[/indonesia/i,'📖'],[/pancasila/i,'🦅'],[/sbdp|seni/i,'🎨'],[/cirebon/i,'🎭'],[/arab/i,'🕌'],[/quran/i,'📗'],[/akidah/i,'🤲'],[/fikih/i,'🕋'],[/penjas/i,'⚽'],[/inggris/i,'🔤'],[/ipas/i,'🔬'],[/ski/i,'📜']];
 const ikonMapel=m=>(IKON_MAPEL.find(x=>x[0].test(m))||[0,'📘'])[1];
@@ -3401,8 +3429,8 @@ async function portalSiswa(u,dariOperator){
   beranda:()=>`<div style="${mjGaya}"><small>Assalamu’alaikum,</small><h2 style="margin:2px 0">${esc(x.nama)}</h2><small>Kelas ${esc(x.kelas)}</small></div>
    <div style="${mjGaya}"><b>⏱ Pelajaran saat ini</b><div id="ps-jam"></div></div>
    <div class="tiles">${Object.keys(PS_MENU).slice(1).map(m=>`<button data-ps="${m}">${ico(m)}${PS_MENU[m]}</button>`).join('')}</div>
-   <h3>Tugas &amp; materi terbaru</h3>${daftar(tugas&&[...tugas].sort(tgUrut).slice(0,3),tgIsi,'Belum ada tugas.')}<h3>Kehadiranku</h3>${rekap()}<h3>Pengumuman terbaru</h3>${berita(2)}`,
-  tugaskelas:()=>`<h1>Tugas &amp; Materi</h1>${daftar(tugas&&[...tugas].sort(tgUrut).slice(0,30),tgIsi,'Belum ada tugas.')}`,
+   <h3>Tugas &amp; materi terbaru</h3>${tgDaftar(tugas,3)}<h3>Kehadiranku</h3>${rekap()}<h3>Pengumuman terbaru</h3>${berita(2)}`,
+  tugaskelas:()=>`<h1>Tugas &amp; Materi</h1>${tgDaftar(tugas,30)}`,
   jadwal:()=>jadwalSiswa(jad,x.kelas,hari),
   hadir:()=>`<h1>Kehadiran</h1>${rekap()}${daftar(absen&&absen.filter(a=>a.status!=='Hadir').sort((a,b)=>b.tanggal.localeCompare(a.tanggal)),a=>`<b>${esc(a.status)}</b><small>${esc(tglID(a.tanggal))}</small>${esc(a.ket||'')}`,'Tidak ada catatan sakit, izin, atau alpa.')}`,
   izin:()=>`<h1>Izin &amp; Sakit</h1>${daftar(izin&&[...izin].sort((a,b)=>b.dari.localeCompare(a.dari)),d=>`<b>${esc(d.status)}</b><small>${esc(tglID(d.dari))} s.d. ${esc(tglID(d.sampai))}</small>${esc(d.ket||'')}`,'Belum ada.')}`,
