@@ -3057,18 +3057,25 @@ function chDaftar(w,kontak,cari=''){
 }
 function chBuka(k){
  $('#obrolan')?.remove();
- document.body.insertAdjacentHTML('beforeend',`<div id="obrolan"><div class="ch-atas"><button type="button" aria-label="Kembali">←</button><div><b>${esc(k.nama)}</b><small>${esc(k.sub)}</small></div></div><div class="ch-isi"></div><form><textarea rows="1" maxlength="1000" placeholder="Ketik pesan" aria-label="Pesan"></textarea><button aria-label="Kirim">➤</button></form></div>`);
- const o=$('#obrolan'),isi=o.querySelector('.ch-isi'),t=o.querySelector('textarea'),saya=chSisi(k);let jml=-1;
+ document.body.insertAdjacentHTML('beforeend',`<div id="obrolan"><div class="ch-atas"><button type="button" aria-label="Kembali">←</button><div><b>${esc(k.nama)}</b><small>${esc(k.sub)}</small></div><button type="button" class="ch-hapus" aria-label="Hapus semua obrolan" hidden>🗑️</button></div><div class="ch-isi"></div><form><textarea rows="1" maxlength="1000" placeholder="Ketik pesan" aria-label="Pesan"></textarea><button aria-label="Kirim">➤</button></form></div>`);
+ const o=$('#obrolan'),isi=o.querySelector('.ch-isi'),t=o.querySelector('textarea'),saya=chSisi(k);let jml=-1,tanda;
+ const tid=k.guru+'_'+k.siswaId,utas=()=>chData.filter(m=>m.guru===k.guru&&m.siswaId===k.siswaId);
+ const pemula=()=>(tanda||utas()[0]?.dari)===saya,hapus=o.querySelector('.ch-hapus');
+ const catat=()=>db.set('chat_mulai',tid,{guru:k.guru,siswaId:k.siswaId,dari:saya}).then(()=>{tanda=saya});
+ db.satu('chat_mulai',tid).then(d=>{tanda=d?.dari;chRuang?.()}).catch(()=>{});
+ hapus.onclick=async()=>{if(!confirm('Hapus SEMUA obrolan ini? Terhapus juga di penerima.'))return;hapus.disabled=true;
+  try{if(!tanda)await catat();for(const m of utas())await db.del('chat',m.id);await db.del('chat_mulai',tid);tanda=null;o.remove();chRuang=null;chGambar?.()}
+  catch(er){hapus.disabled=false;alert('Gagal menghapus: '+er.message)}};
  o.querySelector('.ch-atas button').onclick=()=>{o.remove();chRuang=null};
- chRuang=()=>{const p=chData.filter(m=>m.guru===k.guru&&m.siswaId===k.siswaId);
-  isi.innerHTML=p.map(m=>`<div class="ch-b ${m.dari===saya?'saya':''}"${m.dari===saya?` data-m="${esc(m.id)}"`:''}>${esc(m.teks)}<small>${chJam(m.waktu)}${m.dari===saya?` <s class="${m.dibaca?'biru':''}">${m.dibaca?'✓✓':'✓'}</s>`:''}</small></div>`).join('')||'<p>Mulai percakapan dengan salam 👋</p>';
+ chRuang=()=>{const p=utas(),bisa=pemula();hapus.hidden=!bisa||!p.length;
+  isi.innerHTML=p.map(m=>`<div class="ch-b ${m.dari===saya?'saya':''}"${bisa?` data-m="${esc(m.id)}"`:''}>${esc(m.teks)}<small>${chJam(m.waktu)}${m.dari===saya?` <s class="${m.dibaca?'biru':''}">${m.dibaca?'✓✓':'✓'}</s>`:''}</small></div>`).join('')||'<p>Mulai percakapan dengan salam 👋</p>';
   if(chGalat)isi.insertAdjacentHTML('beforeend',`<p>⚠️ Pesan gagal dimuat: ${esc(chGalat)}</p>`);
   if(p.length!==jml){jml=p.length;isi.scrollTop=isi.scrollHeight}
   for(const m of p)if(m.dari!==saya&&!m.dibaca){m.dibaca=true;db.set('chat',m.id,{dibaca:true}).catch(()=>{})}};
  isi.onclick=async e=>{const b=e.target.closest('[data-m]');if(!b||!confirm('Hapus pesan ini untuk semua?'))return;
-  try{await db.del('chat',b.dataset.m)}catch(er){alert('Gagal menghapus: '+er.message)}};
- o.querySelector('form').onsubmit=async e=>{e.preventDefault();const teks=t.value.trim();if(!teks)return;t.value='';t.focus();
-  try{await db.set('chat',uuid(),{guru:k.guru,siswaId:k.siswaId,dari:saya,teks,waktu:Date.now(),dibaca:false})}catch(er){t.value=teks;alert('Gagal mengirim: '+er.message)}};
+  try{if(!tanda)await catat();await db.del('chat',b.dataset.m)}catch(er){alert('Gagal menghapus: '+er.message)}};
+ o.querySelector('form').onsubmit=async e=>{e.preventDefault();const teks=t.value.trim();if(!teks)return;t.value='';t.focus();const baru=!utas().length;
+  try{await db.set('chat',uuid(),{guru:k.guru,siswaId:k.siswaId,dari:saya,teks,waktu:Date.now(),dibaca:false});if(baru)catat().catch(()=>{})}catch(er){t.value=teks;alert('Gagal mengirim: '+er.message)}};
  chRuang();chTanda();chPas();
 }
 function chPas(){
@@ -3076,6 +3083,12 @@ function chPas(){
  Object.assign(o.style,{height:v.height+'px',top:v.offsetTop+'px',bottom:'auto'});
  const i=o.querySelector('.ch-isi');i.scrollTop=i.scrollHeight}
 window.visualViewport?.addEventListener('resize',chPas);window.visualViewport?.addEventListener('scroll',chPas);
+let chKontakSudah;
+async function chKontak(){
+ if(chKontakSudah)return;chKontakSudah=true;
+ const [guru,ada]=await Promise.all([db.list('guru'),db.list('kontak_guru')]),id=new Set(ada.map(x=>x.id));
+ for(const g of guru)if(g.akunId&&!id.has(g.akunId))await db.set('kontak_guru',g.akunId,{nama:g.nama,peran:'guru'});
+}
 async function menuChat(){
  refresh=null;
  if(user.tiru){$('#view').innerHTML='<h1>Obrolan</h1><div class="card">Obrolan bersifat pribadi, hanya bisa dibuka oleh guru yang bersangkutan.</div>';return}
@@ -3094,7 +3107,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #ch-cari{width:100%;margin-bottom:10px}
 .ch-item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;color:#14261f;border:1px solid #e1e9e5;border-radius:16px;padding:11px;margin-bottom:8px}.ch-item>i{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;background:linear-gradient(145deg,#0f6b4f,#2fbf8f)}.ch-item span{flex:1;min-width:0}.ch-item b,.ch-item small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.ch-item small{opacity:.65}.ch-item em{font-style:normal;font-size:11px;text-align:right}.ch-item u{display:block;margin:4px 0 0 auto;width:20px;line-height:20px;border-radius:50%;background:#1fab6b;color:#fff;text-align:center;text-decoration:none}
 #obrolan{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;max-width:640px;height:100dvh;margin:0 auto;background:#efe7dc;color:#14261f}
-.ch-atas{display:flex;gap:10px;align-items:center;padding:10px;background:#0b5a43;color:#fff}.ch-atas button{background:none;border:0;color:#fff;font-size:22px}.ch-atas small{display:block;opacity:.8}
+.ch-atas{display:flex;gap:10px;align-items:center;padding:10px;background:#0b5a43;color:#fff}.ch-atas button{background:none;border:0;color:#fff;font-size:22px}.ch-atas small{display:block;opacity:.8}.ch-atas .ch-hapus{margin-left:auto;font-size:20px}
 .ch-isi{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}.ch-isi p{margin:auto;opacity:.6}.ch-isi>:first-child{margin-top:auto}
 .ch-b{align-self:flex-start;max-width:82%;padding:8px 11px;border-radius:4px 14px 14px 14px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 2px #0002}.ch-b.saya{align-self:flex-end;border-radius:14px 4px 14px 14px;background:#d8fdd2}.ch-b small{display:block;text-align:right;font-size:10px;opacity:.6}.ch-b s{text-decoration:none}.ch-b s.biru{color:#0a7cd6;font-weight:800}
 #obrolan form{display:flex;gap:8px;align-items:flex-end;padding:8px 8px calc(8px + env(safe-area-inset-bottom));margin:0}#obrolan textarea{flex:1;min-width:0;resize:none;border:0;border-radius:22px;padding:12px 16px;font:inherit;background:#fff;color:#14261f}#obrolan form button{flex:none;width:46px;height:46px;border-radius:50%;padding:0;background:#0f8a63;color:#fff;border:0}
@@ -3515,7 +3528,7 @@ async function portalSiswa(u,dariOperator){
    <div class="tiles">${Object.keys(PS_MENU).slice(1).filter(m=>m!=='chat'||!dariOperator).map(m=>`<button data-ps="${m}">${ico(m)}${PS_MENU[m]}</button>`).join('')}</div>
    <h3>Tugas &amp; materi terbaru</h3>${tgDaftar(tugas,3)}<h3>Kehadiranku</h3>${rekap()}<h3>Pengumuman terbaru</h3>${berita(2)}`,
   tugaskelas:()=>`<h1>Tugas &amp; Materi</h1>${tgDaftar(tugas,30)}`,
-  chat:()=>'<h1>Obrolan</h1><div id="ch-daftar"></div>',
+  chat:()=>'<h1>Obrolan</h1><input id="ch-cari" placeholder="Cari guru atau kepala sekolah" aria-label="Cari kontak"><div id="ch-daftar"></div>',
   jadwal:()=>jadwalSiswa(jad,x.kelas,hari),
   hadir:()=>`<h1>Kehadiran</h1>${rekap()}${daftar(absen&&absen.filter(a=>a.status!=='Hadir').sort((a,b)=>b.tanggal.localeCompare(a.tanggal)),a=>`<b>${esc(a.status)}</b><small>${esc(tglID(a.tanggal))}</small>${esc(a.ket||'')}`,'Tidak ada catatan sakit, izin, atau alpa.')}`,
   izin:()=>`<h1>Izin &amp; Sakit</h1>${daftar(izin&&[...izin].sort((a,b)=>b.dari.localeCompare(a.dari)),d=>`<b>${esc(d.status)}</b><small>${esc(tglID(d.dari))} s.d. ${esc(tglID(d.sampai))}</small>${esc(d.ket||'')}`,'Belum ada.')}`,
@@ -3531,7 +3544,8 @@ async function portalSiswa(u,dariOperator){
   el.querySelectorAll('[data-hari]').forEach(b=>b.onclick=()=>{hari=b.dataset.hari;gambar()});
   $('#ps-keluar').onclick=async()=>{chBerhenti();clearInterval(mjTimer);if(dariOperator){el.remove();$('#app').hidden=false;return menuAkunSiswa()}await db.logout();location.reload()};
   if(hal==='jadwal'){jadwalKini();mjTimer=setInterval(jadwalKini,15000)}
-  chGambar=hal==='chat'?()=>{const w=$('#ch-daftar');if(w)chDaftar(w,kg.map(g=>{const mp=[...new Set((jad||[]).filter(j=>j.kelas===x.kelas&&samaNama(j.pengajar,g.nama)).map(j=>j.mapel))];return{nama:g.nama,sub:g.peran==='kepsek'?'Kepala Sekolah':mp.join(', ')||'Guru',guru:g.id,siswaId:sid,utama:true}}))}:null;
+  chGambar=hal==='chat'?()=>{const w=$('#ch-daftar');if(w)chDaftar(w,kg.map(g=>{const mp=[...new Set((jad||[]).filter(j=>j.kelas===x.kelas&&samaNama(j.pengajar,g.nama)).map(j=>j.mapel))];return{nama:g.nama,sub:g.peran==='kepsek'?'Kepala Sekolah':mp.join(', ')||'Guru',guru:g.id,siswaId:sid,utama:true}}),$('#ch-cari').value)}:null;
+  if($('#ch-cari'))$('#ch-cari').oninput=()=>chGambar?.();
   chGambar?.();chTanda();
   const t=$('#ps-jam');if(t){const l=mjSusun(jad||[]).filter(j=>j.kelas===x.kelas);mjJalan(()=>t.innerHTML=mjIsi(l,''),t)}
  };
@@ -3894,6 +3908,7 @@ async function go(p){
  tandaiPengumuman();
  if((user.role==='guru'||user.role==='kepsek')&&!user.tiru){db.set('kontak_guru',user.uid,{nama:user.nama,peran:user.role}).catch(()=>{});
   chSiap(user.uid,user.role==='guru'?[['guru',user.uid],['siswaId',user.uid]]:[['guru',user.uid]])}else chBerhenti();
+ if(user.role==='operator'&&!user.tiru)chKontak().catch(()=>{});
  chTanda();
 }
 $('#burger').onclick=()=>$('#app').classList.toggle('open');
