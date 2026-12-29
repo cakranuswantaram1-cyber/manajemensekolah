@@ -3216,7 +3216,63 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @media(prefers-reduced-motion:no-preference){.iz-kartu,.iz-form{animation:izNaik .45s ease-out backwards;animation-delay:calc(var(--i,0)*80ms)}}@keyframes izNaik{from{opacity:0;transform:translateY(16px)}}
 </style>`);
 
-const MENU_BARU={gaji:menuGaji,chat:menuChat,tugaskelas:menuTugasKelas,jurnal:menuJurnal,statuskelas:menuStatusKelas,akunsiswa:menuAkunSiswa,mengajar:menuMengajar,izin:()=>menuSekolah('izin'),barang:()=>menuSekolah('barang'),agenda:()=>menuSekolah('agenda'),ekskul:menuEkskul,nilai:menuNilai,kontak:menuKontak,cadangan:menuCadangan};
+/* ----- Pembelian LKS & Acara (tagihan, bayar, respon) ----- */
+ICON.lks='M4 5h7v15H4zM13 5h7v15h-7z';ICON.acara='M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M12 13v4M10 15h4';
+for(const r of['operator','kepsek','guru'])MENU[r].push(['lks','Pembelian LKS'],['acara','Acara']);
+const tbSt=(t,b,r)=>{const d=b?.dibayar||0;return d>=t.biaya?['Lunas','#0f7a55']:d>0?['Cicil','#b97a00']:r?.jawab==='tidak'?[t.jenis==='LKS'?'Tidak beli':'Tidak ikut','#6b7a73']:['Belum bayar','#b3352b']};
+const tbBar=(n,m)=>`<div class="tb-bar"><s style="width:${m?Math.min(100,n/m*100):0}%"></s></div>`;
+const tbKepala=(t,isi)=>`<div class="tb-atas"><i>${t.jenis==='LKS'?'📚':'🎪'}</i><span><b>${esc(t.nama)}</b><small>${esc(t.kategori||t.jenis)} · ${t.kelas==='Semua'?'Semua kelas':'Kelas '+esc(t.kelas)} · ${rp(t.biaya)}</small>${t.tanggal?`<small>📅 ${esc(tglID(t.tanggal))}</small>`:''}${t.batas?`<small>⏳ Batas bayar ${esc(tglID(t.batas))}</small>`:''}</span>${isi||''}</div>${t.ket?`<p>${esc(t.ket)}</p>`:''}`;
+let tbBuka='';
+async function menuTagihan(jenis){
+ const hal=jenis.toLowerCase();refresh=null;let semua,bayar,respon,siswa,wali;
+ try{[semua,bayar,respon,siswa,wali]=await Promise.all([db.cari('tagihan',{jenis}),db.list('bayar'),db.list('respon'),db.list('siswa'),kelasWali()])}catch(e){$('#view').innerHTML=`<h1>${jenis}</h1>`+galatAturan(e);return}
+ if(page!==hal)return;
+ const op=user.role==='operator',guru=user.role==='guru',kelola=op||(guru&&wali.length>0);
+ const B=new Map(bayar.map(x=>[x.id,x])),R=new Map(respon.map(x=>[x.id,x]));
+ const anggota=t=>siswa.filter(z=>(t.kelas==='Semua'||z.kelas===t.kelas)&&(!guru||wali.includes(z.kelas))).sort((a,b)=>a.kelas.localeCompare(b.kelas)||a.nama.localeCompare(b.nama));
+ const hitung=t=>{let masuk=0,target=0,lunas=0;const l=anggota(t);for(const z of l){const id=t.id+'_'+z.id,d=B.get(id)?.dibayar||0;masuk+=d;if(d||R.get(id)?.jawab!=='tidak')target+=t.biaya;if(d>=t.biaya)lunas++}return{masuk,target,lunas,n:l.length}};
+ const daftar=semua.filter(t=>!guru||t.kelas==='Semua'&&wali.length||wali.includes(t.kelas)).sort((a,b)=>String(b.dibuat).localeCompare(a.dibuat));
+ const t=daftar.find(x=>x.id===tbBuka),ulang=()=>menuTagihan(jenis);
+ const simpan=async f=>{try{await f();await ulang()}catch(e){alert('Gagal: '+e.message)}};
+ if(!t){
+  const tot=daftar.map(hitung);
+  $('#view').innerHTML=`<h1>${jenis==='LKS'?'Pembelian LKS':'Acara'}</h1><div class="tb-hero"><small>Terkumpul</small><strong>${rp(tot.reduce((n,h)=>n+h.masuk,0))}</strong><span>dari ${rp(tot.reduce((n,h)=>n+h.target,0))}</span></div>${kelola?`<button id="tb-baru">+ Buat ${jenis}</button>`:''}`+(daftar.map((t,i)=>{const h=tot[i];return`<div class="tb-kartu" style="--i:${i}" data-buka="${esc(t.id)}">${tbKepala(t)}${tbBar(h.masuk,h.target)}<small>${h.lunas}/${h.n} lunas · ${rp(h.masuk)}</small></div>`}).join('')||`<div class="card">Belum ada data.${guru&&!wali.length?' Menu ini untuk wali kelas.':''}</div>`);
+  $('#view').querySelectorAll('[data-buka]').forEach(c=>c.onclick=()=>{tbBuka=c.dataset.buka;ulang()});
+  if($('#tb-baru'))$('#tb-baru').onclick=()=>{const d=$('#dlg'),kls=op?['Semua',...KELAS]:wali;
+   d.innerHTML=`<form><h1>Buat ${jenis}</h1><label>Nama<input name="nama" required placeholder="${jenis==='LKS'?'LKS Semester Genap':'Perpisahan Kelas 6'}"></label><label>Kelas<select name="kelas">${kls.map(k=>`<option>${k}</option>`).join('')}</select></label>${jenis==='Acara'?`<label>Kategori<select name="kategori">${['Perpisahan','Renang','Wisata','Pentas Seni','Olahraga','Studi Lapangan','Pesantren Kilat','Lainnya'].map(k=>`<option>${k}</option>`).join('')}</select></label><label>Tanggal acara<input name="tanggal" type="date" required></label>`:''}<label>${jenis==='LKS'?'Harga per paket':'Biaya per siswa'}<input name="biaya" type="number" min="1" required></label><label>Batas bayar<input name="batas" type="date"></label><label>Cicilan maksimal<select name="maxCicil">${[1,2,3,4,5].map(n=>`<option value="${n}">${n}x</option>`).join('')}</select></label><label>Keterangan<textarea name="ket" rows="2"></textarea></label><div class="bar"><button>Simpan</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
+   d.showModal();$('#batal').onclick=()=>d.close();
+   d.querySelector('form').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));o.biaya=+o.biaya;o.maxCicil=+o.maxCicil;e.target.querySelector('button').disabled=true;
+    simpan(async()=>{await db.set('tagihan','tg_'+uuid(),{...o,jenis,uid:user.uid,oleh:user.nama,dibuat:new Date().toISOString()});d.close()})}};
+  return}
+ const l=anggota(t),h=hitung(t),milik=op||(guru&&wali.length>0);
+ $('#view').innerHTML=`<button class="s" id="tb-kembali">← Daftar</button><div class="tb-kartu">${tbKepala(t)}${tbBar(h.masuk,h.target)}<small>${h.lunas}/${h.n} lunas · ${rp(h.masuk)} dari ${rp(h.target)}</small></div><div class="bar">${exp}${op||t.uid===user.uid?'<button class="s" id="tb-hapus">Hapus</button>':''}</div>`+l.map((z,i)=>{const id=t.id+'_'+z.id,b=B.get(id),[st,w]=tbSt(t,b,R.get(id)),sisa=t.biaya-(b?.dibayar||0),hp=String(z.hp||'').replace(/\D/g,'').replace(/^0/,'62');
+  return`<div class="tb-siswa" style="--i:${Math.min(i,12)}"><span><b>${esc(z.nama)}</b><small>${esc(z.kelas)} · dibayar ${rp(b?.dibayar||0)}${R.get(id)?' · jawaban: '+(R.get(id).jawab==='ikut'?'ya':'tidak'):''}</small></span><em style="background:${w}">${st}</em>${milik&&(sisa>0||b?.dibayar)?`<div>${sisa>0?`<button data-bayar="${esc(z.id)}">Terima bayar</button>`:''}${b?.riwayat?.length?`<button class="s" data-batal="${esc(z.id)}">Batalkan terakhir</button>`:''}${sisa>0&&hp?`<a target="_blank" rel="noopener" href="https://wa.me/${hp}?text=${encodeURIComponent('Assalamu’alaikum. Sisa pembayaran '+t.nama+' a.n. '+z.nama+' sebesar '+rp(sisa)+'. Terima kasih.')}">💬 Ingatkan</a>`:''}</div>`:''}</div>`}).join('');
+ tools(l.map(z=>{const id=t.id+'_'+z.id,b=B.get(id);return{nama:z.nama,kelas:z.kelas,dibayar:b?.dibayar||0,status:tbSt(t,b,R.get(id))[0]}}),[['nama','Nama'],['kelas','Kelas'],['dibayar','Dibayar'],['status','Status']],t.nama);
+ $('#tb-kembali').onclick=()=>{tbBuka='';ulang()};
+ if($('#tb-hapus'))$('#tb-hapus').onclick=()=>{if(h.masuk)return alert('Sudah ada pembayaran. Batalkan dulu pembayarannya.');if(confirm('Hapus '+t.nama+'?'))simpan(async()=>{await db.del('tagihan',t.id);tbBuka=''})};
+ const catat=(z,riwayat)=>simpan(()=>db.set('bayar',t.id+'_'+z.id,{tagihanId:t.id,siswaId:z.id,kelas:z.kelas,riwayat,dibayar:riwayat.reduce((n,x)=>n+x.jumlah,0)}));
+ $('#view').querySelectorAll('[data-bayar]').forEach(k=>k.onclick=()=>{const z=l.find(z=>z.id===k.dataset.bayar),b=B.get(t.id+'_'+z.id),r=b?.riwayat||[],sisa=t.biaya-(b?.dibayar||0),akhir=r.length+1>=t.maxCicil;
+  const v=prompt(`${z.nama}\nSisa ${rp(sisa)}. Jumlah diterima:`,sisa);if(v===null)return;const n=Number(v);
+  if(!(n>0&&n<=sisa))return alert('Jumlah tidak sesuai sisa tagihan.');if(akhir&&n<sisa)return alert('Ini cicilan terakhir, harus dilunasi.');
+  k.disabled=true;catat(z,[...r,{tgl:today(),jumlah:n,oleh:user.nama}])});
+ $('#view').querySelectorAll('[data-batal]').forEach(k=>k.onclick=()=>{const z=l.find(z=>z.id===k.dataset.batal);if(confirm('Batalkan pembayaran terakhir '+z.nama+'?'))catat(z,B.get(t.id+'_'+z.id).riwayat.slice(0,-1))});
+}
+/* sisi siswa */
+async function tbMuat(sid,kelas){const[a,b,r]=await Promise.all([db.list('tagihan'),db.cari('bayar',{siswaId:sid}),db.cari('respon',{siswaId:sid})]);return{t:a.filter(t=>t.kelas===kelas||t.kelas==='Semua'),B:new Map(b.map(x=>[x.tagihanId,x])),R:new Map(r.map(x=>[x.tagihanId,x]))}}
+function tbSiswa(d,jenis,boleh){
+ const h=`<h1>${jenis==='LKS'?'Pembelian LKS':'Acara Sekolah'}</h1>`;if(!d)return h+'<div class="ps-b">Data gagal dimuat.</div>';
+ return h+(d.t.filter(t=>t.jenis===jenis).map((t,i)=>{const b=d.B.get(t.id),r=d.R.get(t.id),[st,w]=tbSt(t,b,r),n=b?.dibayar||0;
+  return`<div class="tb-kartu" style="--i:${i}">${tbKepala(t,`<em style="background:${w}">${st}</em>`)}${tbBar(n,t.biaya)}<small>Dibayar ${rp(n)} · sisa ${rp(Math.max(0,t.biaya-n))} · cicilan maks ${t.maxCicil}x</small>${(b?.riwayat||[]).map(x=>`<small class="tb-riw">✓ ${esc(tglID(x.tgl))} — ${rp(x.jumlah)}</small>`).join('')}${boleh&&!n?`<div class="tb-jawab">${[['ikut',jenis==='LKS'?'Saya beli':'Saya ikut'],['tidak',jenis==='LKS'?'Tidak beli':'Tidak ikut']].map(([v,l])=>`<button class="${r?.jawab===v?'':'s'}" data-j="${v}" data-t="${esc(t.id)}">${l}</button>`).join('')}</div>`:''}</div>`}).join('')||'<div class="ps-b"><small>Belum ada.</small></div>');
+}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tb-hero{padding:18px;margin-bottom:12px;border-radius:22px;color:#fff;background:linear-gradient(140deg,#083d2d,#1a9a73);border-bottom:4px solid #e0ab35}.tb-hero strong{display:block;font-size:30px}.tb-hero small,.tb-hero span{opacity:.85}
+.tb-kartu,.tb-siswa{padding:14px;margin:10px 0;border-radius:18px;background:#fff;color:#14261f;border:1px solid #e1e9e5}.tb-atas{display:flex;gap:11px;align-items:flex-start}.tb-atas i{font-style:normal;font-size:30px}.tb-atas span{flex:1}.tb-atas b,.tb-atas small{display:block}.tb-atas em,.tb-siswa em{font-style:normal;font-size:11px;font-weight:800;color:#fff;padding:4px 10px;border-radius:99px}
+.tb-bar{height:10px;margin:10px 0 6px;border-radius:9px;background:#e4ece8;overflow:hidden}.tb-bar s{display:block;height:100%;background:linear-gradient(90deg,#0f6b4f,#2fbf8f)}.tb-riw{display:block}.tb-jawab{display:flex;gap:8px;margin-top:10px}.tb-jawab button{flex:1}
+.tb-siswa{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tb-siswa span{flex:1}.tb-siswa b,.tb-siswa small{display:block}.tb-siswa div{width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(prefers-reduced-motion:no-preference){.tb-hero,.tb-kartu,.tb-siswa{animation:tbNaik .45s ease-out backwards;animation-delay:calc(var(--i,0)*60ms)}.tb-bar s{animation:tbIsi .9s .2s ease-out backwards}}@keyframes tbNaik{from{opacity:0;transform:translateY(16px)}}@keyframes tbIsi{from{width:0}}
+</style>`);
+
+const MENU_BARU={lks:()=>menuTagihan('LKS'),acara:()=>menuTagihan('Acara'),gaji:menuGaji,chat:menuChat,tugaskelas:menuTugasKelas,jurnal:menuJurnal,statuskelas:menuStatusKelas,akunsiswa:menuAkunSiswa,mengajar:menuMengajar,izin:()=>menuSekolah('izin'),barang:()=>menuSekolah('barang'),agenda:()=>menuSekolah('agenda'),ekskul:menuEkskul,nilai:menuNilai,kontak:menuKontak,cadangan:menuCadangan};
 
 /* ----- Status kelas: ada / tanpa guru (operator & kepala sekolah) ----- */
 let skJam='';
@@ -3539,7 +3595,7 @@ async function menuAkunSiswa(){
  };
 }
 const UNTUK_SEMUA='Semua (guru & siswa)';
-const PS_MENU={beranda:'Beranda',tugaskelas:'Tugas',chat:'Obrolan',jadwal:'Jadwal',hadir:'Kehadiran',pengumuman:'Info',izin:'Izin',agenda:'Kalender',ekskul:'Ekskul'};
+const PS_MENU={beranda:'Beranda',tugaskelas:'Tugas',chat:'Obrolan',lks:'LKS',acara:'Acara',jadwal:'Jadwal',hadir:'Kehadiran',pengumuman:'Info',izin:'Izin',agenda:'Kalender',ekskul:'Ekskul'};
 const PS_CSS=`#portal{max-width:640px;margin:0 auto;padding:0 0 96px}#portal>header{justify-content:space-between}#ps-isi{padding:16px 14px}
 #ps-tab{position:fixed;inset:auto 0 0 0;z-index:4;display:flex;max-width:640px;margin:0 auto;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -8px 24px -12px #0b4d3955;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 #ps-tab button{flex:1;display:grid;justify-items:center;gap:2px;background:none;border:0;color:var(--m);font-size:11px;padding:6px 0}#ps-tab button.on{color:var(--p);font-weight:800}
@@ -3622,6 +3678,7 @@ async function portalSiswa(u,dariOperator){
  if(lbr){LM=lbr.mingguan||[0];LT=lbr.tanggal||[]}
  let hal='beranda',hari=hariIni()||'Senin',kg=[];
  if(x&&!dariOperator){kg=await coba(()=>db.list('kontak_guru'))||[];chSiap(sid,[['siswaId',sid]])}
+ let tb=x?await coba(()=>tbMuat(sid,x.kelas)):null;
  const HR=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
  const daftar=(l,isi,kosong)=>!l?'<div class="ps-b">Data gagal dimuat.</div>':l.length?l.map(d=>`<div class="ps-b">${isi(d)}</div>`).join(''):`<div class="ps-b"><small>${kosong}</small></div>`;
  const rekap=()=>`<div class="ps-st">${[['Hadir','#16875f'],['Sakit','#b7791f'],['Izin','#2563b0'],['Alpa','#c62f35']].map(([s,w])=>`<div class="ps-b" style="color:${w}"><b>${(absen||[]).filter(a=>a.status===s).length}</b>${s}</div>`).join('')}</div>`;
@@ -3632,6 +3689,8 @@ async function portalSiswa(u,dariOperator){
    <div class="tiles">${Object.keys(PS_MENU).slice(1).filter(m=>m!=='chat'||!dariOperator).map(m=>`<button data-ps="${m}">${ico(m)}${PS_MENU[m]}</button>`).join('')}</div>
    <h3>Tugas &amp; materi terbaru</h3>${tgDaftar(tugas,3)}<h3>Kehadiranku</h3>${rekap()}<h3>Pengumuman terbaru</h3>${berita(2)}`,
   tugaskelas:()=>`<h1>Tugas &amp; Materi</h1>${tgDaftar(tugas,30)}`,
+  lks:()=>tbSiswa(tb,'LKS',!dariOperator),
+  acara:()=>tbSiswa(tb,'Acara',!dariOperator),
   chat:()=>'<h1>Obrolan</h1><input id="ch-cari" placeholder="Cari guru atau kepala sekolah" aria-label="Cari kontak"><div id="ch-daftar"></div>',
   jadwal:()=>jadwalSiswa(jad,x.kelas,hari),
   hadir:()=>`<h1>Kehadiran</h1>${rekap()}${daftar(absen&&absen.filter(a=>a.status!=='Hadir').sort((a,b)=>b.tanggal.localeCompare(a.tanggal)),a=>`<b>${esc(a.status)}</b><small>${esc(tglID(a.tanggal))}</small>${esc(a.ket||'')}`,'Tidak ada catatan sakit, izin, atau alpa.')}`,
@@ -3651,6 +3710,8 @@ async function portalSiswa(u,dariOperator){
   chGambar=hal==='chat'?()=>{const w=$('#ch-daftar');if(w)chDaftar(w,kg.map(g=>{const mp=[...new Set((jad||[]).filter(j=>j.kelas===x.kelas&&samaNama(j.pengajar,g.nama)).map(j=>j.mapel))];return{nama:g.nama,sub:g.peran==='kepsek'?'Kepala Sekolah':mp.join(', ')||'Guru',guru:g.id,siswaId:sid,utama:true}}),$('#ch-cari').value)}:null;
   if($('#ch-cari'))$('#ch-cari').oninput=()=>chGambar?.();
   chGambar?.();chTanda();
+  el.querySelectorAll('[data-j]').forEach(k=>k.onclick=async()=>{const t=k.dataset.t,o={tagihanId:t,siswaId:sid,kelas:x.kelas,jawab:k.dataset.j};
+   try{await db.set('respon',t+'_'+sid,o);tb.R.set(t,o);gambar()}catch(e){alert('Gagal mengirim: '+e.message)}});
   if(hal==='izin'&&izin)izPasang(x,sid,izin,gambar);
   const t=$('#ps-jam');if(t){const l=mjSusun(jad||[]).filter(j=>j.kelas===x.kelas);mjJalan(()=>t.innerHTML=mjIsi(l,''),t)}
  };
@@ -3908,7 +3969,7 @@ async function bukaProfil(){
  };
 }
 $('#av').onclick=$('#who').onclick=bukaProfil;
-const GRUP=[['🕘','Kehadiran',['hadir','absen','murid','piket']],['📚','Pembelajaran',['jadwal','tugaskelas','jurnal','nilai']],['🎒','Siswa',['chat','siswa','alumni','kontak']],['👥','Guru & Staf',['guru','ptk','sk']],['💰','Keuangan',['transaksi','gaji','spp','honor','amal','tabungan']],['🏫','Sekolah',['pengumuman']]];
+const GRUP=[['🕘','Kehadiran',['hadir','absen','murid','piket']],['📚','Pembelajaran',['jadwal','tugaskelas','jurnal','nilai']],['🎒','Siswa',['chat','lks','acara','siswa','alumni','kontak']],['👥','Guru & Staf',['guru','ptk','sk']],['💰','Keuangan',['transaksi','gaji','spp','honor','amal','tabungan']],['🏫','Sekolah',['pengumuman']]];
 const ATUR=['identitas','atur','akun','tugas','amalp','kelas','cadangan'];
 const grupBuka=new Set();
 GRUP.find(g=>g[2].includes('jadwal'))?.[2].push('statuskelas','ekskul','agenda','mengajar');
@@ -5694,7 +5755,7 @@ $('#tiru button').onclick=()=>{const u=asli;asli=null;pakai(u)};
 
 /* hiasan tampilan */
 const PENDEK_BARU={jurnal:'Jurnal',nilai:'Nilai',kontak:'Kontak',cadangan:'Cadangan'};
-const PENDEK={tugaskelas:'Tugas',chat:'Obrolan',sk:'SK',honor:'Gaji Saya',gaji:'Gaji Guru',tugas:'Tugas',kelas:'Kelas',identitas:'Identitas',amal:'Amal',amalp:'Amal Jumat',ptk:'PTK',atur:'Jam Absen',hadir:'Absen',beranda:'Beranda',akun:'Akun',guru:'Guru',siswa:'Siswa',jadwal:'Jadwal',absen:'Kehadiran',murid:'Presensi',transaksi:'Kas',spp:'SPP',pengumuman:'Info',piket:'Piket',statuskelas:'Status Kelas',ekskul:'Ekskul',izin:'Izin Siswa',barang:'Inventaris',agenda:'Kalender',mengajar:'Mengajar',akunsiswa:'Akun Siswa',...PENDEK_BARU};
+const PENDEK={lks:'LKS',acara:'Acara',tugaskelas:'Tugas',chat:'Obrolan',sk:'SK',honor:'Gaji Saya',gaji:'Gaji Guru',tugas:'Tugas',kelas:'Kelas',identitas:'Identitas',amal:'Amal',amalp:'Amal Jumat',ptk:'PTK',atur:'Jam Absen',hadir:'Absen',beranda:'Beranda',akun:'Akun',guru:'Guru',siswa:'Siswa',jadwal:'Jadwal',absen:'Kehadiran',murid:'Presensi',transaksi:'Kas',spp:'SPP',pengumuman:'Info',piket:'Piket',statuskelas:'Status Kelas',ekskul:'Ekskul',izin:'Izin Siswa',barang:'Inventaris',agenda:'Kalender',mengajar:'Mengajar',akunsiswa:'Akun Siswa',...PENDEK_BARU};
 const tabs=document.createElement('nav');tabs.id='tabs';$('#app').append(tabs);
 tabs.onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.p?go(b.dataset.p):$('#app').classList.add('open')};
 $('#view').addEventListener('click',e=>{const b=e.target.closest('.tiles button');if(b)go(b.dataset.p)});
