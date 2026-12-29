@@ -3367,7 +3367,7 @@ async function portalSiswa(u,dariOperator){
  const HR=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
  const daftar=(l,isi,kosong)=>!l?'<div class="ps-b">Data gagal dimuat.</div>':l.length?l.map(d=>`<div class="ps-b">${isi(d)}</div>`).join(''):`<div class="ps-b"><small>${kosong}</small></div>`;
  const rekap=()=>`<div class="ps-st">${[['Hadir','#16875f'],['Sakit','#b7791f'],['Izin','#2563b0'],['Alpa','#c62f35']].map(([s,w])=>`<div class="ps-b" style="color:${w}"><b>${(absen||[]).filter(a=>a.status===s).length}</b>${s}</div>`).join('')}</div>`;
- const berita=n=>daftar(info&&info.filter(d=>d.sasaran===UNTUK_SEMUA).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).slice(0,n),d=>`<b>${esc(d.judul)}</b><small>${esc(tglID(d.tanggal))}</small>${esc(d.isi)}`,'Belum ada pengumuman.');
+ const berita=n=>daftar(info&&info.filter(d=>d.sasaran===UNTUK_SEMUA&&!d.selesai).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).slice(0,n),d=>`<b>${esc(d.judul)}</b><small>${esc(tglID(d.tanggal))}</small>${esc(d.isi)}`,'Belum ada pengumuman.');
  const isi={
   beranda:()=>`<div style="${mjGaya}"><small>Assalamu’alaikum,</small><h2 style="margin:2px 0">${esc(x.nama)}</h2><small>Kelas ${esc(x.kelas)}</small></div>
    <div style="${mjGaya}"><b>⏱ Pelajaran saat ini</b><div id="ps-jam"></div></div>
@@ -3500,16 +3500,22 @@ function pasangTanda(){
 async function tandaiPengumuman(){
  if(!user)return;const u=user.uid;
  try{const info=await db.list('pengumuman');if(user?.uid!==u)return;
-  const b=sudahBaca();jmlBaru=info.filter(x=>untukSaya(x)&&!b.includes(x.id)).length;pasangTanda()}catch{}}
-function gambarPengumuman(data,l,can){
+  const b=sudahBaca();jmlBaru=info.filter(x=>!x.selesai&&untukSaya(x)&&!b.includes(x.id)).length;pasangTanda()}catch{}}
+let pgTab='aktif';
+const pgTgl=x=>x.acara||x.tanggal||'';
+function gambarPengumuman(semua,cocok,can){
+ const data=semua.filter(x=>!x.selesai===(pgTab==='aktif')),l=cocok.filter(x=>!x.selesai===(pgTab==='aktif'));
+ if(pgTab==='riwayat')l.sort((a,b)=>pgTgl(b).localeCompare(pgTgl(a)));
  const b=sudahBaca();data.forEach(x=>{if(!b.includes(x.id))tampilBaru.add(x.id)});
  store.setItem(kunciBaca(),JSON.stringify([...new Set([...b,...data.map(x=>x.id)])]));
  const nol=new Date(today()+'T00:00');
  const kapan=t=>{const n=Math.round((new Date(t+'T00:00')-nol)/864e5);return n===0?'Hari ini':n===1?'Besok':n===-1?'Kemarin':n>1?n+' hari lagi':-n+' hari lalu'};
  const baru=data.filter(x=>tampilBaru.has(x.id)).length;
- $('#tb').innerHTML=`<div class="pg-hero"><div class="pg-toa"><i></i><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h3l9 5V5l-9 5zM18 9a4 4 0 010 6M7 15l1 5h3l-1-4"/></svg></div><div><b>${baru?baru+' pengumuman baru':'Semua sudah dibaca'}</b><span>${data.length} pengumuman</span></div></div>`+
+ $('#tb').innerHTML=`<div class="seg">${[['aktif','Aktif'],['riwayat','Riwayat']].map(([k,v])=>`<button type="button" data-pg="${k}" class="${k===pgTab?'on':''}">${v} (${semua.filter(x=>!x.selesai===(k==='aktif')).length})</button>`).join('')}</div><div class="pg-hero"><div class="pg-toa"><i></i><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h3l9 5V5l-9 5zM18 9a4 4 0 010 6M7 15l1 5h3l-1-4"/></svg></div><div><b>${baru?baru+' pengumuman baru':'Semua sudah dibaca'}</b><span>${data.length} pengumuman</span></div></div>`+
  (l.map((x,i)=>{const tg=x.acara||x.tanggal,d=new Date(tg+'T00:00'),ada=!isNaN(d),br=tampilBaru.has(x.id);
-  return`<article class="pg${br?' br':''}${ada&&d<nol?' lewat':''}" style="--i:${Math.min(i,8)}"><time datetime="${esc(tg)}"><b>${ada?d.getDate():'-'}</b>${ada?d.toLocaleDateString('id-ID',{month:'short'}):''}</time><div><h3>${esc(x.judul)}</h3><p class="pg-meta">${x.acara?'<strong class="pg-acara">Acara</strong>':''}<strong class="pg-acara">${x.sasaran===UNTUK_SEMUA?'Guru & siswa':'Guru & staf'}</strong>${br?'<em>Baru</em>':''}<span>${ada?d.toLocaleDateString('id-ID',{weekday:'long'})+', '+kapan(tg)+(x.acara?' · pukul '+esc(String(x.jam||'07:00').replace(':','.')):''):''}</span></p></div><p class="pg-isi">${esc(x.isi)}</p>${can?`<div class="pg-aksi"><button class="s" data-e="${esc(x.id)}">Ubah</button><button class="d" data-d="${esc(x.id)}">Hapus</button></div>`:''}</article>`}).join('')||'<div class="card" style="padding:28px;text-align:center">Belum ada pengumuman.</div>')}
+  return`<article class="pg${br?' br':''}${ada&&d<nol?' lewat':''}" style="--i:${Math.min(i,8)}"><time datetime="${esc(tg)}"><b>${ada?d.getDate():'-'}</b>${ada?d.toLocaleDateString('id-ID',{month:'short'}):''}</time><div><h3>${esc(x.judul)}</h3><p class="pg-meta">${x.acara?'<strong class="pg-acara">Acara</strong>':''}<strong class="pg-acara">${x.sasaran===UNTUK_SEMUA?'Guru & siswa':'Guru & staf'}</strong>${br?'<em>Baru</em>':''}<span>${ada?d.toLocaleDateString('id-ID',{weekday:'long'})+', '+kapan(tg)+(x.acara?' · pukul '+esc(String(x.jam||'07:00').replace(':','.')):''):''}</span></p></div><p class="pg-isi">${esc(x.isi)}</p>${can?`<div class="pg-aksi">${x.selesai?`<button data-ak="${esc(x.id)}">Aktifkan lagi</button>`:`<button data-sl="${esc(x.id)}">✓ Selesai</button>`}<button class="s" data-e="${esc(x.id)}">Ubah</button><button class="d" data-d="${esc(x.id)}">Hapus</button></div>`:''}</article>`}).join('')||'<div class="card" style="padding:28px;text-align:center">Belum ada pengumuman.</div>');
+ $('#tb').querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{pgTab=b.dataset.pg;gambarPengumuman(semua,cocok,can)});
+}
 /* ===== ARSIP GOOGLE DRIVE: SK Yayasan & foto nota ===== */
 ICON.sk='M6 3h9l4 4v14H6zM9 12h7M9 16h5';
 const urlDrive=async()=>{try{return(await db.list('pengaturan')).find(x=>x.id==='drive')?.url||''}catch{return''}};
@@ -3788,7 +3794,7 @@ async function home(){
   const months=[5,4,3,2,1,0].map(n=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-n);return d.getFullYear()+'-'+pad(d.getMonth()+1)});
   c.push(kartuArus(months.map(m=>{const l=t.filter(x=>x.tanggal.startsWith(m));return[m,sum(l,'Pemasukan'),sum(l,'Pengeluaran')]})));
  }
- c.push(kartuInfo(info.filter(untukSaya).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).slice(0,3)));
+ c.push(kartuInfo(info.filter(x=>!x.selesai&&untukSaya(x)).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).slice(0,3)));
  if(page!=='beranda')return;
  $('#view').innerHTML=`<h1>Assalamu’alaikum, ${esc(user.nama)}<small>${new Date().toLocaleDateString('id-ID',{dateStyle:'full'})}</small></h1><div class="stats">${h}</div><div class="grid">${c.join('')}</div>`;
  $('#view').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
@@ -4986,6 +4992,37 @@ function unduhSiswa(data){
    d.close();
   }catch(er){alert('Gagal membuat berkas: '+er.message)}};
 }
+/* cetak agenda & riwayat pengumuman (A4 mendatar) */
+function unduhAgenda(data){
+ const d=$('#dlg'),thn=today().slice(0,4);
+ d.innerHTML=`<h1>Cetak agenda & pengumuman</h1><form id="fa"><label>Nama madrasah (untuk kop)<input name="sekolah" required value="${esc(store.getItem('ms_kop')||'MIS Islamiyah Purwawinangun')}"></label><label>Isi<select name="isi"><option value="riwayat">Riwayat (sudah selesai)</option><option value="aktif">Masih aktif</option><option value="semua">Semua</option></select></label><label>Dari tanggal<input type="date" name="dari" value="${thn-1}-07-01"></label><label>Sampai tanggal<input type="date" name="sampai" value="${Number(thn)+1}-06-30"></label><div class="bar"><button name="f" value="pdf">Unduh PDF</button><button name="f" value="png">Unduh PNG</button><button type="button" class="s" id="batal">Batal</button></div></form>`;
+ d.showModal();$('#batal').onclick=()=>d.close();
+ $('#fa').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target,e.submitter));
+  const l=data.filter(x=>(o.isi==='semua'||!x.selesai===(o.isi==='aktif'))&&(!o.dari||pgTgl(x)>=o.dari)&&(!o.sampai||pgTgl(x)<=o.sampai)).sort((a,b)=>pgTgl(a).localeCompare(pgTgl(b)));
+  if(!l.length)return alert('Tidak ada data pada pilihan ini.');
+  try{store.setItem('ms_kop',o.sekolah.trim());const hal=halamanAgenda(l,o);
+   if(o.f==='pdf')simpanBerkas(jadiPDF(hal),`agenda-${o.isi}.pdf`);
+   else for(let i=0;i<hal.length;i++){simpanBerkas(await new Promise(r=>hal[i].toBlob(r,'image/png')),`agenda-${o.isi}-${i+1}.png`);await new Promise(r=>setTimeout(r,400))}
+   d.close();
+  }catch(er){alert('Gagal membuat berkas: '+er.message)}};
+}
+function halamanAgenda(l,o){
+ const W=2339,T=1654,M0=100,TB=44,hijau='#0f6b4f',kol=[['No',80],['Hari, Tanggal',400],['Kegiatan',470],['Keterangan',789],['Sasaran',220],['Status',180]];
+ const tgl=v=>v?new Date(v+'T12:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'-';
+ const hal=[];let c,g,y;
+ const tulis=(t,x,yy,uk,tebal='',rata='left',warna='#111')=>{g.font=`${tebal} ${uk}px sans-serif`;g.fillStyle=warna;g.textAlign=rata;g.textBaseline='middle';g.fillText(t,x,yy)};
+ const baris=(isi,h,kepala)=>{let x=M0;kol.forEach(([,w],i)=>{if(kepala){g.fillStyle=hijau;g.fillRect(x,y,w,h)}g.strokeStyle='#777';g.lineWidth=2;g.strokeRect(x,y,w,h);isi[i].forEach((t,n)=>tulis(t,x+14,y+TB/2+10+n*TB,30,kepala?'bold':'','left',kepala?'#fff':'#111'));x+=w});y+=h};
+ const halamanBaru=()=>{c=document.createElement('canvas');c.width=W;c.height=T;g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,T);
+  tulis(o.sekolah.trim().toUpperCase(),W/2,100,52,'bold','center',hijau);tulis('AGENDA & PENGUMUMAN SEKOLAH',W/2,165,40,'bold','center');
+  tulis(`Periode ${o.dari?tgl(o.dari).replace(/^\S+ /,''):'awal'} s.d. ${o.sampai?tgl(o.sampai).replace(/^\S+ /,''):'sekarang'}`,W/2,215,28,'','center','#555');
+  y=260;baris(kol.map(k=>[k[0]]),TB+20,true);hal.push(c)};
+ const bungkus=(t,w)=>{g.font=' 30px sans-serif';const out=[];let b='';for(let k of String(t||'-').split(/\s+/)){while(g.measureText(k).width>w&&k.length>1){let n=k.length;while(n>1&&g.measureText(k.slice(0,n)).width>w)n--;if(b){out.push(b);b=''}out.push(k.slice(0,n));k=k.slice(n)}const coba=b?b+' '+k:k;if(g.measureText(coba).width>w){out.push(b);b=k}else b=coba}if(b)out.push(b);return out.length>8?[...out.slice(0,7),out[7]+'…']:out};
+ halamanBaru();
+ l.forEach((x,i)=>{const isi=[String(i+1),tgl(pgTgl(x))+(x.acara?' pukul '+String(x.jam||'07:00').replace(':','.'):''),x.judul,x.isi,x.sasaran===UNTUK_SEMUA?'Guru & siswa':'Guru & staf',x.selesai?'Selesai':'Aktif'].map((t,n)=>bungkus(t,kol[n][1]-28));
+  const h=Math.max(...isi.map(a=>a.length))*TB+20;if(y+h>T-90)halamanBaru();baris(isi,h)});
+ hal.forEach((k,i)=>{g=k.getContext('2d');tulis(`Dicetak ${tgl(today())} · Halaman ${i+1} dari ${hal.length}`,W-M0,T-45,24,'','right','#555')});
+ return hal;
+}
 let saringPTK='semua';
 function gambarPTK(data,l,can){
  const aktif=x=>String(x.status).toLowerCase()==='aktif',serti=x=>/^sudah/i.test(x.sertifikasi),pns=x=>x.kepegawaian==='PNS';
@@ -5177,7 +5214,7 @@ async function detakAcara(){
  let el=$('#acara');
  if(!el){el=document.createElement('section');el.id='acara';$('#view').before(el)}
  if(!user){el.innerHTML='';$('#ac-muncul')?.remove();dataAcara=[];pemilikAcara=null;return}
- if(pemilikAcara!==user||Date.now()-muatAcaraPada>60000){pemilikAcara=user;muatAcaraPada=Date.now();try{dataAcara=(await db.list('pengumuman')).filter(x=>x.acara)}catch(e){}}
+ if(pemilikAcara!==user||Date.now()-muatAcaraPada>60000){pemilikAcara=user;muatAcaraPada=Date.now();try{dataAcara=(await db.list('pengumuman')).filter(x=>x.acara&&!x.selesai)}catch(e){}}
  const l=dataAcara.filter(x=>x.acara>=today()&&untukSaya(x)).sort((a,b)=>(a.acara+a.jam).localeCompare(b.acara+b.jam));
  gambarAcara(el,page==='beranda'?l:[]);
  ingatkanAcara(l);
@@ -5209,7 +5246,7 @@ async function crud(k,month=''){
  draw();tools(k==='spp'?data.map(x=>({...x,siswaId:x.nama})):data,k==='guru'?[['kelompok','Kelompok'],...m.f]:m.f,k);
  if(k==='ptk')pasangPTK(data,can);
  if(k==='siswa'){$('#print').textContent='Cetak PDF / PNG';$('#print').onclick=()=>unduhSiswa(data);if(can)pasangImporSiswa(data)}
- if(k==='pengumuman'){tandaiPengumuman();if(!can)$('#csv').style.display=$('#print').style.display='none'}
+ if(k==='pengumuman'){tandaiPengumuman();if(!can)$('#csv').style.display=$('#print').style.display='none';$('#print').textContent='Cetak PDF / PNG';$('#print').onclick=()=>unduhAgenda(data)}
  if($('#imp')){$('#imp').onclick=()=>$('#berkas').click();$('#berkas').onchange=e=>impor(e.target.files[0])}
  $('#cari').oninput=e=>draw(e.target.value.toLowerCase());
  if(m.month)$('#bln').onchange=e=>crud(k,e.target.value);
@@ -5226,6 +5263,7 @@ async function crud(k,month=''){
   if(d.a)akunForm('guru',data.find(x=>x.id===d.a));
   if(d.v)profil(data.find(x=>x.id===d.v));
   if(d.e){const x=data.find(y=>y.id===d.e);k==='pengumuman'&&x.acara?formAcara(x):form(k,x,month)}
+  if(d.sl||d.ak)try{await db.set('pengumuman',d.sl||d.ak,{selesai:d.sl?today():''});muatAcaraPada=0;await crud(k);tandaiPengumuman()}catch(er){alert('Gagal menyimpan: '+er.message)}
   if(d.d&&confirm('Hapus data ini?'))try{if(k==='spp')await db.del('transaksi','spp_'+d.d);const g=k==='guru'&&data.find(x=>x.id===d.d);if(g&&g.akunId){const u=(await db.list('users')).find(u=>(u.pid||u.id)===g.akunId);if(u?.role==='guru')await db.del('users',u.id)}await db.del(k,d.d);crud(k,month)}catch(er){alert(er.message)}};
 }
 /* impor guru dari berkas JSON; yang sudah ada (id/nama sama) dilewati */
@@ -5291,7 +5329,7 @@ async function susunNotif(){
  const [info,absenData,jad]=await Promise.all(['pengumuman','absen','jadwal'].map(dataN)),n=[],r=user.role;
  const d=new Date();d.setDate(d.getDate()-30);const batas=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
  const buka=p=>MENU[r].some(m=>m[0]===p)?p:'beranda';
- for(const x of info||[])if(x.tanggal>=batas&&untukSaya(x))n.push({id:'p:'+x.id,w:x.tanggal,judul:'Pengumuman: '+x.judul,isi:x.isi,ke:buka('pengumuman')});
+ for(const x of info||[])if(x.tanggal>=batas&&!x.selesai&&untukSaya(x))n.push({id:'p:'+x.id,w:x.tanggal,judul:'Pengumuman: '+x.judul,isi:x.isi,ke:buka('pengumuman')});
  for(const x of absenData||[]){
   if(x.tanggal<batas)continue;
   if((r==='kepsek'||r==='operator')&&x.persetujuan==='Menunggu'&&x.uid!==user.uid)n.push({id:'i:'+x.id+':'+x.status,w:x.tanggal,judul:`Pengajuan ${x.status.toLowerCase()} dari ${x.nama}`,isi:`${tglID(x.tanggal)} · ${x.ket}`,ke:'absen'});
