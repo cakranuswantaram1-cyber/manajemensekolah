@@ -3233,10 +3233,10 @@ async function menuTagihan(jenis){
  if(guru)try{kelasku=[...new Set([...wali,...(await db.list('jadwal')).filter(j=>samaNama(j.pengajar,user.nama)).map(j=>j.kelas)])]}catch{}
  if(page!==hal)return;
  const B=new Map(bayar.map(x=>[x.id,x])),R=new Map(respon.map(x=>[x.id,x]));
- const anggota=t=>siswa.filter(z=>(t.kelas==='Semua'||z.kelas===t.kelas)&&(!guru||kelasku.includes(z.kelas))).sort((a,b)=>a.kelas.localeCompare(b.kelas)||a.nama.localeCompare(b.nama));
+ const anggota=t=>siswa.filter(z=>(t.kelas==='Semua'||z.kelas===t.kelas)&&(!guru||tbLihat(t)||kelasku.includes(z.kelas))).sort((a,b)=>a.kelas.localeCompare(b.kelas)||a.nama.localeCompare(b.nama));
  const hitung=t=>{let masuk=0,target=0,lunas=0,pesan=0,hutang=0,belum=0,beri=0;const l=anggota(t);for(const z of l){const id=t.id+'_'+z.id,d=B.get(id)?.dibayar||0;masuk+=d;const j=R.get(id)?.jawab;if(d||j==='ikut'||(t.jenis!=='LKS'&&j!=='tidak'))target+=t.biaya;if(d||j==='ikut'){pesan++;if(d<t.biaya)hutang++}else if(!j)belum++;if(d>=t.biaya)lunas++;if(B.get(id)?.diberi)beri++}return{masuk,target,lunas,pesan,hutang,belum,beri,n:l.length}};
  const angka=h=>`<div class="tb-angka">${[[jenis==='LKS'?'Dipesan':'Ikut',h.pesan],['Belum dibayar',h.hutang],['Lunas',h.lunas],...(jenis==='LKS'?[['Sudah diberi',h.beri],['Belum diberi',Math.max(0,h.pesan-h.beri)]]:[]),['Belum jawab',h.belum]].map(([l,v])=>`<div><b>${v}</b>${l}</div>`).join('')}</div>`;
- const daftar=semua.filter(t=>!guru||t.kelas==='Semua'&&kelasku.length||kelasku.includes(t.kelas)).sort((a,b)=>String(b.dibuat).localeCompare(a.dibuat));
+ const daftar=semua.filter(t=>!guru||tbLihat(t)||t.kelas==='Semua'&&kelasku.length||kelasku.includes(t.kelas)).sort((a,b)=>String(b.dibuat).localeCompare(a.dibuat));
  const t=daftar.find(x=>x.id===tbBuka),ulang=()=>menuTagihan(jenis);
  const simpan=async f=>{try{await f();await ulang()}catch(e){alert('Gagal: '+e.message)}};
  if(!t){
@@ -3250,10 +3250,11 @@ async function menuTagihan(jenis){
     simpan(async()=>{await db.set('tagihan','tg_'+uuid(),{...o,jenis,uid:user.uid,oleh:user.nama,dibuat:new Date().toISOString()});d.close()})}};
   return}
  const urut=z=>{const id=t.id+'_'+z.id,d=B.get(id)?.dibayar||0;return d>=t.biaya?2:d||R.get(id)?.jawab==='ikut'?0:1};
- const l=anggota(t).sort((a,b)=>urut(a)-urut(b)),h=hitung(t),milik=z=>op||(guru&&wali.includes(z.kelas)),ubah=op||guru;
+ const l=anggota(t).sort((a,b)=>urut(a)-urut(b)),h=hitung(t),milik=z=>op||(t.jenis==='Acara'&&t.bendId===user.uid)||(guru&&wali.includes(z.kelas)),ubah=op||guru;
  $('#view').innerHTML=`<button class="s" id="tb-kembali">← Daftar</button><div class="tb-kartu">${tbKepala(t)}${tbBar(h.masuk,h.target)}<small>${rp(h.masuk)} dari ${rp(h.target)}</small>${angka(h)}</div><div class="bar">${exp}${op||t.uid===user.uid?'<button class="s" id="tb-hapus">Hapus</button>':''}</div>`+l.map((z,i)=>{const id=t.id+'_'+z.id,b=B.get(id),[st,w]=tbSt(t,b,R.get(id)),sisa=t.biaya-(b?.dibayar||0),hp=String(z.hp||'').replace(/\D/g,'').replace(/^0/,'62');
-  return`<div class="tb-siswa" style="--i:${Math.min(i,12)}"><span><b>${esc(z.nama)}</b><small>${esc(z.kelas)} · dibayar ${rp(b?.dibayar||0)}${R.get(id)?.tgl?' · '+(R.get(id).jawab==='ikut'?'memesan ':'menolak ')+esc(tglID(R.get(id).tgl)):''}</small></span><em style="background:${w}">${st}</em>${jenis==='LKS'?tbBeri(b):''}${ubah?`<div><button class="s" data-ubah="${esc(z.id)}">✏️ Ubah / hapus pesanan</button>${milik(z)?`${jenis==='LKS'?`<button class="${b?.diberi?'s':''}" data-beri="${esc(z.id)}">${b?.diberi?'Batalkan penyerahan':'📦 Serahkan LKS'}</button>`:''}${sisa>0?`<button data-bayar="${esc(z.id)}">Terima bayar</button>`:''}${b?.riwayat?.length?`<button class="s" data-batal="${esc(z.id)}">Batalkan terakhir</button>`:''}${sisa>0&&hp?`<a target="_blank" rel="noopener" href="https://wa.me/${hp}?text=${encodeURIComponent('Assalamu’alaikum. Sisa pembayaran '+t.nama+' a.n. '+z.nama+' sebesar '+rp(sisa)+'. Terima kasih.')}">💬 Ingatkan</a>`:''}`:''}</div>`:''}</div>`}).join('');
+  return`<div class="tb-siswa" style="--i:${Math.min(i,12)}"><span><b>${esc(z.nama)}</b><small>${R.get(id)?.cara?esc(R.get(id).cara)+' · ':''}${esc(z.kelas)} · dibayar ${rp(b?.dibayar||0)}${R.get(id)?.tgl?' · '+(R.get(id).jawab==='ikut'?'memesan ':'menolak ')+esc(tglID(R.get(id).tgl)):''}</small></span><em style="background:${w}">${st}</em>${jenis==='LKS'?tbBeri(b):''}${ubah&&(op||kelasku.includes(z.kelas)||milik(z))?`<div><button class="s" data-ubah="${esc(z.id)}">✏️ Ubah / hapus pesanan</button>${milik(z)?`${jenis==='LKS'?`<button class="${b?.diberi?'s':''}" data-beri="${esc(z.id)}">${b?.diberi?'Batalkan penyerahan':'📦 Serahkan LKS'}</button>`:''}${sisa>0?`<button data-bayar="${esc(z.id)}">Terima bayar</button>`:''}${b?.riwayat?.length?`<button class="s" data-batal="${esc(z.id)}">Batalkan terakhir</button>`:''}${sisa>0&&hp?`<a target="_blank" rel="noopener" href="https://wa.me/${hp}?text=${encodeURIComponent('Assalamu’alaikum. Sisa pembayaran '+t.nama+' a.n. '+z.nama+' sebesar '+rp(sisa)+'. Terima kasih.')}">💬 Ingatkan</a>`:''}`:''}</div>`:''}</div>`}).join('');
  tools(l.map(z=>{const id=t.id+'_'+z.id,b=B.get(id);return{nama:z.nama,kelas:z.kelas,dibayar:b?.dibayar||0,status:tbSt(t,b,R.get(id))[0],...(jenis==='LKS'?{lks:b?.diberi?'Sudah diberikan':'Belum diberikan'}:{})}}),[['nama','Nama'],['kelas','Kelas'],['dibayar','Dibayar'],['status','Status'],...(jenis==='LKS'?[['lks','LKS']]:[])],t.nama);
+ tbSetor(t,l,B,R,milik,ulang);
  $('#tb-kembali').onclick=()=>{tbBuka='';ulang()};
  if($('#tb-hapus'))$('#tb-hapus').onclick=()=>{if(h.masuk||h.beri)return alert('Sudah ada pembayaran. Batalkan dulu pembayarannya.');if(confirm('Hapus '+t.nama+'?'))simpan(async()=>{await db.del('tagihan',t.id);tbBuka=''})};
  const catat=(z,riwayat)=>simpan(()=>db.set('bayar',t.id+'_'+z.id,{tagihanId:t.id,siswaId:z.id,kelas:z.kelas,riwayat,dibayar:riwayat.reduce((n,x)=>n+x.jumlah,0)}));
@@ -3285,15 +3286,91 @@ async function tbMuat(sid,kelas){const[a,b,r]=await Promise.all([db.list('tagiha
 function tbSiswa(d,jenis,boleh){
  const h=`<h1>${jenis==='LKS'?'Pembelian LKS':'Acara Sekolah'}</h1>`;if(d===undefined)return h+'<div class="ps-b">⏳ Memuat…</div>';if(!d)return h+'<div class="ps-b">Data gagal dimuat.</div>';
  return h+(d.t.filter(t=>t.jenis===jenis).map((t,i)=>{const b=d.B.get(t.id),r=d.R.get(t.id),[st,w]=tbSt(t,b,r),n=b?.dibayar||0;
-  return`<div class="tb-kartu" style="--i:${i}">${tbKepala(t,`<em style="background:${w}">${st}</em>`)}${tbBar(n,t.biaya)}<small>Dibayar ${rp(n)} · sisa ${rp(Math.max(0,t.biaya-n))} · cicilan maks ${t.maxCicil}x</small>${jenis==='LKS'?tbBeri(b):''}${(b?.riwayat||[]).map(x=>`<small class="tb-riw">✓ ${esc(tglID(x.tgl))} — ${rp(x.jumlah)}</small>`).join('')}${boleh&&!n?`<div class="tb-jawab">${[['ikut',jenis==='LKS'?'Saya beli':'Saya ikut'],['tidak',jenis==='LKS'?'Tidak beli':'Tidak ikut']].map(([v,l])=>`<button class="${r?.jawab===v?'':'s'}" data-j="${v}" data-t="${esc(t.id)}">${l}</button>`).join('')}</div>`:''}</div>`}).join('')||'<div class="ps-b"><small>Belum ada.</small></div>');
+  return`<div class="tb-kartu" style="--i:${i}">${tbKepala(t,`<em style="background:${w}">${st}</em>`)}${tbBar(n,t.biaya)}${r?.cara?`<small class="tb-riw">Cara bayar: <b>${esc(r.cara)}</b></small>`:''}<small>Dibayar ${rp(n)} · sisa ${rp(Math.max(0,t.biaya-n))} · cicilan maks ${t.maxCicil}x</small>${jenis==='LKS'?tbBeri(b):''}${(b?.riwayat||[]).map(x=>`<small class="tb-riw">✓ ${esc(tglID(x.tgl))} — ${rp(x.jumlah)}</small>`).join('')}${boleh&&!n?`<div class="tb-jawab">${(jenis==='LKS'?[['ikut','Beli, bayar sekarang','Bayar sekarang'],['ikut','Beli, bayar setelah terima LKS','Bayar setelah LKS diterima'],['ikut','Beli, hutang dulu','Hutang dulu'],['tidak','Tidak beli','']]:[['ikut','Saya ikut',''],['tidak','Tidak ikut','']]).map(([v,l,c])=>`<button class="${r?.jawab===v&&(r.cara||'')===c?'':'s'}" data-c="${c}" data-j="${v}" data-t="${esc(t.id)}">${l}</button>`).join('')}</div>`:''}</div>`}).join('')||'<div class="ps-b"><small>Belum ada.</small></div>');
 }
 document.head.insertAdjacentHTML('beforeend',`<style>
 .tb-hero{padding:18px;margin-bottom:12px;border-radius:22px;color:#fff;background:linear-gradient(140deg,#083d2d,#1a9a73);border-bottom:4px solid #e0ab35}.tb-hero strong{display:block;font-size:30px}.tb-hero small,.tb-hero span{opacity:.85}
 .tb-kartu,.tb-siswa{padding:14px;margin:10px 0;border-radius:18px;background:#fff;color:#14261f;border:1px solid #e1e9e5}.tb-atas{display:flex;gap:11px;align-items:flex-start}.tb-atas i{font-style:normal;font-size:30px}.tb-atas span{flex:1}.tb-atas b,.tb-atas small{display:block}.tb-atas em,.tb-siswa em{font-style:normal;font-size:11px;font-weight:800;color:#fff;padding:4px 10px;border-radius:99px}
-.tb-bar{height:10px;margin:10px 0 6px;border-radius:9px;background:#e4ece8;overflow:hidden}.tb-bar s{display:block;height:100%;background:linear-gradient(90deg,#0f6b4f,#2fbf8f)}.tb-riw{display:block}.tb-beri{display:block;width:100%;margin-top:6px;padding:7px 11px;border-radius:11px;font-size:12px;font-weight:800;background:#fff1cc;color:#6b4a00}.tb-beri.ya{background:#dcf3e8;color:#0b5a43}.tb-siswa>.tb-beri{flex:none}.tb-angka{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.tb-angka div{padding:7px 2px;border-radius:12px;background:#eef5f1;text-align:center;font-size:10px}.tb-angka b{display:block;font-size:18px}.tb-angka div:nth-child(2){background:#fdebdc;color:#8a4308}.tb-jawab{display:flex;gap:8px;margin-top:10px}.tb-jawab button{flex:1}
+.tb-bar{height:10px;margin:10px 0 6px;border-radius:9px;background:#e4ece8;overflow:hidden}.tb-bar s{display:block;height:100%;background:linear-gradient(90deg,#0f6b4f,#2fbf8f)}.tb-riw{display:block}.tb-beri{display:block;width:100%;margin-top:6px;padding:7px 11px;border-radius:11px;font-size:12px;font-weight:800;background:#fff1cc;color:#6b4a00}.tb-beri.ya{background:#dcf3e8;color:#0b5a43}.tb-siswa>.tb-beri{flex:none}.tb-angka{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.tb-angka div{padding:7px 2px;border-radius:12px;background:#eef5f1;text-align:center;font-size:10px}.tb-angka b{display:block;font-size:18px}.tb-angka div:nth-child(2){background:#fdebdc;color:#8a4308}.tb-jawab{flex-wrap:wrap;display:flex;gap:8px;margin-top:10px}.tb-jawab button{flex:1}
 .tb-siswa{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tb-siswa span{flex:1}.tb-siswa b,.tb-siswa small{display:block}.tb-siswa div{width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 @media(prefers-reduced-motion:no-preference){.tb-hero,.tb-kartu,.tb-siswa{animation:tbNaik .45s ease-out backwards;animation-delay:calc(var(--i,0)*60ms)}.tb-bar s{animation:tbIsi .9s .2s ease-out backwards}}@keyframes tbNaik{from{opacity:0;transform:translateY(16px)}}@keyframes tbIsi{from{width:0}}
 </style>`);
+
+/* ----- Cetak A4 & setoran uang ke kepala sekolah ----- */
+const tbKas=()=>user.role==='keuangan'||(MENU[user.role]||[]).some(m=>m[0]==='gaji');
+const tbPanitia=t=>t.jenis==='Acara'&&(t.bendId===user.uid||t.ketuaId===user.uid);
+const tbLihat=t=>tbPanitia(t)||(t.jenis==='LKS'&&tbKas());
+MENU.keuangan.push(['lks','Pembelian LKS']);
+function tbKertas({judul,info,kepala,kolom,baris,ttd}){
+ const W=1240,H=1754,hal=[];let c,g,y;
+ const tulis=(t,x,y,uk,tebal=500,rata='left',lebar)=>{g.fillStyle='#14211c';g.textAlign=rata;g.textBaseline='middle';g.font=`${tebal} ${uk}px "Plus Jakarta Sans",sans-serif`;g.fillText(String(t),x,y,lebar)};
+ const garis=(y,h=2,w='#c9d6cf')=>{g.fillStyle=w;g.fillRect(70,y,W-140,h)};
+ const judulTabel=()=>{g.fillStyle='#dcefe5';g.fillRect(70,y,W-140,46);let x=70;for(const[n,l]of kolom){tulis(n,x+8,y+23,20,800,'left',l-12);x+=l}y+=46};
+ const baru=()=>{c=document.createElement('canvas');c.width=W;c.height=H;g=c.getContext('2d');hal.push(c);g.fillStyle='#fff';g.fillRect(0,0,W,H);
+  tulis(NAMA_SEKOLAH.toUpperCase(),W/2,75,34,800,'center',W-140);tulis(judul,W/2,125,30,800,'center',W-140);garis(155,5,'#0b4d39');y=195};
+ baru();for(const t of info){tulis(t,70,y,23,500,'left',W-140);y+=36}
+ y+=10;judulTabel();
+ for(const r of baris){if(y>H-110){baru();judulTabel()}let x=70;r.forEach((v,i)=>{tulis(v,x+8,y+21,20,500,'left',kolom[i][1]-12);x+=kolom[i][1]});y+=42;garis(y,1)}
+ y+=30;for(const t of kepala||[]){if(y>H-90)baru();tulis(t,70,y,23,800,'left',W-140);y+=36}
+ if(y>H-(ttd.length>2?560:330))baru();y+=30;tulis(new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),W-300,y,22,500,'center');y+=40;
+ ttd.forEach(([jab,nama],i)=>{const x=i>1?W/2:i?W-300:300,yy=i>1?y+230:y;tulis(jab,x,yy,23,500,'center',480);tulis('( '+(nama||'..............................')+' )',x,yy+170,23,800,'center',480)});
+ return hal;
+}
+async function tbUnduh(opsi,pdf,nama){
+ try{await document.fonts?.ready;const h=tbKertas(opsi);nama=nama.replace(/[\\/:*?"<>|]/g,'');
+  if(pdf)simpanBerkas(jadiPDF(h),nama+'.pdf');else for(const[i,c]of h.entries()){simpanBerkas(await new Promise(r=>c.toBlob(r,'image/png')),nama+(h.length>1?'-'+(i+1):'')+'.png');await new Promise(r=>setTimeout(r,400))}
+ }catch(e){alert('Gagal membuat berkas: '+e.message)}
+}
+async function tbSetor(t,l,B,R,milik,ulang){
+ const induk=$('#view .bar');if(!induk)return;
+ let semua=null,kepsek='';
+ try{semua=await db.cari('setoran',{tagihanId:t.id})}catch{}
+ try{const k=(await db.list('guru')).find(x=>x.mapel==='Kepala Madrasah');if(k)kepsek=k.nama+(k.gelar?', '+k.gelar:'')}catch{}
+ if(!induk.isConnected)return;
+ const acara=t.jenis==='Acara';let semuaBelanja=[];
+ if(acara)try{semuaBelanja=await db.cari('belanja',{tagihanId:t.id})}catch{}
+ if(!induk.isConnected)return;
+ const d=z=>B.get(t.id+'_'+z.id)?.dibayar||0,kelas=[...new Set(l.map(z=>z.kelas))];
+ const baris=l.map((z,i)=>{const id=t.id+'_'+z.id,j=R.get(id)?.jawab,n=d(z),pesan=n||j==='ikut';
+  return[i+1,z.nama,z.kelas,pesan?(t.jenis==='LKS'?'Pesan':'Ikut'):j==='tidak'?'Tidak':'Belum jawab',rp(n),pesan?rp(t.biaya-n):'-',!pesan?'-':n>=t.biaya?'Lunas':n?'Cicil':'Belum',B.get(id)?.diberi?'Diberi':'-']});
+ const jml=f=>baris.filter(f).length;
+ const laporan={judul:'DATA '+(t.jenis==='LKS'?'PEMESANAN LKS':'PESERTA ACARA'),info:[t.nama+' · '+rp(t.biaya)+' · Kelas '+kelas.join(', ')],
+  kolom:[['No',55],['Nama',345],['Kelas',75],['Pesanan',140],['Dibayar',140],['Sisa',140],['Bayar',90],['LKS',115]],baris,
+  kepala:[`Pesan/ikut: ${jml(r=>r[3]==='Pesan'||r[3]==='Ikut')}   Tidak: ${jml(r=>r[3]==='Tidak')}   Belum jawab: ${jml(r=>r[3]==='Belum jawab')}`,`Lunas: ${jml(r=>r[6]==='Lunas')}   Cicil: ${jml(r=>r[6]==='Cicil')}   Belum bayar: ${jml(r=>r[6]==='Belum')}`,'Total uang masuk: '+rp(l.reduce((n,z)=>n+d(z),0))],
+  ttd:[['Wali Kelas',user.role==='guru'?user.nama:''],['Kepala Madrasah',kepsek]]};
+ const bukti=x=>({judul:'BERITA ACARA SERAH TERIMA UANG',info:['Nomor: '+x.nomor,'Telah diserahkan uang pembayaran dengan rincian berikut:'],kolom:[['Uraian',350],['Keterangan',750]],
+  baris:[['Pembayaran',t.nama],['Kelas',x.kelas],['Tanggal setor',tglID(x.tanggal)],['Jumlah',rp(x.jumlah)],['Terbilang',(terbilang(x.jumlah)||'nol')+' rupiah'],['Status',x.status==='Diterima'?'Diterima '+tglID(x.tglTerima):'Menunggu konfirmasi penerima']],
+  ttd:[['Yang Menyerahkan',x.dari],['Yang Menerima, Bendahara '+(acara?'Acara':'Sekolah'),x.penerima||(acara?t.bendNama:'')],['Mengetahui, Kepala Madrasah',x.diketahui||kepsek]]});
+ const belanja=semuaBelanja.sort((a,b)=>a.tgl.localeCompare(b.tgl)),diterima=(semua||[]).filter(x=>x.status==='Diterima').reduce((n,x)=>n+x.jumlah,0),keluar=belanja.reduce((n,x)=>n+x.jumlah,0),saldo=diterima-keluar,pegang=t.bendId===user.uid;
+ let h=`<h3>Laporan</h3><div class="bar"><button class="s" data-lap="pdf">📄 Data PDF</button><button class="s" data-lap="png">🖼️ Data PNG</button></div><h3>Setoran ke ${acara?'Bendahara Acara':'Bendahara Sekolah'}</h3>`;
+ if(acara)h=`<div class="tb-kartu"><b>👥 Panitia</b><small class="tb-riw">Ketua: ${esc(t.ketuaNama||'belum ditetapkan')}</small><small class="tb-riw">Bendahara acara: ${esc(t.bendNama||'belum ditetapkan')}</small>${user.role==='operator'?'<div class="tb-jawab"><button id="tb-panitia">Tetapkan ketua & bendahara</button></div>':''}</div>`+h;
+ if(!semua)h+='<div class="card">Setoran gagal dimuat. Periksa Rules Firestore.</div>';
+ else h+=kelas.map(k=>{const masuk=l.filter(z=>z.kelas===k).reduce((n,z)=>n+d(z),0),sudah=semua.filter(x=>x.kelas===k).reduce((n,x)=>n+x.jumlah,0),sisa=masuk-sudah;
+   return`<div class="tb-kartu"><b>Kelas ${esc(k)}</b><small> · terkumpul ${rp(masuk)} · disetor ${rp(sudah)} · belum disetor ${rp(sisa)}</small>${sisa<0?'<p>⚠️ Setoran melebihi uang masuk. Periksa pembayaran.</p>':''}${sisa>0&&(!acara||t.bendId)&&milik({kelas:k})?`<div class="tb-jawab"><button data-setor="${esc(k)}" data-n="${sisa}">💰 Setor ${rp(sisa)}</button></div>`:''}</div>`}).join('')+
+  semua.sort((a,b)=>b.nomor.localeCompare(a.nomor)).map(x=>`<div class="tb-kartu"><b>${rp(x.jumlah)}</b> · Kelas ${esc(x.kelas)}<small class="tb-riw">${esc(tglID(x.tanggal))} · dari ${esc(x.dari)} · ${x.status==='Diterima'?'✅ Diterima '+esc(x.penerima||''):'⏳ Menunggu bendahara'}${x.diketahui?' · 👁 diketahui kepala sekolah':''}</small><div class="tb-jawab"><button class="s" data-bukti="${esc(x.id)}" data-f="pdf">PDF</button><button class="s" data-bukti="${esc(x.id)}" data-f="png">PNG</button>${x.status!=='Diterima'&&(acara?pegang:tbKas())?`<button data-terima="${esc(x.id)}">✓ Uang diterima</button>`:''}${user.role==='kepsek'&&!x.diketahui?`<button data-tahu="${esc(x.id)}">👁 Saya mengetahui</button>`:''}${x.status!=='Diterima'&&(user.role==='operator'||x.uid===user.uid)?`<button class="s" data-urung="${esc(x.id)}">Batal</button>`:''}</div></div>`).join('');
+
+ if(acara)h+=`<h3>Pengeluaran</h3><div class="tb-kartu"><div class="tb-angka">${[['Diterima',diterima],['Keluar',keluar],['Sisa',saldo]].map(([a,v])=>`<div><b style="font-size:13px">${rp(v)}</b>${a}</div>`).join('')}</div>${belanja.map(x=>`<small class="tb-riw">${esc(tglID(x.tgl))} · ${esc(x.uraian)}${x.nota?' (nota '+esc(x.nota)+')':''} — <b>${rp(x.jumlah)}</b> ${pegang?`<button class="s" data-hapusb="${esc(x.id)}">Hapus</button>`:''}</small>`).join('')}<div class="tb-jawab">${pegang?'<button id="tb-belanja">+ Catat pengeluaran</button>':''}<button class="s" data-lpj="pdf">LPJ PDF</button><button class="s" data-lpj="png">LPJ PNG</button></div></div>`;
+ induk.insertAdjacentHTML('afterend',`<div id="tb-setor">${h}</div>`);
+ const el=$('#tb-setor'),jalan=async(k,f)=>{k.disabled=true;try{await f();await ulang()}catch(e){k.disabled=false;alert('Gagal: '+e.message)}};
+ el.querySelectorAll('[data-tahu]').forEach(k=>k.onclick=()=>jalan(k,()=>db.set('setoran',k.dataset.tahu,{diketahui:user.nama})));
+ el.querySelectorAll('[data-lpj]').forEach(k=>k.onclick=()=>tbUnduh({judul:'LAPORAN PERTANGGUNGJAWABAN ACARA',info:[t.nama+(t.tanggal?' · '+tglID(t.tanggal):''),'Pemasukan (setoran diterima): '+rp(diterima)],kolom:[['Tanggal',230],['Uraian pengeluaran',500],['Nota',150],['Jumlah',220]],
+  baris:belanja.map(x=>[tglID(x.tgl),x.uraian,x.nota||'-',rp(x.jumlah)]),kepala:['Total pengeluaran: '+rp(keluar),'Sisa uang: '+rp(saldo)],ttd:[['Bendahara Acara',t.bendNama],['Ketua Acara',t.ketuaNama],['Mengetahui, Kepala Madrasah',kepsek]]},k.dataset.lpj==='pdf','LPJ-'+t.nama));
+ el.querySelectorAll('[data-hapusb]').forEach(k=>k.onclick=()=>{if(confirm('Hapus pengeluaran ini?'))jalan(k,()=>db.del('belanja',k.dataset.hapusb))});
+ const buka=(isi,kirim)=>{const m=$('#dlg');m.innerHTML=`<form>${isi}<div class="bar"><button>Simpan</button><button type="button" class="s" id="batal">Batal</button></div></form>`;m.showModal();$('#batal').onclick=()=>m.close();
+  m.querySelector('form').onsubmit=e=>{e.preventDefault();kirim(Object.fromEntries(new FormData(e.target)),m,e.target.querySelector('button'))}};
+ if($('#tb-belanja'))$('#tb-belanja').onclick=()=>buka(`<h1>Pengeluaran</h1><label>Tanggal<input name="tgl" type="date" required value="${today()}"></label><label>Uraian<input name="uraian" required></label><label>Jumlah<input name="jumlah" type="number" min="1" required></label><label>Nomor nota<input name="nota"></label>`,(o,m,b)=>{o.jumlah=+o.jumlah;
+  if(o.jumlah>saldo)return alert('Melebihi sisa uang '+rp(saldo));m.close();jalan(b,()=>db.set('belanja','bl_'+uuid(),{...o,tagihanId:t.id}))});
+ if($('#tb-panitia'))$('#tb-panitia').onclick=async()=>{let g;try{g=(await db.list('guru')).filter(x=>x.akunId).sort((a,b)=>a.nama.localeCompare(b.nama))}catch(e){return alert(e.message)}
+  const pilih=(n,l,v)=>`<label>${l}<select name="${n}" required><option value="">Pilih guru</option>${g.map(x=>`<option value="${esc(x.akunId)}" ${x.akunId===v?'selected':''}>${esc(x.nama)}</option>`).join('')}</select></label>`;
+  buka('<h1>Panitia acara</h1>'+pilih('ketuaId','Ketua',t.ketuaId)+pilih('bendId','Bendahara acara',t.bendId),(o,m,b)=>{if(o.ketuaId===o.bendId)return alert('Ketua dan bendahara harus orang berbeda.');
+   const nama=id=>g.find(x=>x.akunId===id).nama;m.close();jalan(b,()=>db.set('tagihan',t.id,{...o,ketuaNama:nama(o.ketuaId),bendNama:nama(o.bendId)}))})};
+ el.querySelectorAll('[data-lap]').forEach(k=>k.onclick=()=>tbUnduh(laporan,k.dataset.lap==='pdf','data-'+t.nama));
+ el.querySelectorAll('[data-bukti]').forEach(k=>k.onclick=()=>{const x=semua.find(x=>x.id===k.dataset.bukti);tbUnduh(bukti(x),k.dataset.f==='pdf','serah-terima-'+x.nomor)});
+ el.querySelectorAll('[data-setor]').forEach(k=>k.onclick=()=>{const n=Number(k.dataset.n),kl=k.dataset.setor;if(!confirm('Setor '+rp(n)+' dari kelas '+kl+' ke Kepala Sekolah?'))return;
+  const id='st_'+uuid();jalan(k,()=>db.set('setoran',id,{tagihanId:t.id,kelas:kl,jumlah:n,tanggal:today(),dari:user.nama,uid:user.uid,status:'Menunggu',nomor:today().replace(/-/g,'')+'/'+t.jenis+'-'+kl+'/'+id.slice(-4).toUpperCase()}))});
+ el.querySelectorAll('[data-terima]').forEach(k=>k.onclick=()=>{if(confirm('Uang sudah benar-benar diterima?'))jalan(k,()=>db.set('setoran',k.dataset.terima,{status:'Diterima',penerima:user.nama,tglTerima:today()}))});
+ el.querySelectorAll('[data-urung]').forEach(k=>k.onclick=()=>{if(confirm('Batalkan setoran ini?'))jalan(k,()=>db.del('setoran',k.dataset.urung))});
+}
 
 const MENU_BARU={lks:()=>menuTagihan('LKS'),acara:()=>menuTagihan('Acara'),gaji:menuGaji,chat:menuChat,tugaskelas:menuTugasKelas,jurnal:menuJurnal,statuskelas:menuStatusKelas,akunsiswa:menuAkunSiswa,mengajar:menuMengajar,izin:()=>menuSekolah('izin'),barang:()=>menuSekolah('barang'),agenda:()=>menuSekolah('agenda'),ekskul:menuEkskul,nilai:menuNilai,kontak:menuKontak,cadangan:menuCadangan};
 
@@ -3741,8 +3818,8 @@ async function portalSiswa(u,dariOperator){
   chGambar=hal==='chat'?()=>{const w=$('#ch-daftar');if(w)chDaftar(w,kg.map(g=>{const mp=[...new Set((jad||[]).filter(j=>j.kelas===x.kelas&&samaNama(j.pengajar,g.nama)).map(j=>j.mapel))];return{nama:g.nama,sub:g.peran==='kepsek'?'Kepala Sekolah':mp.join(', ')||'Guru',guru:g.id,siswaId:sid,utama:true}}),$('#ch-cari').value)}:null;
   if($('#ch-cari'))$('#ch-cari').oninput=()=>chGambar?.();
   chGambar?.();chTanda();
-  el.querySelectorAll('[data-j]').forEach(k=>k.onclick=async()=>{const t=k.dataset.t,o={tagihanId:t,siswaId:sid,kelas:x.kelas,jawab:k.dataset.j,tgl:today()};
-   if(o.jawab==='ikut'&&!confirm('Catat pesanan? Status: belum dibayar. Pembayaran diserahkan ke wali kelas.'))return;
+  el.querySelectorAll('[data-j]').forEach(k=>k.onclick=async()=>{const t=k.dataset.t,o={tagihanId:t,siswaId:sid,kelas:x.kelas,jawab:k.dataset.j,cara:k.dataset.c,tgl:today()};
+   if(o.jawab==='ikut'&&!confirm('Catat pesanan? Status: belum dibayar sampai uang diterima wali kelas.'))return;
    try{await db.set('respon',t+'_'+sid,o);tb.R.set(t,o);gambar()}catch(e){alert('Gagal mengirim: '+e.message)}});
   if(hal==='izin'&&izin)izPasang(x,sid,izin,gambar);
   const t=$('#ps-jam');if(t){const l=mjSusun(jad||[]).filter(j=>j.kelas===x.kelas);mjJalan(()=>t.innerHTML=mjIsi(l,''),t)}
