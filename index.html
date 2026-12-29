@@ -2989,6 +2989,22 @@ const tgSisa=t=>{const n=Math.round((new Date(t+'T00:00')-new Date(today()+'T00:
 const tgIsi=d=>{const w=d.batas&&tgSisa(d.batas),ik=d.tipe==='PR'?'🏠':d.tipe==='Tugas'?'✏️':'📖';
  return`<div class="tg" style="--h:${tgHue(d.mapel)}"><div class="tg-kepala"><i>${ik}</i><div><b>${esc(d.mapel)}</b><span>${esc(d.oleh)}</span></div><em>${esc(d.tipe)}</em></div><p>${esc(d.isi)}</p><div class="tg-kaki"><span>${esc(tglID(d.tanggal))}</span>${w?`<strong class="${w[1]}" title="${esc(tglID(d.batas))}">⏳ ${w[0]} · ${esc(tglID(d.batas))}</strong>`:''}</div></div>`};
 const tgDaftar=(l,n)=>!l?'<div class="ps-b">Data gagal dimuat.</div>':l.length?[...l].sort(tgUrut).slice(0,n).map((d,i)=>`<div class="tg-wadah" style="--i:${i}">${tgIsi(d)}</div>`).join(''):'<div class="ps-b tg-kosong"><i>🎉</i><b>Belum ada tugas</b><small>Selamat beristirahat dan tetap semangat belajar.</small></div>';
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tg{position:relative;overflow:hidden;border-radius:20px;padding:14px;margin-bottom:8px;background:linear-gradient(140deg,hsl(var(--h) 85% 95%),#fff 65%);border:1px solid hsl(var(--h) 55% 86%);box-shadow:0 12px 24px -16px hsl(var(--h) 70% 30%/.55);color:#14261f}
+.tg::after{content:'';position:absolute;width:110px;height:110px;border-radius:50%;right:-45px;top:-55px;background:hsl(var(--h) 75% 55%/.14)}
+.tg-kepala{display:flex;gap:11px;align-items:center}.tg-kepala>i{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-style:normal;font-size:23px;background:linear-gradient(145deg,hsl(var(--h) 65% 42%),hsl(var(--h) 75% 62%))}
+.tg-kepala div{flex:1;min-width:0}.tg-kepala b{display:block;font-size:16px}.tg-kepala span{font-size:11.5px;opacity:.65}.tg-kepala em{position:relative;z-index:1;font-style:normal;font-size:11px;font-weight:800;padding:4px 10px;border-radius:99px;color:#fff;background:hsl(var(--h) 60% 38%)}
+.tg p{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;padding:10px 12px;border-radius:12px;background:#ffffffc9;border-left:4px solid hsl(var(--h) 65% 48%)}
+.tg-kaki{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;font-size:11.5px}.tg-kaki strong{padding:5px 10px;border-radius:99px;background:#e3f4ec;color:#0f6b4f}.tg-kaki .mepet{background:#ffefd0;color:#8a5200}.tg-kaki .lewat{background:#eee;color:#666}
+.tg-kepala>i,#portal .tg-kosong i{animation:psApung 2.6s ease-in-out infinite alternate}.tg-kaki .mepet{animation:psDenyut 1.2s ease-in-out infinite alternate}
+.tg-wadah{margin-bottom:16px}.tg-kelas{display:inline-block;margin:0 0 -1px 14px;padding:5px 14px;border-radius:12px 12px 0 0;background:#0b5a43;color:#fff;font-size:12px;font-weight:800}
+.tg-aksi{display:flex;gap:8px;justify-content:flex-end}.tg-aksi button{border-radius:99px;padding:7px 18px}
+.tg-ring{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.tg-ring div{padding:12px 4px;border-radius:18px;text-align:center;color:#fff;font-size:12px;background:linear-gradient(145deg,hsl(var(--h) 65% 36%),hsl(var(--h) 70% 55%));box-shadow:0 10px 18px -12px hsl(var(--h) 70% 30%)}.tg-ring b{display:block;font-size:26px}
+@media(prefers-reduced-motion:no-preference){
+#view .tg-wadah,.tg-ring div{animation:tgNaik .5s cubic-bezier(.2,.8,.3,1.2) backwards;animation-delay:calc(var(--i)*90ms)}
+#view .tg-kepala>i{animation:tgApung 2.6s ease-in-out infinite alternate}#view .tg-kaki .mepet{animation:tgDenyut 1.2s ease-in-out infinite alternate}}
+@keyframes tgNaik{from{opacity:0;transform:translateY(18px) scale(.96)}}@keyframes tgApung{to{transform:translateY(-4px) rotate(7deg)}}@keyframes tgDenyut{to{transform:scale(1.05)}}
+</style>`);
 let tgKelas='';
 async function menuTugasKelas(){
  refresh=()=>menuTugasKelas();
@@ -2996,7 +3012,7 @@ async function menuTugasKelas(){
  try{[semua,jad]=await Promise.all([db.cari('sekolah',{jenis:'tugas'}),db.list('jadwal')])}catch(e){$('#view').innerHTML='<h1>Tugas &amp; Materi</h1>'+galatAturan(e);return}
  if(page!=='tugaskelas')return;
  const rows=semua.filter(x=>(!guru||x.uid===user.uid)&&(!tgKelas||x.kelas===tgKelas)).sort(tgUrut);
- $('#view').innerHTML=`<h1>Tugas &amp; Materi</h1><div class="bar"><select id="tg-kls" aria-label="Kelas"><option value="">Semua kelas</option>${KELAS.map(k=>`<option ${k===tgKelas?'selected':''}>${k}</option>`).join('')}</select>${boleh?'<button id="tg-baru">+ Tambah</button>':''}</div>`+(rows.map(x=>`<div class="card"><small>Kelas ${esc(x.kelas)}</small><br>${tgIsi(x)}${boleh?`<div class="bar"><button class="s" data-u="${esc(x.id)}">Ubah</button><button class="s" data-h="${esc(x.id)}">Hapus</button></div>`:''}</div>`).join('')||'<div class="card">Belum ada data.</div>');
+ $('#view').innerHTML=`<h1>Tugas &amp; Materi</h1><div class="bar"><select id="tg-kls" aria-label="Kelas"><option value="">Semua kelas</option>${KELAS.map(k=>`<option ${k===tgKelas?'selected':''}>${k}</option>`).join('')}</select>${boleh?'<button id="tg-baru">+ Tambah</button>':''}</div>`+`<div class="tg-ring">${[['PR',217],['Tugas',28],['Materi sampai',152]].map(([t,h],i)=>`<div style="--h:${h};--i:${i}"><b>${rows.filter(x=>x.tipe===t).length}</b>${t==='Materi sampai'?'Materi':t}</div>`).join('')}</div>`+(rows.map((x,i)=>`<div class="tg-wadah" style="--i:${i+2}"><span class="tg-kelas">Kelas ${esc(x.kelas)}</span>${tgIsi(x)}${boleh?`<div class="tg-aksi"><button class="s" data-u="${esc(x.id)}">✏️ Ubah</button><button class="s" data-h="${esc(x.id)}">🗑️ Hapus</button></div>`:''}</div>`).join('')||'<div class="card">Belum ada tugas atau materi.</div>');
  $('#tg-kls').onchange=e=>{tgKelas=e.target.value;menuTugasKelas()};
  const milikku=jad.filter(j=>!guru||samaNama(j.pengajar,user.nama));
  const form=x=>{const d=$('#dlg'),kls=x.kelas||tgKelas||milikku[0]?.kelas;
@@ -3045,10 +3061,12 @@ function chBuka(k){
  const o=$('#obrolan'),isi=o.querySelector('.ch-isi'),t=o.querySelector('textarea'),saya=chSisi(k);let jml=-1;
  o.querySelector('.ch-atas button').onclick=()=>{o.remove();chRuang=null};
  chRuang=()=>{const p=chData.filter(m=>m.guru===k.guru&&m.siswaId===k.siswaId);
-  isi.innerHTML=p.map(m=>`<div class="ch-b ${m.dari===saya?'saya':''}">${esc(m.teks)}<small>${chJam(m.waktu)}${m.dari===saya?` <s class="${m.dibaca?'biru':''}">${m.dibaca?'✓✓':'✓'}</s>`:''}</small></div>`).join('')||'<p>Mulai percakapan dengan salam 👋</p>';
+  isi.innerHTML=p.map(m=>`<div class="ch-b ${m.dari===saya?'saya':''}"${m.dari===saya?` data-m="${esc(m.id)}"`:''}>${esc(m.teks)}<small>${chJam(m.waktu)}${m.dari===saya?` <s class="${m.dibaca?'biru':''}">${m.dibaca?'✓✓':'✓'}</s>`:''}</small></div>`).join('')||'<p>Mulai percakapan dengan salam 👋</p>';
   if(chGalat)isi.insertAdjacentHTML('beforeend',`<p>⚠️ Pesan gagal dimuat: ${esc(chGalat)}</p>`);
   if(p.length!==jml){jml=p.length;isi.scrollTop=isi.scrollHeight}
   for(const m of p)if(m.dari!==saya&&!m.dibaca){m.dibaca=true;db.set('chat',m.id,{dibaca:true}).catch(()=>{})}};
+ isi.onclick=async e=>{const b=e.target.closest('[data-m]');if(!b||!confirm('Hapus pesan ini untuk semua?'))return;
+  try{await db.del('chat',b.dataset.m)}catch(er){alert('Gagal menghapus: '+er.message)}};
  o.querySelector('form').onsubmit=async e=>{e.preventDefault();const teks=t.value.trim();if(!teks)return;t.value='';t.focus();
   try{await db.set('chat',uuid(),{guru:k.guru,siswaId:k.siswaId,dari:saya,teks,waktu:Date.now(),dibaca:false})}catch(er){t.value=teks;alert('Gagal mengirim: '+er.message)}};
  chRuang();chTanda();chPas();
@@ -3431,12 +3449,6 @@ const PS_CSS=`#portal{max-width:640px;margin:0 auto;padding:0 0 96px}#portal>hea
  .jd-jeda i{display:inline-block;animation:goyang 2.4s ease-in-out infinite}
  .jd.jalan .jd-titik::after{animation:jdNadi 1.4s ease-out infinite}@keyframes jdNadi{from{box-shadow:0 0 0 0 hsl(var(--h) 60% 45%/.6)}to{box-shadow:0 0 0 12px transparent}}}
 
-.tg{position:relative;overflow:hidden;border-radius:20px;padding:14px;margin-bottom:8px;background:linear-gradient(140deg,hsl(var(--h) 85% 95%),#fff 65%);border:1px solid hsl(var(--h) 55% 86%);box-shadow:0 12px 24px -16px hsl(var(--h) 70% 30%/.55);color:#14261f}
-.tg::after{content:'';position:absolute;width:110px;height:110px;border-radius:50%;right:-45px;top:-55px;background:hsl(var(--h) 75% 55%/.14)}
-.tg-kepala{display:flex;gap:11px;align-items:center}.tg-kepala>i{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-style:normal;font-size:23px;background:linear-gradient(145deg,hsl(var(--h) 65% 42%),hsl(var(--h) 75% 62%))}
-.tg-kepala div{flex:1;min-width:0}.tg-kepala b{display:block;font-size:16px}.tg-kepala span{font-size:11.5px;opacity:.65}.tg-kepala em{position:relative;z-index:1;font-style:normal;font-size:11px;font-weight:800;padding:4px 10px;border-radius:99px;color:#fff;background:hsl(var(--h) 60% 38%)}
-.tg p{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;padding:10px 12px;border-radius:12px;background:#ffffffc9;border-left:4px solid hsl(var(--h) 65% 48%)}
-.tg-kaki{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;font-size:11.5px}.tg-kaki strong{padding:5px 10px;border-radius:99px;background:#e3f4ec;color:#0f6b4f}.tg-kaki .mepet{background:#ffefd0;color:#8a5200}.tg-kaki .lewat{background:#eee;color:#666}
 #portal .tg-kosong{text-align:center;padding:26px}#portal .tg-kosong i{display:block;font-size:38px;font-style:normal}
 #portal h3{display:flex;align-items:center;gap:8px;margin:22px 0 10px}#portal h3::before{content:'';width:5px;height:18px;border-radius:9px;background:linear-gradient(#e0ab35,#16906a)}
 #portal .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}#portal .tiles button{--h:217;border-radius:20px;background:#fff;box-shadow:0 10px 20px -16px #0b4a37;transition:transform .15s}
@@ -3450,7 +3462,6 @@ const PS_CSS=`#portal{max-width:640px;margin:0 auto;padding:0 0 96px}#portal>hea
 #ps-isi>:nth-child(2){animation-delay:.08s}#ps-isi>:nth-child(n+3){animation-delay:.16s}
 #ps-isi>.tg-wadah{animation-delay:calc(var(--i)*90ms + .12s)}
 #portal .tiles button:nth-child(2){animation-delay:.06s}#portal .tiles button:nth-child(3){animation-delay:.12s}#portal .tiles button:nth-child(4){animation-delay:.18s}#portal .tiles button:nth-child(n+5){animation-delay:.24s}
-.tg-kepala>i,#portal .tg-kosong i{animation:psApung 2.6s ease-in-out infinite alternate}.tg-kaki .mepet{animation:psDenyut 1.2s ease-in-out infinite alternate}
 #ps-tab button.on svg{animation:psPop .45s cubic-bezier(.2,.8,.3,1.6)}
 }
 @keyframes psNaik{from{opacity:0;transform:translateY(18px) scale(.96)}}@keyframes psApung{to{transform:translateY(-4px) rotate(7deg)}}@keyframes psDenyut{to{transform:scale(1.05)}}@keyframes psPop{from{transform:scale(.5)}}
