@@ -2750,7 +2750,7 @@ $('#tiru button').onclick=()=>{const u=asli;asli=null;pakai(u)};
 
 /* hiasan tampilan */
 const PENDEK_BARU={jurnal:'Jurnal',nilai:'Nilai',kontak:'Kontak',cadangan:'Cadangan'};
-const PENDEK={sk:'SK',honor:'Honor',tugas:'Tugas',kelas:'Kelas',identitas:'Identitas',amal:'Amal',amalp:'Amal Jumat',ptk:'PTK',atur:'Jam Absen',hadir:'Absen',beranda:'Beranda',akun:'Akun',guru:'Guru',siswa:'Siswa',jadwal:'Jadwal',absen:'Kehadiran',murid:'Presensi',transaksi:'Kas',spp:'SPP',pengumuman:'Info',...PENDEK_BARU};
+const PENDEK={sk:'SK',honor:'Honor',tugas:'Tugas',kelas:'Kelas',identitas:'Identitas',amal:'Amal',amalp:'Amal Jumat',ptk:'PTK',atur:'Jam Absen',hadir:'Absen',beranda:'Beranda',akun:'Akun',guru:'Guru',siswa:'Siswa',jadwal:'Jadwal',absen:'Kehadiran',murid:'Presensi',transaksi:'Kas',spp:'SPP',pengumuman:'Info',piket:'Piket',statuskelas:'Status Kelas',ekskul:'Ekskul',izin:'Izin Siswa',barang:'Inventaris',agenda:'Kalender',mengajar:'Mengajar',akunsiswa:'Akun Siswa',...PENDEK_BARU};
 const tabs=document.createElement('nav');tabs.id='tabs';$('#app').append(tabs);
 tabs.onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.p?go(b.dataset.p):$('#app').classList.add('open')};
 $('#view').addEventListener('click',e=>{const b=e.target.closest('.tiles button');if(b)go(b.dataset.p)});
