@@ -3283,7 +3283,7 @@ async function menuTagihan(jenis){
 /* sisi siswa */
 async function tbMuat(sid,kelas){const[a,b,r]=await Promise.all([db.list('tagihan'),db.cari('bayar',{siswaId:sid}),db.cari('respon',{siswaId:sid})]);return{t:a.filter(t=>t.kelas===kelas||t.kelas==='Semua'),B:new Map(b.map(x=>[x.tagihanId,x])),R:new Map(r.map(x=>[x.tagihanId,x]))}}
 function tbSiswa(d,jenis,boleh){
- const h=`<h1>${jenis==='LKS'?'Pembelian LKS':'Acara Sekolah'}</h1>`;if(!d)return h+'<div class="ps-b">Data gagal dimuat.</div>';
+ const h=`<h1>${jenis==='LKS'?'Pembelian LKS':'Acara Sekolah'}</h1>`;if(d===undefined)return h+'<div class="ps-b">⏳ Memuat…</div>';if(!d)return h+'<div class="ps-b">Data gagal dimuat.</div>';
  return h+(d.t.filter(t=>t.jenis===jenis).map((t,i)=>{const b=d.B.get(t.id),r=d.R.get(t.id),[st,w]=tbSt(t,b,r),n=b?.dibayar||0;
   return`<div class="tb-kartu" style="--i:${i}">${tbKepala(t,`<em style="background:${w}">${st}</em>`)}${tbBar(n,t.biaya)}<small>Dibayar ${rp(n)} · sisa ${rp(Math.max(0,t.biaya-n))} · cicilan maks ${t.maxCicil}x</small>${jenis==='LKS'?tbBeri(b):''}${(b?.riwayat||[]).map(x=>`<small class="tb-riw">✓ ${esc(tglID(x.tgl))} — ${rp(x.jumlah)}</small>`).join('')}${boleh&&!n?`<div class="tb-jawab">${[['ikut',jenis==='LKS'?'Saya beli':'Saya ikut'],['tidak',jenis==='LKS'?'Tidak beli':'Tidak ikut']].map(([v,l])=>`<button class="${r?.jawab===v?'':'s'}" data-j="${v}" data-t="${esc(t.id)}">${l}</button>`).join('')}</div>`:''}</div>`}).join('')||'<div class="ps-b"><small>Belum ada.</small></div>');
 }
@@ -3524,6 +3524,12 @@ function pasangMj(){
  const t=page==='beranda'&&mjEl&&$('#view .tiles');
  if(t&&t.nextElementSibling!==mjEl)t.after(mjEl);
 }
+/* guru: wali kelas melihat kelasnya saja, guru mapel melihat jam sendiri saja */
+function mjSaring(jad,l){
+ if(user.role!=='guru')return l;
+ const w=waliKelas(jad,user.nama);
+ return l.filter(x=>w.length?w.includes(x.kelas):samaNama(x.guru,user.nama));
+}
 function mjRingkas(l,nama,st){
  const n=new Date(),kini=n.getHours()*3600+n.getMinutes()*60+n.getSeconds();
  const sisa=l.filter(x=>x.s*60>kini),jalan=sisa.filter(x=>x.m*60<=kini),nanti=sisa.filter(x=>x.m*60>kini);
@@ -3541,10 +3547,10 @@ async function kartuMengajar(){
  const u=user;
  try{
   await muatJam();
-  const l=mjSusun(await db.list('jadwal'));
+  const jad=await db.list('jadwal'),penuh=mjSusun(jad),l=mjSaring(jad,penuh);
   /* libur atau tanpa jadwal: kartu tidak ditampilkan */
-  if(page!=='beranda'||user!==u||!l.length||liburDi(today())||!hariIni())return;
-  const punya=l.some(x=>samaNama(x.guru,u.nama));
+  if(page!=='beranda'||user!==u||!penuh.length||liburDi(today())||!hariIni())return;
+  const punya=penuh.some(x=>samaNama(x.guru,u.nama));
   let st=await mjStatus(),muat=Date.now();
   if(page!=='beranda'||user!==u)return;
   $('#mjr')?.remove();
@@ -3555,7 +3561,7 @@ async function kartuMengajar(){
    const r=mjRingkas(l,u.nama,st);
    el.querySelector('summary p').textContent=r.ket;
    if(d.open)el.querySelector('.mr-grid').innerHTML=r.isi;
-   const s=el.querySelector('.mr-saya');if(s){s.hidden=!r.saya;s.firstChild.innerHTML=r.saya}};
+   const s=el.querySelector('.mr-saya');if(s){s.hidden=!r.saya;s.firstChild.innerHTML=mjRingkas(penuh,u.nama,st).saya;s.hidden=!s.firstChild.innerHTML}};
   d.ontoggle=()=>{mjBuka=d.open;gambar()};
   if(punya)el.querySelector('.mr-saya button').onclick=mjAktifkan;
   pasangMj();
@@ -3564,7 +3570,7 @@ async function kartuMengajar(){
 }
 async function menuMengajar(){
  refresh=menuMengajar;
- const l=mjSusun(await db.list('jadwal'));
+ const jad=await db.list('jadwal'),l=mjSaring(jad,mjSusun(jad));
  let st=await mjStatus(),muat=Date.now();
  if(page!=='mengajar')return;
  const nama=[...new Set(l.map(x=>x.guru))].sort();
@@ -3700,8 +3706,10 @@ async function portalSiswa(u,dariOperator){
  const [jad,absen,agenda,izin,info,eks,lbr,tugas]=x?await Promise.all([()=>db.list('jadwal'),()=>db.cari('absen_siswa',{siswaId:sid}),()=>db.cari('sekolah',{jenis:'agenda'}),()=>db.cari('sekolah',{jenis:'izin',siswaId:sid}),()=>db.list('pengumuman'),()=>db.cari('ekskul',{jenis:'unit'}),()=>db.satu('pengaturan','libur'),()=>db.cari('sekolah',{jenis:'tugas',kelas:x.kelas})].map(coba)):[];
  if(lbr){LM=lbr.mingguan||[0];LT=lbr.tanggal||[]}
  let hal='beranda',hari=hariIni()||'Senin',kg=[];
- if(x&&!dariOperator){kg=await coba(()=>db.list('kontak_guru'))||[];chSiap(sid,[['siswaId',sid]])}
- let tb=x?await coba(()=>tbMuat(sid,x.kelas)):null;
+ if(x&&!dariOperator){chSiap(sid,[['siswaId',sid]]);coba(()=>db.list('kontak_guru')).then(d=>{kg=d||[];if(hal==='chat')chGambar?.()})}
+ /* dimuat di belakang agar Beranda langsung tampil; undefined = masih memuat */
+ let tb=x?undefined:null;
+ if(x)coba(()=>tbMuat(sid,x.kelas)).then(d=>{tb=d||null;if(hal==='lks'||hal==='acara')gambar()});
  const HR=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
  const daftar=(l,isi,kosong)=>!l?'<div class="ps-b">Data gagal dimuat.</div>':l.length?l.map(d=>`<div class="ps-b">${isi(d)}</div>`).join(''):`<div class="ps-b"><small>${kosong}</small></div>`;
  const rekap=()=>`<div class="ps-st">${[['Hadir','#16875f'],['Sakit','#b7791f'],['Izin','#2563b0'],['Alpa','#c62f35']].map(([s,w])=>`<div class="ps-b" style="color:${w}"><b>${(absen||[]).filter(a=>a.status===s).length}</b>${s}</div>`).join('')}</div>`;
