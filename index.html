@@ -1525,7 +1525,7 @@ function hiasi(akar){
   if(/^(Belum ada|Tidak ada)/.test(t)&&el.matches('.card,td,#view>p')){el.dataset.hias=1;el.classList.add('hias');el.insertAdjacentHTML('afterbegin',jhBuku)}
   else if(/^Memuat/.test(t)){el.dataset.hias=1;el.classList.add('memuat')}
  }
- if(akar.id==='view'&&akar.childNodes.length===1&&akar.textContent.trim()==='Memuat…')akar.innerHTML='<p class="memuat" data-hias="1">Memuat…</p>';
+ if(akar.id==='view'&&akar.childNodes.length===1&&akar.firstChild.nodeType===3&&akar.textContent.trim()==='Memuat…')akar.innerHTML='<p class="memuat" data-hias="1">Memuat…</p>';
 }
 for(const id of['view','dlg']){const el=document.getElementById(id);if(el)new MutationObserver(()=>hiasi(el)).observe(el,{childList:true,subtree:true})}
 
