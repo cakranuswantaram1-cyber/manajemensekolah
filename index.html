@@ -411,6 +411,29 @@ details.tt.sk[data-ada=sudah]{border-left-color:#17895f}
 @media(prefers-reduced-motion:no-preference){.mr-grid{animation:nvBuka .25s ease-out}}
 @media print{#mjr{display:none}}
 </style>
+<style>
+.jh{grid-column:1/-1}.jh-kop{display:flex;justify-content:space-between;align-items:center;gap:8px}.jh-kop h2{margin:0}
+.jh-hari{display:flex;align-items:center;gap:10px;margin:14px 0;font-size:12px;color:var(--m)}.jh-hari u,.jh-kls u{flex:1;height:8px;border-radius:8px;background:var(--l);overflow:hidden}.jh-hari s,.jh-kls s{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#0f6b4f,#22a179,#c79a3b)}
+.jh-grup{border:1px solid var(--l);border-radius:18px;margin-top:10px;overflow:hidden}.jh-grup summary{display:flex;align-items:center;gap:10px;padding:14px;cursor:pointer;list-style:none}.jh-grup summary::-webkit-details-marker{display:none}
+.jh-grup summary i{width:12px;height:12px;border-radius:50%;background:#9bb0a7;flex:none}.jh-grup summary b{font-size:18px;font-variant-numeric:tabular-nums}.jh-grup summary small{color:var(--m)}.jh-grup summary em{margin-left:auto;font-style:normal;font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--soft);color:var(--p);display:flex;align-items:center;gap:6px}
+.jh-grup.jalan{border-color:#22a179;box-shadow:0 6px 20px #0f6b4f26}.jh-grup.jalan summary i{background:#22a179}.jh-grup.jalan summary em{background:var(--p);color:#fff}.jh-grup.lewat{opacity:.65}
+.jh-eq{display:inline-flex;align-items:flex-end;gap:2px;height:11px}.jh-eq s{width:3px;height:100%;background:currentColor;border-radius:2px}
+.jh-petak{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;padding:0 10px 10px}
+.jh-kls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px;border-radius:14px;background:hsl(var(--h) 60% 95%);color:#14211c;border-left:5px solid hsl(var(--h) 55% 42%)}.jh-kls>em{font-style:normal;font-weight:800;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,hsl(var(--h) 55% 45%),hsl(var(--h) 60% 30%))}.jh-kls>div{flex:1;min-width:0}.jh-kls b,.jh-kls small,.jh-kls span{display:block}.jh-kls small{font-size:13px}.jh-kls span{font-size:12px;opacity:.7}.jh-kls u{flex-basis:100%;background:#0000001a}
+.jh-kosong{text-align:center;padding:16px}.jh-kosong b,.jh-kosong small{display:block}.jh-ilus{display:block;width:120px;height:90px;margin:0 auto 8px}.hias{text-align:center;color:var(--m)}
+.memuat{text-align:center;padding:24px}.memuat::before{content:'';display:block;width:38px;height:38px;margin:0 auto 10px;border-radius:50%;border:4px solid #0f6b4f30;border-top-color:#0f6b4f;animation:jhPutar .8s linear infinite}@keyframes jhPutar{to{transform:rotate(360deg)}}
+button{transition:transform .12s,filter .12s}button:active{transform:scale(.95)}
+@media(prefers-reduced-motion:no-preference){
+#jh-isi:not(.tenang) .jh-grup{animation:jhMasuk .45s ease backwards;animation-delay:calc(var(--i)*60ms)}
+.jh-grup[open] .jh-kls{animation:jhGeser .4s ease backwards;animation-delay:calc(var(--j)*45ms)}
+#jh-isi.tenang .jh-kls{animation:none}
+.jh-grup.jalan summary i{animation:jhNadi 1.5s ease-out infinite}.jh-eq s{animation:jhEq .9s ease-in-out infinite alternate;transform-origin:bottom}.jh-eq s:nth-child(2){animation-delay:-.6s}.jh-eq s:nth-child(3){animation-delay:-.3s}
+.jh-apung{animation:jhApung 2.4s ease-in-out infinite alternate}.jh-garis{stroke-dasharray:30 6;animation:jhTulis 3s linear infinite}
+.grid>.card:not(.jh),#view tbody tr{animation:jhMasuk .45s ease backwards}
+#view tbody tr:nth-child(2){animation-delay:.05s}#view tbody tr:nth-child(3){animation-delay:.1s}#view tbody tr:nth-child(4){animation-delay:.15s}#view tbody tr:nth-child(n+5){animation-delay:.2s}
+dialog[open]{animation:jhMasuk .3s ease}}
+@keyframes jhMasuk{from{opacity:0;transform:translateY(14px)}}@keyframes jhGeser{from{opacity:0;transform:translateX(18px)}}@keyframes jhNadi{from{box-shadow:0 0 0 0 #22a179aa}to{box-shadow:0 0 0 10px #22a17900}}@keyframes jhEq{from{transform:scaleY(.25)}}@keyframes jhApung{to{transform:translateY(8px)}}@keyframes jhTulis{to{stroke-dashoffset:-36}}
+</style>
 </head><body>
 <div id="login"><div class="box" id="lb"><p>Memuat… Jika tulisan ini tidak hilang, buka file ini di Chrome (bukan pratinjau file).</p></div></div>
 <div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><button id="bel" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0"/></svg><em hidden></em></button><div id="who"></div><i id="av"></i></header><div id="tiru" hidden><span></span><button>Kembali ke operator</button></div><main id="view"></main></div>
@@ -1438,7 +1461,7 @@ async function home(){
  if(wali.length)s.splice(0,s.length,...s.filter(x=>wali.includes(x.kelas)));
  let h=stat('Guru',g.length)+stat(wali.length?'Siswa kelas '+wali.join(', '):'Siswa',s.length),c=[];
  if(r==='guru')c.push(kartuTugas(jad,user.nama));
- if(!liburDi(today()))c.push(card('Jadwal hari ini',jad.filter(x=>x.hari===HARI[new Date().getDay()]&&(r!=='guru'||samaNama(x.pengajar,user.nama))).sort((a,b)=>a.jam.localeCompare(b.jam)).map(x=>esc(`${x.jam} · Kelas ${x.kelas} · ${x.mapel} · ${x.pengajar}`)),'jadwal'));
+ c.push(kartuJadwal(jad,r,user.nama,await mjStatus()));
  c.push(kartuKelas((wali.length?wali:KELAS).map(k=>[k,s.filter(x=>x.kelas===k)])));
  if(r!=='keuangan'){
   const a=await db.list('absen',mine()),now=a.filter(x=>x.tanggal===today()),m=(await db.list('absen_siswa')).filter(x=>x.tanggal===today()&&(!wali.length||s.some(y=>y.id===x.siswaId)));
@@ -1460,6 +1483,51 @@ async function home(){
  $('#view').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
  $('#view').querySelectorAll('.br-kol button').forEach(b=>b.onclick=()=>{const k=b.closest('.br-arus');k.querySelectorAll('.br-kol button').forEach(z=>{z.classList.toggle('on',z===b);z.setAttribute('aria-pressed',z===b)});k.querySelector('.br-rinci').innerHTML=rinciArus(b.dataset)});
 }
+
+/* ===== Jadwal hari ini: lini masa hidup ===== */
+let jhData=null,jhTimer=null;
+const jhBuku='<svg viewBox="0 0 120 90" class="jh-ilus" aria-hidden="true"><circle cx="94" cy="20" r="11" fill="#f2c14e" class="jh-apung"/><path d="M60 34C46 24 28 24 16 30v46c12-6 30-6 44 4 14-10 32-10 44-4V30c-12-6-30-6-44 4z" fill="#e8f3ee" stroke="#0f6b4f" stroke-width="3" stroke-linejoin="round"/><path d="M60 34v46" stroke="#0f6b4f" stroke-width="3"/><path class="jh-garis" d="M25 42c9-3 18-2 27 2M25 53c9-3 18-2 27 2M68 44c9-4 18-5 27-2M68 55c9-4 18-5 27-2" fill="none" stroke="#22a179" stroke-width="3" stroke-linecap="round"/></svg>';
+function jhIsi(){
+ const{l,st,guru}=jhData,n=new Date(),kini=n.getHours()*3600+n.getMinutes()*60+n.getSeconds();
+ const libur=liburDi(today())||(hariIni()?'':'Minggu');
+ if(libur||!l.length)return`<div class="jh-kosong">${jhBuku}<b>${libur?'Hari libur':'Tidak ada jadwal'}</b><small>${libur?esc(libur):'Belum ada pelajaran untuk hari ini.'}</small></div>`;
+ const grup=new Map();for(const x of l)(grup.get(x.m)||grup.set(x.m,[]).get(x.m)).push(x);
+ const awal=l[0].m,akhir=Math.max(...l.map(x=>x.s)),p=Math.round(Math.max(0,Math.min(1,(kini-awal*60)/((akhir-awal)*60||1)))*100);
+ const nanti=l.find(x=>x.m*60>kini),ada=l.some(x=>x.m*60<=kini&&x.s*60>kini);
+ let h=`<div class="jh-hari"><span>${mjJam(awal)}</span><u><s style="width:${p}%"></s></u><span>${mjJam(akhir)}</span></div>`,i=0;
+ for(const[m,g]of grup){
+  const s=Math.max(...g.map(x=>x.s)),jalan=m*60<=kini&&s*60>kini,lewat=s*60<=kini,buka=jhData.buka.get(m)??(jalan||(!ada&&nanti?.m===m));
+  h+=`<details class="jh-grup ${jalan?'jalan':lewat?'lewat':''}" data-m="${m}" ${buka?'open':''} style="--i:${i++}"><summary><i></i><b>${mjJam(m)}</b><small>${g.length} kelas</small><em>${jalan?'<span class="jh-eq"><s></s><s></s><s></s></span>Berlangsung':lewat?'✓ Selesai':'Nanti'}</em></summary><div class="jh-petak">${g.map((x,j)=>{
+   const aktif=x.m*60<=kini&&x.s*60>kini;
+   return`<div class="jh-kls" style="--h:${warnaMapel(x.mapel)};--j:${j}"><em>${esc(x.kelas)}</em><div><b>${esc(x.mapel)}</b>${guru?'':`<small>${esc(x.guru)}</small>`}<span>${mjJam(x.m)}–${mjJam(x.s)}</span>${x.s*60>kini?mjLabel(mjTanda(x,kini,st)):''}</div>${aktif?`<u><s style="width:${Math.round((kini-x.m*60)/((x.s-x.m)*60||1)*100)}%"></s></u>`:''}</div>`}).join('')}</div></details>`;
+ }
+ return h;
+}
+function jhGambar(){
+ const el=$('#jh-isi');if(!el)return;
+ el.innerHTML=jhIsi();
+ el.querySelectorAll('.jh-grup>summary').forEach(x=>x.onclick=()=>{const d=x.parentNode;jhData.buka.set(Number(d.dataset.m),!d.open)});
+}
+function kartuJadwal(jad,r,nama,st){
+ const guru=r==='guru';
+ jhData={l:mjSusun(jad).filter(x=>!guru||samaNama(x.guru,nama)),st,guru,buka:new Map()};
+ clearInterval(jhTimer);
+ setTimeout(()=>{jhGambar();$('#jh-isi')?.classList.add('tenang')},1200);
+ jhTimer=setInterval(()=>$('#jh-isi')?jhGambar():clearInterval(jhTimer),30000);
+ return`<section class="card jh"><div class="jh-kop"><h2>Jadwal hari ini</h2><button type="button" class="s" data-go="jadwal">Lihat semua</button></div><div id="jh-isi">${jhIsi()}</div></section>`;
+}
+
+/* ===== Ilustrasi untuk tampilan kosong & memuat, di semua halaman ===== */
+function hiasi(akar){
+ for(const el of akar.querySelectorAll('.card,td,p,small')){
+  if(el.dataset.hias||el.children.length)continue;
+  const t=el.textContent.trim();
+  if(/^(Belum ada|Tidak ada)/.test(t)&&el.matches('.card,td,#view>p')){el.dataset.hias=1;el.classList.add('hias');el.insertAdjacentHTML('afterbegin',jhBuku)}
+  else if(/^Memuat/.test(t)){el.dataset.hias=1;el.classList.add('memuat')}
+ }
+ if(akar.id==='view'&&akar.childNodes.length===1&&akar.textContent.trim()==='Memuat…')akar.innerHTML='<p class="memuat" data-hias="1">Memuat…</p>';
+}
+for(const id of['view','dlg']){const el=document.getElementById(id);if(el)new MutationObserver(()=>hiasi(el)).observe(el,{childList:true,subtree:true})}
 
 /* ===== KARTU VISUAL BERANDA ===== */
 const rpRingkas=n=>n>=1e6?(n/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt':n>=1e3?Math.round(n/1e3).toLocaleString('id-ID')+' rb':String(n);
