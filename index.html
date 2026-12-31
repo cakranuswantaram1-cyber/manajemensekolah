@@ -4337,6 +4337,98 @@ function susunMenu(p){
   return`<details class="nv" data-g="${nama}" ${kunci.includes(p)||grupBuka.has(nama)?'open':''}><summary><span>${ikon}</span>${nama}</summary><div>${isi.map(tombol).join('')}</div></details>`}).join('');
 }
 $('#nav').addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.g)grupBuka[d.open?'add':'delete'](d.dataset.g)},true);
+/* ===== KEDISIPLINAN & PEMBINAAN ===== */
+ICON.disiplin='M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v5M12 16v.1';
+GRUP.find(g=>g[1]==='Siswa')?.[2].push('disiplin');
+MENU.operator.push(['disiplin','Kedisiplinan']);
+const goDs=go;go=async p=>{if(user.role==='guru'){let w=[];try{w=await kelasWali()}catch{}
+ const i=MENU.guru.findIndex(m=>m[0]==='disiplin');if(i>=0)MENU.guru.splice(i,1);if(w.length)MENU.guru.push(['disiplin','Kedisiplinan'])}return goDs(p)};
+const DS_TK={R:'Ringan',S:'Sedang',B:'Berat'},DS_ST=['Laporan baru','Sedang diverifikasi','Dalam penanganan','Pembinaan berlangsung','Selesai ditangani'];
+const dsBaku=(t,p,s)=>s.split(';').map(n=>[n,t,p]);
+const DS_AWAL={jenis:[...dsBaku('R',5,'Tidak mengerjakan tugas;Tidak menjaga kebersihan;Terlambat masuk kelas;Tidak membawa perlengkapan belajar;Mengganggu teman saat belajar'),...dsBaku('S',15,'Berkata kasar;Tidak menghormati guru;Berbohong;Mengejek atau menghina teman;Berkelahi;Merusak barang milik orang lain;Mengulangi pelanggaran ringan'),...dsBaku('B',30,'Melakukan bullying atau perundungan;Kekerasan fisik terhadap teman;Mengancam atau mengintimidasi;Pemerasan;Diskriminasi dan penghinaan berulang;Perundungan melalui media digital')],
+ tindakan:['Teguran lisan','Nasihat dan bimbingan','Tugas pembiasaan positif','Pemanggilan orang tua','Konseling','Perlindungan korban']};
+const dsBully=x=>/bully|perundung|intimid|peras|kekerasan|diskrim|ejek/i.test(x.jenis);
+/* bullying yang belum diverifikasi tidak dihitung sebagai pelanggaran siswa */
+const dsSah=x=>x.tipe==='p'&&!x.batal&&!(dsBully(x)&&DS_ST.indexOf(x.status)<2);
+let ds={f:{kelas:'',sem:'',tk:'',ta:''},tab:'dash'};
+const dsTA=()=>{const d=new Date(),y=d.getFullYear()-(d.getMonth()<6);return String(TA||y+'/'+(y+1))};
+const dsSem=t=>+t.slice(5,7)>6?'1':'2';
+const dsStatus=(n,baik)=>baik?['Menunjukkan perbaikan','#15803d']:n>=75?['Pembinaan intensif','#b91c1c']:n>=40?['Perlu pembinaan','#c2410c']:n>=20?['Perlu perhatian','#a16207']:['Dalam pemantauan','#1d4ed8'];
+function dsRekap(l){const m=new Map();for(const x of [...l].sort((a,b)=>(a.tanggal+a.jam).localeCompare(b.tanggal+b.jam))){if(x.batal)continue;const r=m.get(x.siswaId)||{id:x.siswaId,nama:x.nama,kelas:x.kelas,n:0,poin:0,j:{},baik:false};m.set(x.siswaId,r);
+  if(dsSah(x)){r.n++;r.poin+=x.poin;r.j[x.jenis]=(r.j[x.jenis]||0)+1;r.baik=false}else if(x.tipe==='c'&&x.jenis==='Evaluasi perbaikan'){r.poin=Math.max(0,r.poin-x.poin);r.baik=true}}
+ return [...m.values()].map(r=>({...r,sering:Object.entries(r.j).sort((a,b)=>b[1]-a[1])[0]?.[0]||'-',st:dsStatus(r.poin,r.baik)})).sort((a,b)=>b.poin-a.poin)}
+async function dsMuat(){
+ const [siswa,jad,set]=await Promise.all([db.list('siswa'),db.list('jadwal'),db.satu('pengaturan','disiplin')]);
+ const op=user.role==='operator',kls=op?KELAS:waliKelas(jad,user.nama);
+ if(op)try{await prSinkron(jad,siswa)}catch{}
+ const semua=op?await db.list('disiplin'):(await Promise.all(kls.map(k=>db.cari('disiplin',{kelas:k})))).flat();
+ Object.assign(ds,{op,kls,semua,cfg:{...DS_AWAL,...set},siswa:siswa.filter(s=>kls.includes(s.kelas)).sort((a,b)=>a.nama.localeCompare(b.nama))})}
+const dsData=()=>ds.semua.filter(x=>x.ta===ds.f.ta&&(!ds.f.kelas||x.kelas===ds.f.kelas)&&(!ds.f.sem||dsSem(x.tanggal)===ds.f.sem)&&(!ds.f.tk||x.tipe!=='p'||x.tk===ds.f.tk));
+const dsBar=(j,a)=>`<div class="card ds-g"><b>${j}</b><div>${a.map(([l,n])=>`<p title="${l}: ${n}"><span>${l}</span><i style="width:${n/Math.max(1,...a.map(x=>x[1]))*70}%"></i>${n}</p>`).join('')}</div></div>`;
+const dsOpsi=(a,v)=>a.map(([k,l])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`).join('');
+const dsTgl=t=>t.split('-').reverse().join('/');
+async function menuDisiplin(){
+ await dsMuat();ds.f.ta||=dsTA();if(ds.f.kelas&&!ds.kls.includes(ds.f.kelas))ds.f.kelas='';
+ if(!ds.kls.length){$('#view').innerHTML='<p>Menu ini khusus operator dan wali kelas.</p>';return}
+ dsGambar()}
+MENU_BARU.disiplin=menuDisiplin;
+function dsGambar(){
+ const l=dsData(),p=l.filter(dsSah),r=dsRekap(l),f=ds.f,sel=(k,a)=>`<select data-f="${k}" aria-label="${k}">${dsOpsi(a,f[k])}</select>`;
+ const tas=[...new Set([dsTA(),...ds.semua.map(x=>x.ta)])];
+ let h=`<h1>Kedisiplinan &amp; Pembinaan</h1><div class="bar ds-f">${sel('ta',tas.map(x=>[x,x]))}${sel('sem',[['','Semua semester'],['1','Semester 1'],['2','Semester 2']])}${sel('kelas',[['','Semua kelas'],...ds.kls.map(k=>[k,'Kelas '+k])])}${sel('tk',[['','Semua kategori'],...Object.entries(DS_TK)])}</div>
+ <div class="bar">${[['dash','Dashboard'],['catatan','Catatan'],['bully','Anti-Bullying'],...(ds.op?[['atur','Pengaturan']]:[])].map(([k,v])=>`<button class="${ds.tab===k?'':'s'}" data-t="${k}">${v}</button>`).join('')}${user.tiru?'':'<button data-baru>+ Catat kejadian</button>'}</div>`;
+ if(ds.tab==='dash'){const bln=['07','08','09','10','11','12','01','02','03','04','05','06'];
+  h+=`<div class="ds-s">${[['Siswa tercatat',r.filter(x=>x.n).length],['Kejadian',p.length],['Bullying',p.filter(dsBully).length],...Object.entries(DS_TK).map(([k,v])=>[v,p.filter(x=>x.tk===k).length]),['Pembinaan khusus',r.filter(x=>x.poin>=40&&!x.baik).length],['Membaik',r.filter(x=>x.baik).length]].map(([a,b])=>`<div class="card"><small>${a}</small><strong>${b}</strong></div>`).join('')}</div>
+  <div class="ds-2">${dsBar('Per bulan',bln.map(b=>[['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][b-1],p.filter(x=>x.tanggal.slice(5,7)===b).length]))}${dsBar('Per kelas',ds.kls.map(k=>[k,p.filter(x=>x.kelas===k).length]))}</div>
+  <h3>Peringkat poin</h3><p class="ket">Rahasia. Poin hanya alat pemantauan, bukan ukuran akhlak siswa.</p>${table(['No','Nama','Kelas','Kejadian','Paling sering','Poin','Status'],r.map((x,i)=>`<tr><td>${i+1}</td><td><button class="s" data-s="${esc(x.id)}">${esc(x.nama)}</button></td><td>${x.kelas}</td><td>${x.n}</td><td>${esc(x.sering)}</td><td>${x.poin}</td><td><b style="color:${x.st[1]}">${x.st[0]}</b></td></tr>`))}
+  <div class="bar"><button class="s" data-pdf="kelas">PDF rekap siswa</button><button class="s" data-pdf="stat">PDF statistik</button><button class="s" data-pdf="bina">PDF pembinaan</button></div>`}
+ else if(ds.tab==='atur')h+=`<div class="card"><label>Jenis pelanggaran (nama | R/S/B | poin)<textarea id="ds-j" rows="14">${esc(ds.cfg.jenis.map(x=>x.join(' | ')).join('\n'))}</textarea></label><label>Tindakan pembinaan (satu per baris)<textarea id="ds-t" rows="6">${esc(ds.cfg.tindakan.join('\n'))}</textarea></label><button data-simpan>Simpan</button></div>`;
+ else{const b=ds.tab==='bully',a=l.filter(x=>!b||x.tipe==='p'&&dsBully(x)).sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
+  h+=table(['Tanggal',b?'Terlapor':'Siswa','Kelas','Kejadian',b?'Status':'Poin',''],a.map(x=>`<tr><td>${dsTgl(x.tanggal)}</td><td>${esc(x.nama)}</td><td>${x.kelas}</td><td>${esc(x.jenis)}${x.batal?' (dibatalkan)':''}${b&&a.filter(y=>y.siswaId===x.siswaId&&!y.batal).length>1?' · berulang':''}</td><td>${b?esc(x.status):x.tipe==='p'?x.poin:'-'}</td><td><button class="s" data-e="${x.id}">Buka</button></td></tr>`))+(b?'<div class="bar"><button class="s" data-pdf="bully">PDF rekap bullying</button></div>':'')}
+ const v=$('#view');v.innerHTML=`<div id="ds">${h}</div>`;
+ v.querySelectorAll('[data-f]').forEach(e=>e.onchange=()=>{ds.f[e.dataset.f]=e.value;dsGambar()});
+ $('#ds').onclick=async e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
+  if(d.t){ds.tab=d.t;dsGambar()}else if('baru'in d)dsForm();else if(d.e)dsForm(ds.semua.find(x=>x.id===d.e));else if(d.s)dsSiswa(d.s);else if(d.pdf)dsPDF(d.pdf);
+  else if('simpan'in d){const jenis=$('#ds-j').value.split('\n').map(b=>b.split('|').map(s=>s.trim())).filter(b=>b[0]&&DS_TK[b[1]]).map(b=>[b[0],b[1],Math.max(0,+b[2]||0)]);
+   try{await db.set('pengaturan','disiplin',{jenis,tindakan:$('#ds-t').value.split('\n').map(s=>s.trim()).filter(Boolean)});await menuDisiplin()}catch(x){alert('Gagal: '+x.message)}}}}
+const dsFoto=f=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);ok(c.toDataURL('image/jpeg',.6))};i.onerror=()=>no(Error('Foto tidak terbaca.'));i.src=URL.createObjectURL(f)});
+function dsForm(x,sid,catatan){
+ const d=$('#dlg'),c=catatan||x?.tipe==='c',v=k=>esc(x?.[k]||''),jam=new Date().toTimeString().slice(0,5);
+ const isian=(k,l,t='text')=>`<label>${l}<input name="${k}" type="${t}" value="${v(k)}"></label>`,area=(k,l)=>`<label>${l}<textarea name="${k}" rows="2">${v(k)}</textarea></label>`;
+ const pilih=(k,l,a,n)=>`<label>${l}<select name="${k}">${dsOpsi(a.map(z=>[z,z]),x?.[k]||n)}</select></label>`;
+ d.innerHTML=`<form class="ds-form"><h2>${c?'Catatan pembinaan':'Kejadian pelanggaran'}</h2>
+ ${x?`<p><b>${v('nama')}</b> · ${x.kelas}</p>`:`<label>Siswa<select name="siswaId" required><option value="">Pilih siswa</option>${dsOpsi(ds.siswa.map(s=>[s.id,s.kelas+' · '+s.nama]),sid)}</select></label>`}
+ ${pilih('jenis',c?'Jenis catatan':'Jenis pelanggaran',c?['Pemanggilan','Komunikasi orang tua','Hasil pembinaan','Apresiasi','Evaluasi perbaikan']:[...new Set([...(x?[x.jenis]:[]),...ds.cfg.jenis.map(j=>j[0])])])}
+ <label>Tanggal<input name="tanggal" type="date" required max="${today()}" value="${x?.tanggal||today()}"></label>
+ ${c?`<label>Pengurangan poin (khusus evaluasi perbaikan)<input name="poin" type="number" min="0" value="${x?.poin||0}"></label>${area('kronologi','Isi catatan')}`
+ :`<label>Waktu<input name="jam" type="time" value="${x?.jam||jam}"></label>${area('kronologi','Kronologi')}${isian('saksi','Saksi dan pihak terlibat')}${isian('korban','Korban (rahasia, isi bila bullying)')}${pilih('tindakan','Tindakan pembinaan',ds.cfg.tindakan)}${pilih('status','Status penanganan',DS_ST)}<label>Bukti foto<input name="foto" type="file" accept="image/*"></label>${x?.bukti?.startsWith('data:image/')?`<img src="${v('bukti')}" alt="Bukti" style="max-width:100%">`:''}`}
+ ${x?`<label><input type="checkbox" name="batal" ${x.batal?'checked':''} style="width:auto"> Batalkan catatan (tidak dihitung)</label><details><summary>Riwayat perubahan</summary>${(x.log||[]).map(g=>`<p>${esc(new Date(g.w).toLocaleString('id-ID'))} · ${esc(g.oleh)} · ${esc(g.aksi)}</p>`).join('')}</details>`:''}
+ <div class="bar">${user.tiru?'':'<button>Simpan</button>'}<button type="button" class="s" data-x>Tutup</button></div></form>`;
+ d.querySelector('[data-x]').onclick=()=>d.close();
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;
+  try{const o=Object.fromEntries(new FormData(e.target)),foto=o.foto;delete o.foto;
+   if(foto?.size)o.bukti=await dsFoto(foto);
+   const s=x?null:ds.siswa.find(z=>z.id===o.siswaId),j=ds.cfg.jenis.find(z=>z[0]===o.jenis);
+   if(s)Object.assign(o,{nama:s.nama,kelas:s.kelas,ta:dsTA(),tipe:c?'c':'p'});
+   if(c)o.poin=Math.max(0,+o.poin||0);else if(!x||o.jenis!==x.jenis)Object.assign(o,{tk:j[1],poin:j[2]});
+   o.batal=!!o.batal;o.log=[...(x?.log||[]),{w:Date.now(),oleh:user.nama,aksi:x?'diubah'+(o.status&&o.status!==x.status?' ('+o.status+')':''):'dibuat'}];
+   await db.set('disiplin',x?.id||uuid(),o);d.close();await menuDisiplin()}catch(er){b.disabled=false;alert('Gagal: '+er.message)}};
+ if(!d.open)d.showModal()}
+function dsSiswa(id){
+ const l=ds.semua.filter(x=>x.siswaId===id).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)),r=dsRekap(l.filter(x=>x.ta===ds.f.ta))[0],d=$('#dlg');
+ d.innerHTML=`<h2>${esc(l[0].nama)}</h2><p>Kelas ${esc(r?.kelas||l[0].kelas)} · ${r?.n||0} kejadian · ${r?.poin||0} poin · <b style="color:${r?.st[1]}">${r?.st[0]||''}</b></p>${l.map(x=>`<div class="card"><small>${dsTgl(x.tanggal)} · ${esc(x.ta)}</small><p><b>${esc(x.jenis)}</b>${x.batal?' (dibatalkan)':''}</p><p>${esc(x.kronologi)}</p></div>`).join('')}<div class="bar">${user.tiru?'':'<button id="ds-c">+ Catatan / apresiasi</button>'}<button class="s" id="ds-p">PDF siswa</button><button class="s" id="ds-x">Tutup</button></div>`;
+ $('#ds-x').onclick=()=>d.close();$('#ds-p').onclick=()=>dsPDF('siswa',id);if($('#ds-c'))$('#ds-c').onclick=()=>dsForm(null,id,true);
+ if(!d.open)d.showModal()}
+async function dsPDF(jenis,id){
+ try{let kepsek='';try{const k=(await db.list('guru')).find(x=>x.mapel==='Kepala Madrasah');if(k)kepsek=k.nama+(k.gelar?', '+k.gelar:'')}catch{}
+  const l=dsData(),p=l.filter(dsSah),r=dsRekap(l);let judul,kolom,baris;
+  if(jenis==='siswa'||jenis==='bina'){const a=l.filter(x=>!x.batal&&(jenis==='siswa'?x.siswaId===id:x.tipe==='c'||x.tindakan)).sort((a,b)=>a.tanggal.localeCompare(b.tanggal));
+   judul=jenis==='siswa'?'LAPORAN KEDISIPLINAN SISWA':'LAPORAN PEMBINAAN SEMESTER';kolom=[['Tanggal',150],['Siswa',250],['Kejadian / catatan',450],['Tindakan',250]];baris=a.map(x=>[dsTgl(x.tanggal),x.nama+' ('+x.kelas+')',x.jenis+(x.tipe==='c'&&x.kronologi?': '+x.kronologi:''),x.tindakan||'-'])}
+  else if(jenis==='bully'){judul='REKAP KASUS BULLYING (RAHASIA)';kolom=[['Tanggal',150],['Terlapor',250],['Bentuk',450],['Status',250]];baris=l.filter(x=>x.tipe==='p'&&!x.batal&&dsBully(x)).map(x=>[dsTgl(x.tanggal),x.nama+' ('+x.kelas+')',x.jenis,x.status])}
+  else if(jenis==='stat'){judul='STATISTIK KEDISIPLINAN';kolom=[['Uraian',750],['Jumlah',350]];baris=[['Siswa tercatat',r.filter(x=>x.n).length],['Total kejadian',p.length],['Kasus bullying',p.filter(dsBully).length],...Object.entries(DS_TK).map(([k,v])=>['Pelanggaran '+v,p.filter(x=>x.tk===k).length]),...ds.kls.map(k=>['Kelas '+k,p.filter(x=>x.kelas===k).length])].map(a=>a.map(String))}
+  else{judul='REKAP PELANGGARAN SISWA';kolom=[['Nama',330],['Kelas',100],['Kejadian',130],['Poin',100],['Status',440]];baris=r.map(x=>[x.nama,x.kelas,String(x.n),String(x.poin),x.st[0]])}
+  await tbUnduh({judul,info:['Tahun pelajaran '+ds.f.ta+(ds.f.sem?' · Semester '+ds.f.sem:''),(ds.f.kelas?'Kelas '+ds.f.kelas+' · ':'')+'Dicetak '+dsTgl(today())],kolom,baris,ttd:[['Kepala Madrasah',kepsek],[ds.op?'Operator':'Wali Kelas',user.nama]]},true,judul)
+ }catch(e){alert('Gagal membuat PDF: '+e.message)}}
 /* ===== GURU PIKET ===== */
 ICON.piket='M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5';
 const HARI_P=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -6825,4 +6917,5 @@ html #portal #ps-tab{background:#fff}
 }
 @keyframes klApung{to{transform:translateY(-6px) rotate(8deg)}}@keyframes klNapas{to{transform:scale(1.3)}}@keyframes klIsi{from{width:0}}@keyframes klMasuk{from{opacity:0;transform:translateX(-24px)}}
 </style>
+<style>#ds .bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.ds-f select{width:auto;flex:1 1 140px}.ds-s{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}.ds-s strong{display:block;font-size:28px;color:var(--p)}.ds-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px}.ds-g p{display:flex;align-items:center;gap:8px;font-size:12px}.ds-g span{width:30px}.ds-g i{height:10px;border-radius:9px;background:linear-gradient(90deg,var(--p),var(--emas));transition:width .4s}.ds-form label{display:block;margin:10px 0;font-weight:600}</style>
 </body></html>
