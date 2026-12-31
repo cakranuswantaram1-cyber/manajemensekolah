@@ -6704,4 +6704,60 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){})})}).catch(function(){});
 }
 </script>
+<style id="ps-pro">
+html #portal{--e:cubic-bezier(.2,.8,.2,1)}
+html #portal>header{background:linear-gradient(125deg,#083d2d,#0f6b4f 60%,#168a6a);color:#fff;border-bottom:3px solid var(--emas);border-radius:0 0 26px 26px;padding:14px 18px calc(16px);box-shadow:0 14px 28px -18px #083d2d;overflow:hidden}
+html #portal>header small{color:#cfe8dd}
+html #portal>header>i{width:46px;height:46px;background:#fff;color:#0b4d39;box-shadow:0 0 0 3px #e7c46a}
+html #portal>header::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 40%,#ffffff26 50%,transparent 60%) 150% 0/250% 100% no-repeat}
+html #portal>header button{background:#ffffff1a;border-radius:99px}
+html #portal .iz-form{padding:20px 18px;border:1px solid var(--l);border-radius:24px;box-shadow:0 20px 40px -28px #0b4d39}
+html #portal .iz-form>b{display:block;font-size:19px;letter-spacing:-.01em}
+html #portal .iz-form label{margin-top:14px;font-weight:700;font-size:13px}
+html #portal .iz-form input:not([type=checkbox]),html #portal .iz-form textarea{margin-top:6px;font-weight:500;background:#f6f9f7;border:1.5px solid #e0e8e4;border-radius:14px;padding:13px 14px;transition:border-color .2s,box-shadow .2s,background .2s}
+html #portal .iz-form input:focus,html #portal .iz-form textarea:focus{outline:0;background:#fff;border-color:#16906a;box-shadow:0 0 0 4px #16906a22}
+.iz-jenis{position:relative;display:grid;grid-template-columns:1fr 1fr;margin-top:14px;padding:5px;border-radius:18px;background:#eef3f0}
+.iz-jenis::before{content:'';position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:14px;background:linear-gradient(135deg,#0f6b4f,#1d9872);box-shadow:0 8px 16px -8px #0b4d39;transition:transform .4s cubic-bezier(.3,1.35,.5,1)}
+.iz-jenis[data-i="1"]::before{transform:translateX(100%)}
+html #portal .iz-jenis button{position:relative;width:auto;margin:0;padding:12px;background:none;border:0;color:var(--m);font-weight:800}
+html #portal .iz-jenis button[aria-pressed=true]{color:#fff}
+html #portal .iz-form .iz-cek{margin-top:16px;padding:12px;border-radius:14px;background:#f6f9f7;font-weight:500;transition:background .25s}
+html #portal .iz-form .iz-cek:has(:checked){background:#e3f4ec}
+html #portal .iz-cek input{accent-color:#0f6b4f}
+html #portal .iz-form>button{margin-top:16px;padding:15px;border-radius:16px;background:linear-gradient(135deg,#0b5a43,#178f6b);box-shadow:0 14px 22px -12px #0b4d39}
+html #portal .iz-kartu{border-radius:20px;box-shadow:0 14px 28px -24px #0b4d39}
+html #portal #ps-tab{inset:auto 10px calc(8px + env(safe-area-inset-bottom)) 10px;border-radius:24px;padding:6px;background:#fffffff2;border:1px solid var(--l);box-shadow:0 16px 34px -14px #083d2d66}
+html #portal #ps-tab button{min-width:0;transition:color .2s}
+html #portal #ps-tab svg{box-sizing:content-box;padding:4px 10px;border-radius:99px;transition:background .25s}
+html #portal #ps-tab button.on svg{background:#dcf1e7}
+@media(prefers-reduced-motion:no-preference){
+html #portal>header::after{animation:psKilau 1.6s .3s ease-out 1 both}
+html #portal.masuk #ps-isi>*{animation:psMasuk .5s var(--e) backwards}
+html #portal.masuk #ps-isi>:nth-child(2){animation-delay:.08s}
+html #portal.masuk #ps-isi>:nth-child(n+3){animation-delay:.16s}
+html #portal.masuk #ps-tab button.on svg{animation:psPop .45s cubic-bezier(.3,1.6,.5,1)}
+}
+@keyframes psKilau{to{background-position:-60% 0}}
+@keyframes psMasuk{from{opacity:0;transform:translateY(18px)}}
+@keyframes psPop{from{transform:scale(.6)}}
+</style>
+<script id="ps-pro-js">
+(()=>{
+ let t;
+ const main=()=>{const p=document.getElementById('portal');if(!p)return;p.classList.add('masuk');clearTimeout(t);t=setTimeout(()=>p.classList.remove('masuk'),800)};
+ const hias=()=>{
+  document.querySelectorAll('#portal .iz-form select[name=status]:not([data-pro])').forEach(s=>{
+   s.dataset.pro=1;const label=s.closest('label'),w=document.createElement('div');
+   w.className='iz-jenis';w.setAttribute('role','group');w.setAttribute('aria-label','Jenis pengajuan');
+   const set=i=>{s.selectedIndex=i;w.dataset.i=i;[...w.children].forEach((b,n)=>b.setAttribute('aria-pressed',n===i))};
+   [...s.options].forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.textContent=(o.value==='Sakit'?'🤒 ':'📝 ')+o.text;b.onclick=()=>{set(i);s.dispatchEvent(new Event('change',{bubbles:true}))};w.append(b)});
+   set(s.selectedIndex);label.after(w);label.hidden=true;
+   s.form.addEventListener('reset',()=>setTimeout(()=>set(s.selectedIndex)));
+  });
+ };
+ let ada=false;
+ new MutationObserver(()=>{hias();if(!ada&&document.getElementById('ps-tab')){ada=true;main()}else if(!document.getElementById('ps-tab'))ada=false}).observe(document.body,{childList:true,subtree:true});
+ document.addEventListener('click',e=>{if(e.target.closest('#ps-tab button'))main()},true);
+})();
+</script>
 </body></html>
