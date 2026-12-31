@@ -5682,10 +5682,42 @@ async function absen(mode='harian',val){
  $('#view').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>absen(b.dataset.m));
  $('#view').querySelectorAll('[data-ok],[data-no]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await db.set('absen',b.dataset.ok||b.dataset.no,{persetujuan:b.dataset.ok?'Disetujui':'Ditolak'});if(b.dataset.no)await mjCatatId(b.dataset.no,'belum');await absen(mode,val)}catch(e){b.disabled=false;alert('Gagal menyimpan: '+e.message)}});
 }
+/* Kaldik madrasah 2026/2027: [dari, sampai, kegiatan, kategori]; kategori Libur = absen ditutup */
+const KALDIK=[
+ ['2026-07-13','2026-07-13','Awal masuk tahun ajaran 2026/2027','Kegiatan'],
+ ['2026-07-13','2026-07-18','Pengenalan lingkungan madrasah','Kegiatan'],
+ ['2026-08-17','2026-08-17','Hari Kemerdekaan Indonesia','Libur'],
+ ['2026-08-25','2026-08-25','Maulid Nabi Muhammad SAW','Libur'],
+ ['2026-11-23','2026-12-05','ASAS Gasal','Ujian'],
+ ['2026-12-18','2026-12-19','Penyerahan rapor semester gasal (18 atau 19 Des)','Kegiatan'],
+ ['2026-12-21','2027-01-02','Libur semester gasal','Libur'],
+ ['2027-01-01','2027-01-01','Tahun Baru Masehi','Libur'],
+ ['2027-01-03','2027-01-03','Hari Amal Bakti Kementerian Agama','Kegiatan'],
+ ['2027-01-04','2027-01-04','Awal masuk semester genap','Kegiatan'],
+ ['2027-01-05','2027-01-05','Isra Miraj Nabi Muhammad SAW','Libur'],
+ ['2027-02-06','2027-02-06','Tahun Baru Imlek','Libur'],
+ ['2027-03-06','2027-03-13','Libur Idulfitri 1448 H (termasuk Nyepi)','Libur'],
+ ['2027-03-26','2027-03-26','Wafat Isa Almasih','Libur'],
+ ['2027-03-29','2027-05-15','Rentang Ujian Madrasah','Ujian'],
+ ['2027-05-06','2027-05-06','Kenaikan Isa Almasih','Libur'],
+ ['2027-05-24','2027-06-05','ASAS Genap (perkiraan)','Ujian'],
+ ['2027-06-01','2027-06-01','Hari Lahir Pancasila','Libur'],
+ ['2027-06-18','2027-06-19','Penyerahan rapor semester genap (18 atau 19 Juni)','Kegiatan'],
+ ['2027-06-21','2027-07-10','Libur akhir tahun ajaran','Libur']];
+async function imporKaldik(){
+ const lama=(await db.satu('pengaturan','libur'))||{},t=[...(lama.tanggal||[])];
+ for(const[dari,sampai,ket,kat]of KALDIK)if(kat==='Libur'&&!t.some(x=>x.dari===dari&&x.sampai===sampai))t.push({dari,sampai,ket});
+ t.sort((a,b)=>a.dari.localeCompare(b.dari));
+ /* ID tetap, jadi impor ulang tidak membuat data ganda */
+ await db.batch([['pengaturan','libur',{mingguan:lama.mingguan||[0],tanggal:t}],...KALDIK.map(([dari,sampai,judul,kategori],n)=>['sekolah','agendakaldik2627_'+n,{jenis:'agenda',judul,kategori,dari,sampai,ket:'Kaldik 2026/2027',uid:user.uid,oleh:user.nama}])]);
+}
 /* operator: hari libur rutin & tanggal merah / kaldik */
 function kartuLibur(){
  const k=document.createElement('form');k.className='card';
  k.innerHTML=`<b>Hari libur</b><p class="ket">Libur rutin tiap minggu</p><div class="hr-pil">${HARI.map((h,i)=>`<label><input type="checkbox" name="m" value="${i}"${LM.includes(i)?' checked':''}><span>${h.slice(0,3)}</span></label>`).join('')}</div><p class="ket">Tanggal merah / kaldik</p>${LT.map((l,i)=>{const d=new Date(l.dari+'T12:00');return`<div class="hr-tiket"><time><b>${d.getDate()}</b>${d.toLocaleDateString('id-ID',{month:'short'})}</time><div><strong>${esc(l.ket)}</strong><span>${esc(tglID(l.dari))}${l.sampai>l.dari?' – '+esc(tglID(l.sampai)):''}</span></div><button type="button" class="d" data-x="${i}" aria-label="Hapus ${esc(l.ket)}">✕</button></div>`}).join('')||'<p class="ket">Belum ada.</p>'}<fieldset><legend>Tambah libur</legend><label>Dari<input type="date" name="dari"></label><label>Sampai (opsional)<input type="date" name="sampai"></label><label class="penuh">Keterangan<input name="ket" placeholder="Libur semester"></label></fieldset><button>Simpan libur</button>`;
+ k.insertAdjacentHTML('beforeend','<button type="button" data-kaldik style="width:100%;margin-top:10px">Impor Kaldik 2026/2027</button>');
+ k.querySelector('[data-kaldik]').onclick=async e=>{const tb=e.currentTarget;if(!confirm('Masukkan Kaldik 2026/2027 ke hari libur dan Kalender Akademik?'))return;tb.disabled=true;
+  try{await imporKaldik();await muatJam();alert('Kaldik 2026/2027 sudah masuk.');await atur()}catch(x){tb.disabled=false;alert('Gagal: '+x.message)}};
  $('#view .grid').append(k);
  const simpan=async(mingguan,tanggal)=>{try{await db.set('pengaturan','libur',{mingguan,tanggal});await atur()}catch(e){alert('Gagal menyimpan: '+e.message)}};
  const rutin=()=>[...k.querySelectorAll('[name=m]:checked')].map(x=>Number(x.value));
