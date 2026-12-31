@@ -4429,6 +4429,71 @@ async function dsPDF(jenis,id){
   else{judul='REKAP PELANGGARAN SISWA';kolom=[['Nama',330],['Kelas',100],['Kejadian',130],['Poin',100],['Status',440]];baris=r.map(x=>[x.nama,x.kelas,String(x.n),String(x.poin),x.st[0]])}
   await tbUnduh({judul,info:['Tahun pelajaran '+ds.f.ta+(ds.f.sem?' · Semester '+ds.f.sem:''),(ds.f.kelas?'Kelas '+ds.f.kelas+' · ':'')+'Dicetak '+dsTgl(today())],kolom,baris,ttd:[['Kepala Madrasah',kepsek],[ds.op?'Operator':'Wali Kelas',user.nama]]},true,judul)
  }catch(e){alert('Gagal membuat PDF: '+e.message)}}
+/* ===== BANTUAN PIP (TAHAP 1) ===== */
+ICON.pip='M3 7h18v12H3zM3 7l2-3h14l2 3M12 10v6M9 13h6';
+GRUP.find(g=>g[1]==='Siswa')?.[2].push('pip');
+MENU.operator.push(['pip','Bantuan PIP']);
+const goPip=go;go=async p=>{if(user.role==='guru'){let w=[];try{w=await kelasWali()}catch{}
+ const i=MENU.guru.findIndex(m=>m[0]==='pip');if(i>=0)MENU.guru.splice(i,1);if(w.length)MENU.guru.push(['pip','Bantuan PIP'])}return goPip(p)};
+const PIP_ST=['Calon penerima','Dalam proses pengusulan','Ditetapkan sebagai penerima','Tidak ditetapkan','Sudah dicairkan'];
+const PIP_WARNA=['#1d4ed8','#a16207','#0f766e','#b91c1c','#15803d'];
+let pip={cari:'',kelas:'',tahun:'',status:''};
+const pipOpsi=(a,v,kosong)=>(kosong?`<option value="">${kosong}</option>`:'')+a.map(([k,l])=>`<option value="${esc(k)}" ${String(k)===String(v)?'selected':''}>${esc(l)}</option>`).join('');
+async function menuPip(){
+ const op=user.role==='operator'&&!user.tiru,admin=user.role==='operator';
+ const [siswa,jad]=await Promise.all([db.list('siswa'),db.list('jadwal')]);
+ const kls=admin?KELAS:waliKelas(jad,user.nama);
+ if(!kls.length){$('#view').innerHTML='<p>Menu ini khusus operator dan wali kelas.</p>';return}
+ let data=admin?await db.list('pip'):(await Promise.all(kls.map(k=>db.cari('pip',{kelasKini:k})))).flat();
+ const peta=new Map(siswa.map(s=>[s.id,s]));
+ if(op){try{await prSinkron(jad,siswa)}catch{}
+  for(const x of data){const s=peta.get(x.siswaId);if(s&&s.kelas!==x.kelasKini){x.kelasKini=s.kelas;await db.set('pip',x.id,{kelasKini:s.kelas})}}}
+ data=data.map(x=>{const s=peta.get(x.siswaId);return{...x,nama:s?.nama||x.nama,nisn:s?.nisn||x.nisn}}).sort((a,b)=>b.tahun-a.tahun||a.nama.localeCompare(b.nama));
+ const tahun=[...new Set(data.map(x=>String(x.tahun)))].sort().reverse();
+ if(!tahun.includes(pip.tahun))pip.tahun='';
+ const sel=(k,a,kosong)=>`<select data-f="${k}" aria-label="${kosong}">${pipOpsi(a,pip[k],kosong)}</select>`;
+ $('#view').innerHTML=`<div id="pip"><h1>Bantuan PIP</h1><p class="ket">Program Indonesia Pintar${admin?'':' · Kelas '+kls.join(', ')+' (hanya lihat)'}</p><div id="pip-stat"></div>
+ <div class="pip-f"><input data-f="cari" type="search" placeholder="Cari nama siswa" aria-label="Cari nama siswa" value="${esc(pip.cari)}">${sel('kelas',kls.map(k=>[k,'Kelas '+k]),'Semua kelas')}${sel('tahun',tahun.map(t=>[t,t]),'Semua tahun')}${sel('status',PIP_ST.map(s=>[s,s]),'Semua status')}${op?'<button id="pip-baru">+ Tambah penerima</button>':''}</div><div id="pip-isi"></div></div>`;
+ const gambar=()=>{
+  const dasar=data.filter(x=>(!pip.tahun||String(x.tahun)===pip.tahun)&&(!pip.kelas||x.kelas===pip.kelas));
+  const l=dasar.filter(x=>(!pip.status||x.status===pip.status)&&x.nama.toLowerCase().includes(pip.cari.trim().toLowerCase()));
+  const n=(...i)=>dasar.filter(x=>i.some(k=>x.status===PIP_ST[k])).length;
+  $('#pip-stat').innerHTML=[['Calon penerima',n(0)],['Sudah ditetapkan',n(2,4)],['Belum dicairkan',n(2)],['Sudah dicairkan',n(4)]].map(([a,b])=>`<div class="card"><small>${a}</small><strong>${b}</strong></div>`).join('');
+  $('#pip-isi').innerHTML=table(['No','Nama siswa','NISN','Kelas','Tahun','Nominal','Status','Aksi'],l.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.nama)}</td><td>${esc(x.nisn||'-')}</td><td>${esc(x.kelas)}</td><td>${esc(x.tahun)}</td><td>${rp(x.nominal)}</td><td><b style="color:${PIP_WARNA[PIP_ST.indexOf(x.status)]}">${esc(x.status)}</b></td><td><div class="aksi"><button class="s" data-lihat="${esc(x.id)}">${op?'Edit':'Detail'}</button>${op?`<button class="d" data-hapus="${esc(x.id)}">Hapus</button>`:''}</div></td></tr>`))};
+ gambar();
+ $('#pip').oninput=e=>{const k=e.target.dataset.f;if(k){pip[k]=e.target.value;gambar()}};
+ $('#pip').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='pip-baru')return pipForm(null,siswa,op);
+  const x=data.find(x=>x.id===(b.dataset.lihat||b.dataset.hapus));if(!x)return;
+  if(b.dataset.lihat)return pipForm(x,siswa,op);
+  if(!confirm(`Hapus data PIP ${x.nama} tahun ${x.tahun}?`))return;
+  try{await db.del('pip',x.id);await menuPip()}catch(er){alert('Gagal menghapus: '+er.message)}}}
+MENU_BARU.pip=menuPip;
+function pipForm(x,siswa,op){
+ const d=$('#dlg'),v=k=>esc(x?.[k]??''),mati=op?'':'disabled';
+ const isian=(k,l,t,a='')=>`<label>${l}<input name="${k}" type="${t}" value="${v(k)}" ${a} ${mati}></label>`;
+ const urut=[...siswa].sort((a,b)=>String(a.kelas).localeCompare(b.kelas)||a.nama.localeCompare(b.nama));
+ d.innerHTML=`<form class="pip-form"><h2>${x?(op?'Edit':'Detail')+' data PIP':'Tambah penerima PIP'}</h2>
+ ${x?`<p><b>${v('nama')}</b><br>Tahun anggaran ${v('tahun')}</p>`:`<label>Siswa<select name="siswaId" required>${pipOpsi(urut.map(s=>[s.id,s.kelas+' · '+s.nama+(s.nisn?' · '+s.nisn:'')]),'','Pilih siswa')}</select></label>`}
+ <label>Kelas<input id="pip-kelas" value="${v('kelas')}" readonly></label>
+ ${x?'':`<label>Tahun anggaran<input name="tahun" type="number" min="2015" max="2100" required value="${pip.tahun||new Date().getFullYear()}"></label>`}
+ ${isian('nominal','Nominal bantuan (Rp)','number','min="0" step="1" required')}
+ <label>Status<select name="status" ${mati}>${pipOpsi(PIP_ST.map(s=>[s,s]),x?.status||PIP_ST[0])}</select></label>
+ ${isian('sk','Nomor SK / penetapan (opsional)','text')}${isian('tglSk','Tanggal penetapan (opsional)','date')}
+ <label>Keterangan<textarea name="ket" rows="3" ${mati}>${v('ket')}</textarea></label>
+ <p id="pip-err" role="alert" style="color:var(--r)"></p>
+ <div class="bar">${op?'<button>Simpan</button>':''}<button type="button" class="s" data-x>Tutup</button></div></form>`;
+ d.querySelector('[data-x]').onclick=()=>d.close();
+ const p=d.querySelector('[name=siswaId]');
+ if(p)p.onchange=()=>$('#pip-kelas').value=siswa.find(s=>s.id===p.value)?.kelas||'';
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();if(!op)return;const b=e.submitter;b.disabled=true;
+  try{const o=Object.fromEntries(new FormData(e.target));o.nominal=Math.max(0,Math.round(+o.nominal||0));o.diubahOleh=user.nama;o.diubah=new Date().toISOString();
+   if(x)await db.set('pip',x.id,o);
+   else{const s=siswa.find(s=>s.id===o.siswaId);o.tahun=+o.tahun;Object.assign(o,{nama:s.nama,nisn:s.nisn||'',kelas:s.kelas,kelasKini:s.kelas});
+    await db.baru([['pip',s.id+'_'+o.tahun,o]])}
+   d.close();await menuPip()}
+  catch(er){b.disabled=false;$('#pip-err').textContent=er.message==='Data sudah ada.'?'Siswa ini sudah punya data PIP pada tahun anggaran tersebut.':'Gagal menyimpan: '+er.message}};
+ d.showModal()}
 /* ===== GURU PIKET ===== */
 ICON.piket='M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5';
 const HARI_P=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -6918,4 +6983,5 @@ html #portal #ps-tab{background:#fff}
 @keyframes klApung{to{transform:translateY(-6px) rotate(8deg)}}@keyframes klNapas{to{transform:scale(1.3)}}@keyframes klIsi{from{width:0}}@keyframes klMasuk{from{opacity:0;transform:translateX(-24px)}}
 </style>
 <style>#ds .bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.ds-f select{width:auto;flex:1 1 140px}.ds-s{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}.ds-s strong{display:block;font-size:28px;color:var(--p)}.ds-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px}.ds-g p{display:flex;align-items:center;gap:8px;font-size:12px}.ds-g span{width:30px}.ds-g i{height:10px;border-radius:9px;background:linear-gradient(90deg,var(--p),var(--emas));transition:width .4s}.ds-form label{display:block;margin:10px 0;font-weight:600}</style>
+<style id="pip-css">#pip-stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}#pip-stat strong{display:block;font-size:28px;color:var(--p)}.pip-f{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.pip-f>*{flex:1 1 150px;width:auto}.pip-form label{display:block;margin:10px 0;font-weight:600}.pip-form .bar{display:flex;gap:8px}</style>
 </body></html>
