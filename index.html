@@ -4018,6 +4018,7 @@ async function portalSiswa(u,dariOperator){
  let tb=x?undefined:null;
  if(x)coba(()=>tbMuat(sid,x.kelas)).then(d=>{tb=d||null;if(['beranda','lks','acara'].includes(hal))gambar()});
  chBerhentiAcara();
+ if(x)pipPantau(sid,pipku,()=>{if((hal==='beranda'||hal==='pip')&&!$('#obrolan'))gambar()});
  if(x&&!dariOperator)tbStop=db.pantau('tagihan',{jenis:'Acara'},d=>{const l=d.filter(t=>tbIkut(t,x.kelas));
   if(tb){tb.t=[...tb.t.filter(t=>t.jenis!=='Acara'),...l];if((hal==='beranda'||hal==='acara')&&!$('#obrolan'))gambar()}
   tbUmumkan(sid,l,()=>{hal='acara';gambar()})},()=>{});
@@ -4039,7 +4040,7 @@ async function portalSiswa(u,dariOperator){
   izin:()=>`<h1>Izin &amp; Sakit</h1>${x&&!dariOperator&&izin?izForm():''}${daftar(izin&&[...izin].sort((a,b)=>b.dari.localeCompare(a.dari)),izIsi,'Belum ada.')}`,
   pengumuman:()=>`<h1>Pengumuman</h1>${berita(20)}`,
   agenda:()=>kalHTML(agenda),
-  pip:()=>pipPortal(pipku,pipTh),
+  pip:()=>pipPortal(pipku,pipTh)+pipKotak(pipku,!dariOperator),
   ekskul:()=>`<h1>Ekstrakurikuler</h1>${daftar(eks&&eks.filter(d=>!d.kelas?.length||d.kelas.includes(x.kelas)),d=>`<b>${esc(d.nama)}</b><small>Latihan: ${esc(d.hari||'-')}</small><small>Pembina: ${esc(d.pembina||'-')}</small>`,'Belum ada ekskul.')}`};
  const gambar=()=>{
   clearInterval(mjTimer);
@@ -4047,6 +4048,8 @@ async function portalSiswa(u,dariOperator){
   <div id="ps-isi">${x?isi[hal]():'<div class="ps-b">Akun belum tertaut ke data siswa, atau koneksi bermasalah. Hubungi operator.</div>'}</div>
   ${x?`<nav id="ps-tab">${['beranda','tugaskelas',...(dariOperator?[]:['chat']),'jadwal','hadir','pengumuman'].map(m=>`<button data-ps="${m}" class="${m===hal?'on':''}">${ico(m)}${PS_MENU[m]}</button>`).join('')}</nav>`:''}`;
   el.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{hal=b.dataset.ps;gambar();scrollTo(0,0)});
+  if(pipBaru())el.querySelectorAll('[data-ps="pip"]').forEach(b=>b.dataset.baru=pipBaru());
+  el.querySelectorAll('[data-baca]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await db.set('pip_notif',b.dataset.baca,{dibaca:true,dibacaPada:new Date().toISOString()});const n=pipN.find(n=>n.id===b.dataset.baca);if(n)n.dibaca=true;gambar()}catch(e){b.disabled=false;alert('Gagal menyimpan: '+e.message)}});
   el.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{pipTh=b.dataset.th;gambar()});
   el.querySelectorAll('[data-hari]').forEach(b=>b.onclick=()=>{hari=b.dataset.hari;gambar()});
   $('#ps-keluar').onclick=async()=>{chBerhenti();clearInterval(mjTimer);if(dariOperator){el.remove();$('#app').hidden=false;return menuAkunSiswa()}await db.logout();location.reload()};
@@ -4494,8 +4497,8 @@ function pipForm(x,siswa,op){
  if(p)p.onchange=()=>$('#pip-kelas').value=siswa.find(s=>s.id===p.value)?.kelas||'';
  d.querySelector('form').onsubmit=async e=>{e.preventDefault();if(!op)return;const b=e.submitter;b.disabled=true;
   try{const o=Object.fromEntries(new FormData(e.target));o.nominal=Math.max(0,Math.round(+o.nominal||0));o.diubahOleh=user.nama;o.diubah=new Date().toISOString();
-   if(x)await db.set('pip',x.id,o);
-   else{const s=siswa.find(s=>s.id===o.siswaId);o.tahun=+o.tahun;Object.assign(o,{nama:s.nama,nisn:s.nisn||'',kelas:s.kelas,kelasKini:s.kelas});
+   if(x){const ganti=o.status!==x.status,ke=pipNama(pipProses({...x,...o}));if(ganti)o.riwayat=pipLog(x,ke);await db.set('pip',x.id,o);if(ganti)await pipKabari(x,'Status PIP: '+ke,`Status bantuan tahun ${x.tahun} diperbarui.`)}
+   else{const s=siswa.find(s=>s.id===o.siswaId);o.tahun=+o.tahun;Object.assign(o,{nama:s.nama,nisn:s.nisn||'',kelas:s.kelas,kelasKini:s.kelas,riwayat:pipLog(null,o.status)});
     await db.baru([['pip',s.id+'_'+o.tahun,o]])}
    d.close();await menuPip()}
   catch(er){b.disabled=false;$('#pip-err').textContent=er.message==='Data sudah ada.'?'Siswa ini sudah punya data PIP pada tahun anggaran tersebut.':'Gagal menyimpan: '+er.message}};
@@ -4532,6 +4535,130 @@ function pipPortal(data,th){
  ${x.info?`<div class="ps-b"><b>Pesan dari madrasah</b><p style="white-space:pre-line">${esc(x.info)}</p></div>`:''}
  <div class="ps-b"><b>🏦 Aktivasi rekening</b><small>${{'Perlu aktivasi':'Rekening perlu diaktifkan. Tanyakan jadwal dan syaratnya ke madrasah atau bank penyalur.','Sudah aktif':'Rekening sudah aktif.','Tidak diperlukan':'Aktivasi rekening tidak diperlukan.'}[rek]||'Belum ada informasi.'}</small></div>
  <div class="ps-b"><b>💰 Pencairan</b><small>${i===4?'Sudah dicairkan'+(x.tglCair?' pada '+esc(tglID(x.tglCair)):'')+'.':tetap&&x.tglCair?'Tanggal pencairan: '+esc(tglID(x.tglCair)):'Belum ada informasi pencairan.'}</small></div>`+daftar}
+/* ===== PIP TAHAP 3: NOTIFIKASI & PEMANTAUAN ===== */
+PIP_DS.push(['Perlu diperbaiki','#b91c1c','⚠️']);
+const PIP_PR=['Menunggu pengusulan','Dalam proses penetapan','Sudah ditetapkan','Persiapan dokumen','Aktivasi rekening','Siap dicairkan','Sudah dicairkan'];
+const PIP_PETA=[0,1,2,2,2,2,4];
+const pipProses=x=>{const i=PIP_ST.indexOf(x.status);if(i===3)return-1;if(x.proses!=null&&PIP_PETA[x.proses]===i)return+x.proses;return i===4?6:i===2?(x.rek==='Perlu aktivasi'?4:2):Math.max(i,0)};
+const pipNama=p=>PIP_PR[p]||'Tidak ditetapkan';
+const pipDoks=(x,...s)=>PIP_DOK.filter(([k])=>s.includes(+(x.dok?.[k]||0)));
+const pipLengkap=x=>!!x.dokSelesai&&!pipDoks(x,3).length;
+const pipHari=t=>Math.round((new Date(t+'T00:00')-new Date(today()+'T00:00'))/864e5);
+const pipLog=(x,ke,cat)=>[...(x?.riwayat||[]),{waktu:new Date().toISOString(),oleh:user.nama,dari:x?pipNama(pipProses(x)):'-',ke,catatan:cat||''}];
+const pipRiwayat=x=>(x.riwayat||[]).slice().reverse().map(r=>`<p><small>${esc(new Date(r.waktu).toLocaleString('id-ID'))} · ${esc(r.oleh)}</small><br>${esc(r.dari)} → <b>${esc(r.ke)}</b>${r.catatan?'<br>'+esc(r.catatan):''}</p>`).join('')||'<p>Belum ada riwayat.</p>';
+async function pipKabari(x,judul,isi){try{await db.set('pip_notif',uuid(),{jenis:'status',siswaId:x.siswaId,judul,isi,tanggal:today(),waktu:new Date().toISOString(),dibaca:false,arsip:false})}catch(e){alert('Status tersimpan, tetapi notifikasi gagal dikirim: '+e.message)}}
+const pipBatch=async ops=>{for(let i=0;i<ops.length;i+=400)await db.batch(ops.slice(i,i+400))};
+function pipIngat(x,set){const l=[],b=set.batas?.[x.tahun],s=pipProses(x);if(s<0||s===6)return l;
+ const kurang=pipDoks(x,0,3),cek=pipDoks(x,1).length;
+ if(set.dok!==false&&!pipLengkap(x))l.push('Dokumen belum lengkap'+(kurang.length?': '+kurang.map(d=>d[1]+(x.dok?.[d[0]]==3?' (perlu diperbaiki)':'')).join(', '):' (belum ditandai selesai)'));
+ if(set.verif!==false&&cek)l.push(cek+' dokumen menunggu verifikasi');
+ if(b&&!pipLengkap(x)){const h=pipHari(b);if(h<=(set.hMin??7))l.push(`Batas pengumpulan berkas ${tglID(b)} (${h<0?'sudah lewat':h?h+' hari lagi':'hari ini'})`)}
+ return l}
+
+let pipTab='dash',pf={kelas:'',tahun:'',status:'',dok:'',cari:''};
+const pipData=menuPip;
+menuPip=async function(){
+ const admin=user.role==='operator',op=admin&&!user.tiru,v=$('#view');
+ const jad=await db.list('jadwal'),kls=admin?KELAS:waliKelas(jad,user.nama);
+ if(!kls.length){v.innerHTML='<p>Menu ini khusus operator dan wali kelas.</p>';return}
+ const tabs=[['dash','📊 Pemantauan'],['data','👥 Penerima'],['proses','🔄 Proses'],...(admin?[['info','📢 Pengumuman'],['ingat','⏰ Pengingat']]:[])];
+ const bar=`<div class="p3-tab">${tabs.map(([k,l])=>`<button data-tab="${k}" class="${k===pipTab?'':'s'}">${l}</button>`).join('')}</div>`;
+ const pasang=()=>v.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{pipTab=b.dataset.tab;menuPip()});
+ if(pipTab==='data'){await pipData();v.insertAdjacentHTML('afterbegin',bar);return pasang()}
+ let data,set={},info=[],notif=[];
+ try{data=admin?await db.list('pip'):(await Promise.all(kls.map(k=>db.cari('pip',{kelasKini:k})))).flat();
+  set=await db.satu('pengaturan','pip_ingat').catch(()=>null)||{};
+  if(admin&&(pipTab==='info'))[info,notif]=await Promise.all([db.list('pip_info'),db.list('pip_notif')])}
+ catch(e){v.innerHTML=bar+galatAturan(e);return pasang()}
+ const peta=new Map((await db.list('siswa')).map(s=>[s.id,s]));
+ data=data.map(x=>({...x,nama:peta.get(x.siswaId)?.nama||x.nama,kelasKini:peta.get(x.siswaId)?.kelas||x.kelasKini||x.kelas})).sort((a,b)=>b.tahun-a.tahun||a.nama.localeCompare(b.nama));
+ const sel=(k,a,t)=>`<select data-f="${k}" aria-label="${t}">${pipOpsi(a,pf[k],t)}</select>`;
+ const saring=`<div class="pip-f">${sel('kelas',kls.map(k=>[k,'Kelas '+k]),'Semua kelas')}${sel('tahun',[...new Set(data.map(x=>x.tahun))].map(t=>[t,t]),'Semua tahun')}${sel('status',[...PIP_PR.map((s,i)=>[i,s]),[-1,'Tidak ditetapkan']],'Semua status')}${pipTab==='proses'?sel('dok',[['ya','Dokumen lengkap'],['belum','Belum lengkap'],['cek','Menunggu verifikasi'],['baik','Perlu diperbaiki']],'Semua dokumen')+`<input data-f="cari" type="search" placeholder="Cari nama" value="${esc(pf.cari)}">`:''}</div>`;
+ v.innerHTML=`${bar}<div id="p3"><h1>Bantuan PIP</h1>${pipTab==='info'||pipTab==='ingat'?'':saring}<div id="p3-isi"></div></div>`;pasang();
+ const isi=$('#p3-isi');
+ const gambar=()=>{
+  const l=data.filter(x=>(!pf.kelas||x.kelasKini===pf.kelas)&&(!pf.tahun||String(x.tahun)===pf.tahun)&&(pf.status===''||String(pipProses(x))===pf.status));
+  if(pipTab==='dash'){
+   const aktif=l.filter(x=>pipProses(x)>=0),n=f=>aktif.filter(f).length,terima=n(x=>pipProses(x)>=2),cair=n(x=>pipProses(x)===6),persen=terima?Math.round(cair/terima*100):0;
+   const dok=s=>aktif.reduce((t,x)=>t+pipDoks(x,s).length,0),maks=Math.max(1,...PIP_PR.map((_,i)=>n(x=>pipProses(x)===i)));
+   const ingat=[[n(x=>!pipLengkap(x)&&pipProses(x)<6),'siswa belum lengkap dokumennya','belum'],[n(x=>pipDoks(x,1).length),'siswa menunggu verifikasi','cek'],[n(x=>pipDoks(x,3).length),'siswa perlu memperbaiki dokumen','baik']].filter(a=>a[0]);
+   const batas=Object.entries(set.batas||{}).filter(([t,d])=>d&&(!pf.tahun||t===pf.tahun)&&pipHari(d)<=(set.hMin??7));
+   isi.innerHTML=`<div class="p3-stat">${[['Penerima PIP',terima],['Dokumen lengkap',n(pipLengkap)],['Belum lengkap',n(x=>!pipLengkap(x))],['Menunggu verifikasi',dok(1)],['Perlu diperbaiki',dok(3)],['Sudah aktivasi',n(x=>x.rek==='Sudah aktif')],['Sudah dicairkan',cair]].map(([a,b])=>`<div class="p3-k"><small>${a}</small><strong>${b}</strong></div>`).join('')}</div>
+   <div class="p3-2"><div class="p3-k p3-mid"><div class="p3-cin" style="background:conic-gradient(#16906a ${persen}%,#dbe5e0 0)"><b>${persen}%</b></div><small>Penyelesaian: ${cair} dari ${terima} penerima sudah dicairkan</small></div>
+   <div class="p3-k"><b>Tahap proses (ketuk untuk melihat)</b>${PIP_PR.map((s,i)=>{const j=n(x=>pipProses(x)===i);return`<button class="p3-batang" data-st="${i}"><span>${s}</span><i style="--w:${j/maks*100}%"></i><b>${j}</b></button>`}).join('')}</div></div>
+   <div class="p3-k"><b>⏰ Pengingat</b>${batas.map(([t,d])=>`<p>Batas berkas ${esc(t)}: <b>${esc(tglID(d))}</b>${pipHari(d)<0?' (sudah lewat)':''}</p>`).join('')}${ingat.map(([j,t,k])=>`<p><button class="s" data-dk="${k}">${j} ${t}</button></p>`).join('')||'<p>Tidak ada tunggakan dokumen.</p>'}</div>`;
+  }else if(pipTab==='proses'){
+   const t=l.filter(x=>x.nama.toLowerCase().includes(pf.cari.toLowerCase())&&(!pf.dok||(pf.dok==='ya'?pipLengkap(x):pf.dok==='belum'?!pipLengkap(x):pipDoks(x,pf.dok==='cek'?1:3).length)));
+   isi.innerHTML=table(['Nama','Kelas','Tahun','Status proses','Dokumen','Rekening','Pencairan','Aksi'],t.map(x=>`<tr><td>${esc(x.nama)}</td><td>${esc(x.kelasKini)}</td><td>${esc(x.tahun)}</td><td><b>${pipNama(pipProses(x))}</b></td><td>${pipLengkap(x)?'✅ Lengkap':pipDoks(x,3).length?'⚠️ Perbaiki':pipDoks(x,1).length?'📁 Verifikasi':'Belum'}</td><td>${esc(x.rek||'-')}</td><td>${x.tglCair?esc(tglID(x.tglCair)):'-'}</td><td><div class="aksi"><button class="s" data-pr="${esc(x.id)}">${op?'Perbarui':'Riwayat'}</button>${user.tiru?'':`<button class="s" data-dok="${esc(x.id)}">Dokumen</button>`}</div></td></tr>`));
+  }else if(pipTab==='ingat'){
+   const th=[...new Set([new Date().getFullYear(),...data.map(x=>+x.tahun)])].sort((a,b)=>b-a);
+   isi.innerHTML=`<form class="p3-k pip-form" id="p3-set"><b>Jadwal pengingat</b>${th.map(t=>`<label>Batas pengumpulan berkas ${t}<input type="date" name="b${t}" value="${esc(set.batas?.[t]||'')}"></label>`).join('')}<label>Mulai ingatkan (hari sebelum batas)<input type="number" name="hMin" min="0" max="90" value="${set.hMin??7}"></label><label><input type="checkbox" name="dok" style="width:auto" ${set.dok!==false?'checked':''}> Ingatkan dokumen belum lengkap</label><label><input type="checkbox" name="verif" style="width:auto" ${set.verif!==false?'checked':''}> Ingatkan dokumen belum diverifikasi</label>${op?'<button>Simpan</button>':''}</form>`;
+   $('#p3-set').onsubmit=async e=>{e.preventDefault();if(!op)return;const f=new FormData(e.target);
+    try{await db.set('pengaturan','pip_ingat',{batas:Object.fromEntries(th.map(t=>[t,f.get('b'+t)])),hMin:+f.get('hMin'),dok:f.has('dok'),verif:f.has('verif')});await menuPip()}catch(er){alert('Gagal menyimpan: '+er.message)}};
+  }else{
+   isi.innerHTML=`${op?'<p><button data-baru-info>+ Buat pengumuman</button></p>':''}${info.sort((a,b)=>a.arsip-b.arsip||b.tanggal.localeCompare(a.tanggal)).map(a=>{const n=notif.filter(z=>z.infoId===a.id);return`<div class="p3-k"><b>${esc(a.judul)}</b>${a.arsip?' <em>(Arsip)</em>':''}<small> ${esc(tglID(a.tanggal))}${a.batas?' · batas '+esc(tglID(a.batas)):''} · dibaca ${n.filter(z=>z.dibaca).length}/${n.length}</small><p style="white-space:pre-line">${esc(a.isi)}</p>${op?`<div class="aksi"><button class="s" data-ed="${esc(a.id)}">Edit</button><button class="s" data-ar="${esc(a.id)}">${a.arsip?'Pulihkan':'Arsipkan'}</button><button class="d" data-hp="${esc(a.id)}">Hapus</button></div>`:''}</div>`}).join('')||'<div class="p3-k">Belum ada pengumuman.</div>'}`;
+  }};
+ gambar();
+ $('#p3').oninput=e=>{const k=e.target.dataset.f;if(k){pf[k]=e.target.value;gambar()}};
+ $('#p3').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.st!=null||d.dk){if(d.dk)pf.dok=d.dk;else pf.status=d.st;pipTab='proses';return menuPip()}
+  if(d.pr)return pipProsesForm(data.find(x=>x.id===d.pr),op);
+  if(d.dok)return pipDok(data.find(x=>x.id===d.dok));
+  if(!op)return;
+  if(d.baruInfo!=null)return pipInfoForm(null,data,[]);
+  const a=info.find(a=>a.id===(d.ed||d.ar||d.hp));if(!a)return;
+  const salinan=notif.filter(z=>z.infoId===a.id);
+  if(d.ed)return pipInfoForm(a,data,salinan);
+  if(d.hp&&!confirm('Hapus pengumuman ini?'))return;
+  try{await pipBatch([['pip_info',a.id],...salinan.map(z=>['pip_notif',z.id])].map(([c,id])=>[c,id,d.hp?null:{arsip:!a.arsip}]));await menuPip()}catch(er){alert('Gagal: '+er.message)}}};
+MENU_BARU.pip=menuPip;
+
+function pipDialog(html,simpan){const d=$('#dlg');d.innerHTML=`<form class="pip-form">${html}<p role="alert" style="color:var(--r)"></p><div class="bar">${simpan?'<button>Simpan</button>':''}<button type="button" class="s" data-x>Tutup</button></div></form>`;
+ d.querySelector('[data-x]').onclick=()=>d.close();
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();if(!simpan)return;const b=e.submitter;b.disabled=true;
+  try{await simpan(new FormData(e.target));d.close();await menuPip()}catch(er){b.disabled=false;d.querySelector('[role=alert]').textContent='Gagal menyimpan: '+er.message}};
+ d.showModal()}
+function pipProsesForm(x,op){const p=pipProses(x),f=(k,l,t,v=x[k])=>`<label>${l}<input name="${k}" type="${t}" value="${esc(v??'')}" ${t==='number'?'min="0"':''}></label>`;
+ pipDialog(`<h2>${esc(x.nama)}</h2><p>Tahun ${esc(x.tahun)} · ${pipNama(p)}</p>${op?`<label>Status proses<select name="proses">${pipOpsi([...PIP_PR.map((s,i)=>[i,s]),[-1,'Tidak ditetapkan']],p)}</select></label><label>Catatan (terlihat oleh siswa/orang tua)<textarea name="catatan" rows="2"></textarea></label>${f('tglAktivasi','Tanggal aktivasi rekening','date')}${f('bank','Bank penyalur','text')}${f('tglCair','Tanggal pencairan','date')}${f('nominalCair','Nominal dicairkan (Rp)','number')}${f('ketCair','Keterangan pencairan','text')}<p><small>Jangan isi PIN, password, OTP, atau nomor rekening.</small></p>`:''}<h3>Riwayat aktivitas</h3>${pipRiwayat(x)}`,
+ op&&(async fd=>{const o=Object.fromEntries(fd),n=+o.proses,cat=o.catatan.trim();delete o.catatan;
+  if(n===6&&!(o.tglCair&&o.nominalCair))throw Error('Isi tanggal dan nominal pencairan.');
+  o.proses=n;o.status=PIP_ST[n<0?3:PIP_PETA[n]];o.nominalCair=o.nominalCair?+o.nominalCair:'';
+  if(x.rek!=='Tidak diperlukan'){if(o.tglAktivasi||n>=5)o.rek='Sudah aktif';else if(n===4)o.rek='Perlu aktivasi'}
+  if(n!==p||cat)o.riwayat=pipLog(x,pipNama(n),cat);
+  await db.set('pip',x.id,o);
+  if(n!==p||cat)await pipKabari(x,n!==p?'Status PIP: '+pipNama(n):'Catatan baru PIP',cat||`Status bantuan tahun ${x.tahun} diperbarui.`)}))}
+function pipInfoForm(a,data,lama){const calon=data.filter(x=>pipProses(x)>=0),unik=[...new Map(calon.map(x=>[x.siswaId,x])).values()].sort((a,b)=>a.nama.localeCompare(b.nama));
+ const cek=(n,l,pil)=>l.map(([k,t])=>`<label style="font-weight:400"><input type="checkbox" name="${n}" value="${esc(k)}" ${pil?.includes(k)?'checked':''} style="width:auto"> ${esc(t)}</label>`).join('');
+ const jenis=['Pemberitahuan penerima PIP','Pengumpulan dokumen','Aktivasi rekening','Jadwal pencairan','Pengingat batas waktu','Perubahan persyaratan'];
+ pipDialog(`<h2>${a?'Edit':'Buat'} pengumuman</h2><label>Jenis<select name="jenis">${pipOpsi(jenis.map(j=>[j,j]),a?.jenis)}</select></label><label>Judul<input name="judul" required value="${esc(a?.judul||'')}"></label><label>Isi<textarea name="isi" rows="4" required>${esc(a?.isi||'')}</textarea></label><label>Batas waktu (opsional)<input type="date" name="batas" value="${esc(a?.batas||'')}"></label>
+ <label>Tahun anggaran<select name="tahun">${pipOpsi([...new Set(calon.map(x=>x.tahun))].map(t=>[t,t]),a?.tahun,'Semua tahun')}</select></label><label>Sasaran<select name="sasaran">${pipOpsi([['semua','Semua penerima PIP'],['kelas','Berdasarkan kelas'],['siswa','Siswa tertentu'],['ortu','Orang tua siswa penerima']],a?.sasaran)}</select></label>
+ <details><summary>Pilih kelas</summary>${cek('kelas',[...new Set(unik.map(x=>x.kelasKini))].sort().map(k=>[k,'Kelas '+k]),a?.kelas)}</details><details><summary>Pilih siswa</summary><div style="max-height:200px;overflow:auto">${cek('siswa',unik.map(x=>[x.siswaId,x.kelasKini+' · '+x.nama]),a?.siswa)}</div></details>`,
+ async fd=>{const o=Object.fromEntries(fd);o.kelas=fd.getAll('kelas');o.siswa=fd.getAll('siswa');
+  const t=[...new Set(calon.filter(x=>(!o.tahun||String(x.tahun)===o.tahun)&&(o.sasaran!=='kelas'||o.kelas.includes(x.kelasKini))&&(o.sasaran!=='siswa'||o.siswa.includes(x.siswaId))).map(x=>x.siswaId))];
+  if(!t.length)throw Error('Tidak ada siswa yang cocok dengan sasaran.');
+  const id=a?.id||uuid(),tanggal=a?.tanggal||today(),ubah=!a||['judul','isi','batas'].some(k=>a[k]!==o[k]);
+  await pipBatch([['pip_info',id,{...o,tanggal,arsip:a?.arsip||false,oleh:user.nama,diubah:new Date().toISOString()}],
+   ...t.map(s=>{const ada=lama.some(z=>z.siswaId===s);return['pip_notif',id+'_'+s,{jenis:'info',infoId:id,siswaId:s,judul:o.judul,isi:o.isi,batas:o.batas,tanggal,arsip:a?.arsip||false,...(ubah||!ada?{dibaca:false}:{})}]}),
+   ...lama.filter(z=>!t.includes(z.siswaId)).map(z=>['pip_notif',z.id,null])])})}
+
+/* indikator di menu operator & wali: siswa dengan dokumen menunggu verifikasi */
+async function pipTandai(){try{const k=user.role==='operator'?null:user.role==='guru'?await kelasWali():[];if(k&&!k.length)return;
+ const d=k?(await Promise.all(k.map(c=>db.cari('pip',{kelasKini:c})))).flat():await db.list('pip'),n=d.filter(x=>pipProses(x)>=0&&pipDoks(x,1).length).length;
+ document.querySelectorAll('#nav [data-p="pip"],#view .tiles [data-p="pip"]').forEach(b=>{if(n)b.dataset.baru=n;else delete b.dataset.baru})}catch{}}
+const goPip3=go;go=async p=>{await goPip3(p);pipTandai()};
+
+/* portal siswa / orang tua */
+let pipN=[],pipSet={},pipStop=[];
+function pipPantau(sid,data,ulang){pipStop.forEach(f=>f());pipN=[];pipSet={};let a='',b='';
+ db.satu('pengaturan','pip_ingat').then(s=>{pipSet=s||{};ulang()}).catch(()=>{});
+ pipStop=[db.pantau('pip_notif',{siswaId:sid},d=>{const s=JSON.stringify(d);if(s!==a){a=s;pipN=d;ulang()}},()=>{}),
+  db.pantau('pip',{siswaId:sid},d=>{const s=JSON.stringify(d);if(s!==b&&data){b=s;data.splice(0,data.length,...d);ulang()}},()=>{})]}
+const pipBaru=()=>pipN.filter(n=>!n.arsip&&!n.dibaca).length;
+function pipKotak(data,baca){const l=pipN.filter(n=>!n.arsip).sort((a,b)=>(b.waktu||b.tanggal).localeCompare(a.waktu||a.tanggal));
+ const x=[...(data||[])].sort((a,b)=>b.tahun-a.tahun)[0],ingat=x?pipIngat(x,pipSet):[];
+ l.forEach(n=>{if(n.batas){const h=pipHari(n.batas);if(h>=0&&h<=(pipSet.hMin??7))ingat.push(`${n.judul}: batas ${h?h+' hari lagi':'hari ini'}`)}});
+ if(pipBaru())ingat.unshift(pipBaru()+' pemberitahuan belum dibaca');
+ return`${ingat.length?`<div class="ps-b p3-ingat"><b>⏰ Pengingat</b>${ingat.map(t=>`<small>• ${esc(t)}</small>`).join('')}</div>`:''}<h3>Pemberitahuan PIP</h3>${l.map(n=>`<div class="ps-b${n.dibaca?'':' p3-baru'}"><b>${esc(n.judul)}</b><small>${esc(tglID(n.tanggal))}${n.batas?' · Batas '+esc(tglID(n.batas)):''} · ${n.dibaca?'Sudah dibaca':'Belum dibaca'}</small><p style="white-space:pre-line">${esc(n.isi)}</p>${!n.dibaca&&baca?`<button data-baca="${esc(n.id)}">Tandai sudah dibaca</button>`:''}</div>`).join('')||'<div class="ps-b"><small>Belum ada pemberitahuan.</small></div>'}${x?`<div class="ps-b"><b>Status proses ${esc(x.tahun)}: ${pipNama(pipProses(x))}</b>${x.bank?`<small>Bank penyalur: ${esc(x.bank)}</small>`:''}${x.tglAktivasi?`<small>Aktivasi: ${esc(tglID(x.tglAktivasi))}</small>`:''}${x.nominalCair?`<small>Dicairkan: ${rp(x.nominalCair)}</small>`:''}${x.ketCair?`<small>${esc(x.ketCair)}</small>`:''}<details><summary>Riwayat</summary>${pipRiwayat(x)}</details></div>`:''}`}
 /* ===== GURU PIKET ===== */
 ICON.piket='M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5';
 const HARI_P=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -7027,5 +7154,12 @@ html #portal #ps-tab{background:#fff}
 .pip-alur i{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:#e2e8f0;color:#475569}.pip-alur .ok i{background:#15803d;color:#fff}.pip-alur .kini i{background:#e0ab35;color:#000}.pip-alur .tolak i{background:#b91c1c;color:#fff}
 #portal .pip-d{display:flex;gap:12px;align-items:center;border-left:5px solid var(--w)}.pip-d i{font-size:26px;font-style:normal}.pip-d em{display:block;color:var(--w);font-style:normal;font-weight:700;font-size:13px}
 @media(prefers-reduced-motion:no-preference){.pip-alur .kini i{animation:pipDenyut 1.4s ease-in-out infinite alternate}@keyframes pipDenyut{to{transform:scale(1.14)}}}
-#pip-stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}#pip-stat strong{display:block;font-size:28px;color:var(--p)}.pip-f{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.pip-f>*{flex:1 1 150px;width:auto}.pip-form label{display:block;margin:10px 0;font-weight:600}.pip-form .bar{display:flex;gap:8px}</style>
+#pip-stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}#pip-stat strong{display:block;font-size:28px;color:var(--p)}.pip-f{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.pip-f>*{flex:1 1 150px;width:auto}.pip-form label{display:block;margin:10px 0;font-weight:600}.pip-form .bar{display:flex;gap:8px}
+.p3-tab{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}.p3-tab button{flex:none}
+.p3-k{background:#ffffffb8;backdrop-filter:blur(12px);border:1px solid #fff;box-shadow:0 12px 26px -18px #0b4d39;border-radius:18px;padding:14px;margin-bottom:12px}
+.p3-stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.p3-stat .p3-k{margin:0}.p3-stat strong{display:block;font-size:28px;color:var(--p)}
+.p3-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;margin-top:12px}.p3-mid{display:grid;place-items:center;text-align:center}
+.p3-cin{width:140px;height:140px;border-radius:50%;display:grid;place-items:center}.p3-cin b{width:104px;height:104px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:26px}
+#p3 .p3-batang{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 28px;align-items:center;gap:8px;width:100%;background:none;color:var(--t);border:0;padding:6px 0;text-align:left;font-size:12px}.p3-batang i{height:10px;border-radius:9px;background:linear-gradient(90deg,var(--p) var(--w),#e4e9e6 var(--w))}
+#portal .p3-baru{border-left:5px solid #e5484d}#portal .p3-ingat{background:#fdf6e3}</style>
 </body></html>
