@@ -6231,4 +6231,89 @@ main{padding:14px 12px calc(92px + env(safe-area-inset-bottom))}
  new MutationObserver(rapikan).observe(nav,{childList:true});rapikan();
 })();
 </script>
+<style id="tema-beranda">
+@media screen{
+#view>h1.hero{border:1px solid var(--l);border-bottom:3px solid var(--emas)}
+.acv{background:#fff!important;color:var(--t)!important;border:1px solid var(--l);box-shadow:none!important}
+.acv::before,.acv::after{display:none!important}
+.acv header :is(b,small){color:var(--t)!important}.acv header em{background:var(--soft)!important;color:var(--p)!important}
+.acv p{color:var(--t)}
+.acv-angka span{background:var(--soft)!important;color:var(--m)!important;border:0!important}
+.acv-angka b{color:var(--p)!important}
+#view .tiles.kel{display:block}
+.kel h3{font-size:13px;font-weight:700;color:var(--m);margin:16px 0 8px}
+.kel>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+}
+</style>
+<script>
+/* Kelompokkan ikon menu Beranda; tombol asli hanya dipindahkan */
+(function(){
+ var v=document.getElementById('view');if(!v||typeof GRUP==='undefined')return;
+ function kelompok(){
+  var t=v.querySelector('.tiles:not(.kel)');if(!t)return;
+  t.classList.add('kel');
+  var sisa=Array.from(t.querySelectorAll('button[data-p]'));
+  GRUP.concat([['','Pengaturan & Lainnya',null]]).forEach(function(g){
+   var isi=sisa.filter(function(b){return !g[2]||g[2].indexOf(b.dataset.p)>-1});
+   if(!isi.length)return;
+   sisa=sisa.filter(function(b){return isi.indexOf(b)<0});
+   var h=document.createElement('h3'),d=document.createElement('div');h.textContent=g[1];
+   isi.forEach(function(b){d.appendChild(b)});t.append(h,d);
+  });
+ }
+ new MutationObserver(kelompok).observe(v,{childList:true,subtree:true});kelompok();
+})();
+</script>
+<style id="tema-lanjutan">
+@media screen{
+.stat{position:relative}
+.stat .si{position:absolute;right:12px;top:12px;width:34px;height:34px;padding:7px;border-radius:10px;background:var(--soft);color:var(--p)}
+.stat.emas .si{background:#c6a15b22;color:#8a6a2c}
+#view>.kerangka{display:grid;gap:12px}
+.kerangka i{height:84px;border-radius:14px;background:linear-gradient(90deg,#eaeeeb 25%,#f6f8f6 50%,#eaeeeb 75%);background-size:200% 100%;animation:kilau 1.2s linear infinite}
+@keyframes kilau{to{background-position:-200% 0}}
+.sb-ta{display:block;margin:-6px 6px 10px;font-size:11.5px;color:#8fb0a3}
+#app.ciut .sb-ta{display:none}
+#av{cursor:pointer}
+}
+@media (prefers-reduced-motion:reduce){.kerangka i{animation:none}}
+</style>
+<script>
+/* Tampilan saja: ikon statistik, kerangka memuat, identitas sidebar, info akun */
+(function(){
+ var v=document.getElementById('view'),nav=document.getElementById('nav'),av=document.getElementById('av');
+ if(!v||!nav||!av)return;
+ var ikon=[[/saldo/i,'M3 7h18v12H3zM3 7l13-3v3M17 13h.1'],[/hadir|absen/i,'M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0'],[/siswa/i,'M9 11a3 3 0 100-6 3 3 0 000 6M3 20c0-6 12-6 12 0M16 5a3 3 0 010 6M18 14c2 1 3 3 3 6'],[/guru/i,'M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5']];
+ function hias(){
+  if(v.childNodes.length===1&&v.firstChild.nodeType===3&&v.textContent==='Memuat…'){
+   v.innerHTML='<div class="kerangka" role="status" aria-label="Memuat"><i></i><i></i><i></i></div>';return;
+  }
+  v.querySelectorAll('.stat:not([data-ikon])').forEach(function(s){
+   s.setAttribute('data-ikon','');
+   var k=ikon.find(function(x){return x[0].test(s.textContent)});if(!k)return;
+   if(/saldo/i.test(s.textContent))s.classList.add('emas');
+   s.insertAdjacentHTML('beforeend','<svg class="si" viewBox="0 0 24 24" aria-hidden="true"><path d="'+k[1]+'"/></svg>');
+  });
+ }
+ new MutationObserver(hias).observe(v,{childList:true,subtree:true});
+ new MutationObserver(function(){
+  var b=nav.querySelector(':scope>b');
+  if(b&&!nav.querySelector('.sb-ta')&&typeof TA!=='undefined'&&TA){
+   var s=document.createElement('small');s.className='sb-ta';s.textContent='Tahun Ajaran '+TA+' · '+SMT;b.after(s);
+  }
+ }).observe(nav,{childList:true});
+ av.title='Informasi akun';av.setAttribute('role','button');av.tabIndex=0;
+ function akun(){
+  var d=document.getElementById('dlg'),w=document.getElementById('who');if(d.open)return;
+  d.innerHTML='<form method="dialog"><h1></h1><p></p><p></p><button style="margin-top:16px">Tutup</button></form>';
+  d.querySelector('h1').textContent=(w.querySelector('b')||{}).textContent||'';
+  var p=d.querySelectorAll('p');
+  p[0].textContent=(w.querySelector('small')||{}).textContent||'';
+  p[1].textContent=typeof NAMA_SEKOLAH!=='undefined'?NAMA_SEKOLAH:'';
+  d.showModal();
+ }
+ av.addEventListener('click',akun);
+ av.addEventListener('keydown',function(e){if(e.key==='Enter')akun()});
+})();
+</script>
 </body></html>
