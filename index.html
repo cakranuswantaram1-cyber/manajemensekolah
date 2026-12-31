@@ -2813,7 +2813,7 @@ if(!CONFIG.apiKey){
   buat:async(e,p)=>{const x=A.initializeApp(CONFIG,'buat'+Date.now()+Math.random()),a=U.getAuth(x);await U.setPersistence(a,U.inMemoryPersistence);try{return(await U.createUserWithEmailAndPassword(a,e,p)).user.uid}finally{await A.deleteApp(x)}},
   reset:e=>U.sendPasswordResetEmail(auth,e),
   logout:()=>{user=null;clearInterval(ntimer);subs.forEach(f=>f());subs=[];return U.signOut(auth)},
-  watch:cb=>['guru','siswa','jadwal','pengumuman','pengaturan','absen','absen_siswa','transaksi'].map(c=>F.onSnapshot(c==='absen'&&(user.role==='guru'||user.role==='keuangan')?F.query(F.collection(fs,c),F.where('uid','==',user.uid)):F.collection(fs,c),s=>cb(c,s.docs.map(d=>({...d.data(),id:d.id}))),e=>{console.warn('Sinkron',c,e.code);status('Sinkron '+c+' gagal')}))};
+  watch:cb=>['guru','siswa','jadwal','pengumuman','pengaturan','absen','absen_siswa','transaksi'].map(c=>F.onSnapshot(c==='absen'&&(user.role==='guru'||user.role==='keuangan')?F.query(F.collection(fs,c),F.where('uid','==',user.uid)):F.collection(fs,c),s=>cb(c,s.docs.map(d=>({...d.data(),id:d.id}))),e=>{console.warn('Sinkron',c,e.code);if(c==='transaksi'&&e.code==='permission-denied'&&!['keuangan','kepsek'].includes(user.role))return;/* akun ini memang tidak berhak membaca kas */status('Sinkron '+c+' gagal')}))};
  U.onAuthStateChanged(auth,async u=>{
   if(!u){$('#app').hidden=true;$('#login').hidden=false;return}
   let s;try{s=await F.getDoc(F.doc(fs,'users',u.uid))}catch(e){alert('Gagal membaca akun: '+e.message+'. Periksa Rules Firestore.');return db.logout()}
