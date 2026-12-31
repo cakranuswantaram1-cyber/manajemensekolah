@@ -6470,7 +6470,7 @@ function kanvasJadwal(l,H,milik,judul){
 /* ===== bingkai dokumen standar: A4, margin aman, footer ===== */
 function dok_setKop(x){
  const K=window.DOK_KOP={nama:x?.nama||'',alamat:x?.alamat||'',kontak:x?.kontak||'',logo:x?.logo||'',img:null};
- const sumber=K.logo||(location.protocol.startsWith('http')?'logo.jpg':'');
+ const sumber=K.logo; /* kop hanya memakai logo madrasah dari Identitas Sekolah */
  if(sumber){const g=new Image();g.onload=()=>K.img=g;g.src=sumber}}
 /* gaya tabel & tanda tangan bersama semua dokumen */
 const DOK={kepala:'#0f6b4f',garis:'#9bb0a7',selang:'#f1f6f4'};
