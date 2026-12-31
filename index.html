@@ -3968,6 +3968,21 @@ function jadwalKini(){
   e.querySelector('s').style.width=jalan?(k-m)/(n-m)*100+'%':'0';
  });
 }
+function kalHTML(data){
+ if(!data)return '<h1>Kalender Akademik</h1><div class="ps-b">Data gagal dimuat.</div>';
+ const t=today(),l=data.filter(d=>d.sampai>=t&&d.kategori!=='Rapat').sort((a,b)=>a.dari.localeCompare(b.dari));
+ if(!l.length)return '<h1>Kalender Akademik</h1><div class="ps-b"><small>Belum ada agenda.</small></div>';
+ const tg=s=>new Date(s+'T12:00'),hr=(a,b)=>Math.round((tg(b)-tg(a))/864e5),f=(s,o)=>tg(s).toLocaleDateString('id-ID',o);
+ const ikon=d=>/idul|isra|maulid|ramadan|muharram|hijri/i.test(d.judul)?'🌙':/imlek/i.test(d.judul)?'🏮':/tahun baru/i.test(d.judul)?'🎉':/merdeka|proklamasi/i.test(d.judul)?'🇮🇩':/ujian|asesmen|sumatif|penilaian/i.test(d.judul)?'📝':d.kategori==='Libur'?'🏖️':'📌';
+ const x=l[0],jalan=x.dari<=t,n=hr(t,jalan?x.sampai:x.dari),persen=jalan?Math.round((hr(x.dari,t)+1)/(hr(x.dari,x.sampai)+1)*100):0;
+ let bln='',isi='';
+ l.forEach((d,i)=>{const b=d.dari.slice(0,7);
+  if(b!==bln){if(bln)isi+='</section>';bln=b;isi+=`<section><h2>${f(d.dari,{month:'long',year:'numeric'})}</h2>`}
+  const lama=hr(d.dari,d.sampai)+1,sisa=hr(t,d.dari),j=d.kategori==='Libur'?'libur':'giat';
+  isi+=`<article class="kl-item ${j}" style="--i:${Math.min(i,8)}"><time><small>${f(d.dari,{weekday:'short'})}</small><b>${tg(d.dari).getDate()}</b><small>${f(d.dari,{month:'short'})}</small></time><div><b>${esc(d.judul)}</b><p>${lama>1?lama+' hari, s.d. '+f(d.sampai,{day:'numeric',month:'short'}):esc(d.kategori||'Agenda')}</p><em>${sisa<=0?'Berlangsung':sisa===1?'Besok':sisa+' hari lagi'}</em></div><i>${ikon(d)}</i></article>`});
+ return `<h1>Kalender Akademik</h1><div class="kl-hero"><i>${ikon(x)}</i><div><small>${jalan?'Sedang berlangsung':'Agenda terdekat'}</small><b>${esc(x.judul)}</b><p><strong>${n===0?'Hari ini':n}</strong>${n===0?(jalan?' terakhir':''):jalan?' hari lagi selesai':' hari lagi'}</p></div>${jalan?`<u><s style="width:${persen}%"></s></u>`:''}</div>
+ <div class="kl-saring"><label><input type="radio" name="kl" value="semua" checked>Semua</label><label><input type="radio" name="kl" value="libur">Libur</label><label><input type="radio" name="kl" value="giat">Kegiatan</label></div>${isi}</section>`;
+}
 async function portalSiswa(u,dariOperator){
  $('#login').hidden=true;$('#app').hidden=true;
  let el=$('#portal');if(!el){el=document.createElement('main');el.id='portal';document.body.append(el)}
@@ -4003,7 +4018,7 @@ async function portalSiswa(u,dariOperator){
   hadir:()=>`<h1>Kehadiran</h1>${rekap()}${daftar(absen&&absen.filter(a=>a.status!=='Hadir').sort((a,b)=>b.tanggal.localeCompare(a.tanggal)),a=>`<b>${esc(a.status)}</b><small>${esc(tglID(a.tanggal))}</small>${esc(a.ket||'')}`,'Tidak ada catatan sakit, izin, atau alpa.')}`,
   izin:()=>`<h1>Izin &amp; Sakit</h1>${x&&!dariOperator&&izin?izForm():''}${daftar(izin&&[...izin].sort((a,b)=>b.dari.localeCompare(a.dari)),izIsi,'Belum ada.')}`,
   pengumuman:()=>`<h1>Pengumuman</h1>${berita(20)}`,
-  agenda:()=>`<h1>Kalender Akademik</h1>${daftar(agenda&&agenda.filter(d=>d.sampai>=today()&&d.kategori!=='Rapat').sort((a,b)=>a.dari.localeCompare(b.dari)),d=>`<small>${esc(tglID(d.dari))}${d.sampai!==d.dari?' s.d. '+esc(tglID(d.sampai)):''}</small><b>${esc(d.judul)}</b><small>${esc(d.kategori||'')}</small>`,'Belum ada agenda.')}`,
+  agenda:()=>kalHTML(agenda),
   ekskul:()=>`<h1>Ekstrakurikuler</h1>${daftar(eks&&eks.filter(d=>!d.kelas?.length||d.kelas.includes(x.kelas)),d=>`<b>${esc(d.nama)}</b><small>Latihan: ${esc(d.hari||'-')}</small><small>Pembina: ${esc(d.pembina||'-')}</small>`,'Belum ada ekskul.')}`};
  const gambar=()=>{
   clearInterval(mjTimer);
@@ -6760,4 +6775,33 @@ html #portal.masuk #ps-tab button.on svg{animation:psPop .45s cubic-bezier(.3,1.
  document.addEventListener('click',e=>{if(e.target.closest('#ps-tab button'))main()},true);
 })();
 </script>
+<style id="kal-pro">
+html #portal #ps-tab{background:#fff}
+#portal .kl-hero{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:20px;border-radius:26px;color:#fff;background:linear-gradient(130deg,#062f22,#0f6b4f 60%,#1f9d75);box-shadow:0 20px 30px -20px #062f22}
+#portal .kl-hero::after{content:'';position:absolute;width:190px;height:190px;right:-60px;top:-80px;border-radius:50%;border:26px solid #e7c46a2e}
+.kl-hero>i{font-style:normal;font-size:44px;width:74px;height:74px;display:grid;place-items:center;border-radius:22px;background:#ffffff1f}
+.kl-hero>div{flex:1;min-width:0}.kl-hero b{display:block;font-size:18px;line-height:1.3}.kl-hero small{color:#bfe3d5}.kl-hero strong{font-size:34px;color:#f4cd6b;line-height:1.2}
+.kl-hero u{flex-basis:100%;height:8px;border-radius:9px;background:#ffffff2b;overflow:hidden}.kl-hero s{display:block;height:100%;border-radius:9px;background:#f4cd6b}
+.kl-saring{display:flex;gap:8px;margin:16px 0 4px}
+.kl-saring label{position:relative;flex:1;text-align:center;padding:10px;border-radius:99px;background:#fff;border:1px solid var(--l);font-weight:800;color:var(--m);transition:background .25s,color .25s,transform .25s}
+.kl-saring input{position:absolute;inset:0;opacity:0;margin:0}
+.kl-saring label:has(:checked){background:#0f6b4f;color:#fff;transform:translateY(-2px)}.kl-saring label:has(:focus-visible){outline:2px solid #c79a3b}
+#portal section h2{font-size:15px;margin:18px 0 10px;color:var(--p2)}
+.kl-item{--h:152;display:flex;gap:13px;align-items:center;padding:12px;margin-bottom:10px;border-radius:22px;background:linear-gradient(105deg,hsl(var(--h) 70% 95%),#fff 70%);border:1px solid hsl(var(--h) 45% 87%);box-shadow:0 14px 22px -20px hsl(var(--h) 70% 25%)}
+.kl-item.libur{--h:354}
+.kl-item time{flex:none;width:58px;padding:7px 0;text-align:center;line-height:1.15;border-radius:17px;color:#fff;background:linear-gradient(160deg,hsl(var(--h) 65% 52%),hsl(var(--h) 70% 34%))}
+.kl-item time b{display:block;font-size:23px}.kl-item time small{display:block;font-size:11px}
+.kl-item>div{flex:1;min-width:0}.kl-item>div>b{display:block;font-size:15px;line-height:1.3;overflow-wrap:anywhere}.kl-item p{font-size:12px;color:var(--m)}
+.kl-item em{display:inline-block;margin-top:5px;padding:2px 9px;border-radius:99px;font-style:normal;font-size:11px;font-weight:800;color:hsl(var(--h) 70% 30%);background:hsl(var(--h) 70% 90%)}
+.kl-item>i{font-style:normal;font-size:26px}
+#portal:has([name=kl][value=libur]:checked) .giat,#portal:has([name=kl][value=giat]:checked) .libur,#portal:has([name=kl][value=libur]:checked) section:not(:has(.libur)),#portal:has([name=kl][value=giat]:checked) section:not(:has(.giat)){display:none}
+@media(prefers-reduced-motion:no-preference){
+.kl-hero>i{animation:klApung 1.8s ease-in-out infinite alternate}
+#portal .kl-hero::after{animation:klNapas 4s ease-in-out infinite alternate}
+.kl-hero s{animation:klIsi 1.1s .3s cubic-bezier(.2,.8,.2,1) backwards}
+.kl-item{animation:klMasuk .5s cubic-bezier(.2,.8,.3,1.2) backwards;animation-delay:calc(var(--i)*70ms)}
+.kl-item>i{animation:klApung 2.2s ease-in-out infinite alternate}
+}
+@keyframes klApung{to{transform:translateY(-6px) rotate(8deg)}}@keyframes klNapas{to{transform:scale(1.3)}}@keyframes klIsi{from{width:0}}@keyframes klMasuk{from{opacity:0;transform:translateX(-24px)}}
+</style>
 </body></html>
