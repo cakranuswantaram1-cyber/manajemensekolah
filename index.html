@@ -4303,20 +4303,49 @@ async function ppdb_pFile(f){
  if(!u||u.length>900000)throw Error(f.name+': gunakan foto, atau PDF di bawah 650 KB.');
  return u;
 }
+function ppdb_gaya(){
+ if($('#ppcss'))return;const s=document.head.appendChild(document.createElement('style'));s.id='ppcss';
+ s.textContent=`#ppub{padding:0 0 40px!important;background:#eef3f0!important}#ppub>div{max-width:680px;margin:auto;padding:0 14px}
+#ppub .hero2{position:relative;overflow:hidden;margin:0 -14px 16px;padding:28px 22px 44px;border-radius:0 0 32px 32px;color:#fff;background:linear-gradient(120deg,#0b2e22,#14664a,#0b2e22);background-size:250% 250%;animation:pg 10s ease infinite}
+#ppub .hero2 *{color:#fff;position:relative}#ppub .hero2 a{color:#f3d36b}#ppub .hero2 h1{font-size:1.6rem;margin:12px 0 6px}#ppub .hero2 i{position:absolute;border-radius:50%;border:2px solid #c9a22766;width:150px;height:150px;right:-30px;top:-30px;animation:pf 6s ease-in-out infinite}#ppub .hero2 i+i{width:80px;height:80px;right:70px;top:90px;animation-delay:-3s}
+#ppub .hero2 svg{width:64px;animation:pf 4s ease-in-out infinite}
+#ppub .kartu,#ppub form{background:#fff;border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 8px 24px #0b2e2218;animation:pm .5s both}
+#ppub fieldset{border:0;padding:0;margin:0;animation:pm .4s both}#ppub .langkah{display:flex;gap:6px;margin-bottom:12px}#ppub .langkah span{flex:1;font-size:.8rem;text-align:center;padding-top:10px;border-top:6px solid #dde5e0;transition:.4s}#ppub .langkah span.ya{border-color:#c9a227;font-weight:700}
+#ppub .rek{font-size:1.7rem;font-weight:800;letter-spacing:1px;color:#0f3d2e}
+@keyframes pg{50%{background-position:100% 50%}}@keyframes pf{50%{transform:translateY(-12px)}}@keyframes pm{from{opacity:0;transform:translateY(18px)}}@media(prefers-reduced-motion:reduce){#ppub *{animation:none!important}}`;
+}
+const ppdb_hero=i=>`<div class="hero2"><i></i><i></i><svg viewBox="0 0 64 64" fill="none" stroke="#f3d36b" stroke-width="3"><path d="M4 22L32 8l28 14-28 14zM16 30v16c9 8 23 8 32 0V30M56 25v18"/></svg><h1>PPDB ${esc(i.sekolah||NAMA_SEKOLAH)}</h1><p>${i.gelombang?'Gelombang '+esc(i.gelombang)+', ':''}tahun ajaran ${esc(i.ta||'')}</p><p>${esc(i.info||'')}</p><p>${i.kontak?'Panitia: '+esc(i.kontak):''}</p><a href="?ppdb">Daftar</a> &nbsp; <a href="?cek">Cek status dan bayar</a></div>`;
+async function ppdb_bayarUI(w,id){
+ const i=await db.satu('ppdb_publik','info')||{},b=await db.satu('ppdb_bayar',id);
+ w.innerHTML=`<div class="kartu"><h2>Pembayaran</h2>${i.biaya?`<p>Biaya: <b>${esc(i.biaya)}</b></p>`:''}${i.rek?`<p>Transfer ke ${esc(i.bank||'')}</p><div class="rek">${esc(i.rek)}</div><p>a.n. ${esc(i.atasNama||'-')}</p><button type="button" class="s" data-salin>Salin nomor</button>`:'<p>Rekening belum diisi panitia.</p>'}<p>Bisa juga bayar tunai di sekolah kepada panitia.</p>
+ ${b?`<p><b>${esc(b.metode)}: ${esc(b.status)}</b></p>`:''}${b?.status==='Lunas'?'':`<label>Cara bayar<select data-m><option>Transfer</option><option>Tunai</option></select></label><label data-f>Foto bukti transfer<input type="file" accept="image/*"></label><button type="button" data-k>Konfirmasi pembayaran</button>`}</div>`;
+ const q=x=>w.querySelector(x),s=q('[data-salin]');if(s)s.onclick=()=>navigator.clipboard.writeText(i.rek).then(()=>s.textContent='Tersalin');
+ const k=q('[data-k]');if(!k)return;q('[data-m]').onchange=e=>q('[data-f]').hidden=e.target.value==='Tunai';
+ k.onclick=async()=>{const m=q('[data-m]').value,f=q('input[type=file]').files[0];
+  if(m==='Transfer'&&!f)return alert('Pilih foto bukti transfer.');k.disabled=true;
+  try{await db.set('ppdb_bayar',id,{metode:m,bukti:m==='Transfer'?await ppdb_pFile(f):'',status:'Menunggu pengecekan',tanggal:today()});await ppdb_bayarUI(w,id)}
+  catch(x){k.disabled=false;alert('Gagal: '+x.message)}};
+}
 async function ppdb_pPublik(){
  const i=await db.satu('ppdb_publik','info')||{},el=document.body.appendChild(document.createElement('div'));el.id='ppub';
  el.style.cssText='position:fixed;inset:0;z-index:999;overflow:auto;background:#f4f6f3;color:#14241c;padding:16px';
  const kepala=`<h1>PPDB ${esc(i.sekolah||'')}</h1><p>${esc(i.gelombang||'')} ${esc(i.ta||'')}</p><p>${esc(i.info||'')}</p><p><a href="?cek">Sudah mendaftar? Cek status</a></p><p>${esc(i.kontak||'')}</p>`;
  const t=today(),buka=i.buka&&(!i.mulai||t>=i.mulai)&&(!i.akhir||t<=i.akhir);
- el.innerHTML=`<div style="max-width:640px;margin:auto">${kepala}${buka?`<form><h2>Calon siswa</h2>${ppdb_PF.slice(0,11).map(f=>ppdb_pIn(f)).join('')}<h2>Orang tua/wali</h2>${ppdb_PF.slice(11).map(f=>ppdb_pIn(f)).join('')}<h2>Dokumen</h2>${ppdb_PD.map(([k,l,w])=>`<label style="display:block;margin:8px 0">${l}<input type="file" name="d_${k}" accept="image/*,application/pdf" ${w===0?'':'required'}></label>`).join('')}<button>Kirim pendaftaran</button></form>`:'<b>Pendaftaran sedang ditutup.</b>'}</div>`;
- const form=el.querySelector('form');if(!form)return;
- form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;
+ ppdb_gaya();const isian=a=>a.map(f=>ppdb_pIn(f)).join('');
+ el.innerHTML=`<div>${ppdb_hero(i)}${buka?`<form><div class="langkah"><span>Siswa</span><span>Orang tua</span><span>Dokumen</span></div><fieldset><h2>Calon siswa</h2>${isian(ppdb_PF.slice(0,11))}</fieldset><fieldset hidden><h2>Orang tua/wali</h2>${isian(ppdb_PF.slice(11))}</fieldset><fieldset hidden><h2>Dokumen</h2>${ppdb_PD.map(([k,l,w])=>`<label style="display:block;margin:8px 0">${l}<input type="file" name="d_${k}" accept="image/*,application/pdf" ${w===0?'':'required'}></label>`).join('')}</fieldset><button type="button" class="s" data-mundur>Kembali</button> <button>Lanjut</button></form>`:'<div class="kartu"><b>Pendaftaran sedang ditutup.</b></div>'}</div>`;
+ const form=el.querySelector('form');if(!form)return;form.noValidate=true;
+ const fs=form.querySelectorAll('fieldset'),mundur=form.querySelector('[data-mundur]');let n=0;
+ const ke=x=>{n=x;fs.forEach((f,j)=>f.hidden=j!==n);form.querySelectorAll('.langkah span').forEach((t,j)=>t.classList.toggle('ya',j<=n));mundur.hidden=!n;mundur.nextElementSibling.textContent=n<2?'Lanjut':'Kirim pendaftaran'};
+ ke(0);mundur.onclick=()=>ke(n-1);
+ form.onsubmit=async e=>{e.preventDefault();
+  if(![...fs[n].querySelectorAll('input')].every(x=>x.reportValidity()))return;if(n<2){ke(n+1);el.scrollTo({top:form.offsetTop,behavior:'smooth'});return}const b=form.querySelector('button:not(.s)');b.disabled=true;
   try{const fd=new FormData(form),d=Object.fromEntries(ppdb_PF.map(([k])=>[k,String(fd.get(k)).trim()]));
    const no=`PPDB-${String(i.ta).slice(0,4)}-${crypto.randomUUID().slice(0,8).toUpperCase()}`,kunci=String(i.ta).replace('/','-')+'_'+d.nik,berkas=[];
    for(const[k]of ppdb_PD){const f=fd.get('d_'+k);if(f.size)berkas.push(['ppdb_berkas',no+'_'+k,{no,jenis:k,isi:await ppdb_pFile(f)}])}
    await db.batch([['ppdb',no,{...d,ta:i.ta,kunci,tanggal:today(),status:ppdb_PS[0],berkas:ppdb_PB[0]}],['ppdb_nik',kunci,{no}],...berkas,['ppdb_cek',no+'_'+d.lahir,{no,nama:d.nama,status:ppdb_PS[0],berkas:ppdb_PB[0]}]]);
-   el.firstChild.innerHTML=`${kepala}<h2>Pendaftaran terkirim</h2><h3>${no}</h3><p>Simpan nomor ini. <a href="?cek">Cek status pendaftaran</a></p><div></div>`;
-   ppdb_tampil(el.firstChild.lastChild,ppdb_lembar('Bukti pendaftaran PPDB',i.sekolah||'',[['Nomor',no],['Tanggal daftar',today()],...ppdb_PF.map(([k,t])=>[t.replace(/ \(.*/,''),d[k]]),['Cek status',location.origin+location.pathname+'?cek']],ppdb_PS[0]),'bukti-'+no);
+   el.firstChild.innerHTML=`${kepala}<h2>Pendaftaran terkirim</h2><h3>${no}</h3><p>Simpan nomor ini. <a href="?cek">Cek status pendaftaran</a></p><div></div><div></div>`;
+   ppdb_bayarUI(el.firstChild.lastChild,no+'_'+d.lahir);
+   ppdb_tampil(el.firstChild.lastChild.previousElementSibling,ppdb_lembar('Bukti pendaftaran PPDB',i.sekolah||'',[['Nomor',no],['Tanggal daftar',today()],...ppdb_PF.map(([k,t])=>[t.replace(/ \(.*/,''),d[k]]),['Cek status',location.origin+location.pathname+'?cek']],ppdb_PS[0]),'bukti-'+no);
   }catch(x){b.disabled=false;alert('Gagal terkirim. NIK mungkin sudah terdaftar, atau periksa koneksi. '+x.message)}};
 }
 if(new URLSearchParams(location.search).has('ppdb'))ppdb_pPublik();
@@ -4361,28 +4390,29 @@ function ppdb_tampil(wadah,hal,nama){
 function ppdb_cekStatus(){
  const el=document.body.appendChild(document.createElement('div'));el.id='ppub';
  el.style.cssText='position:fixed;inset:0;z-index:999;overflow:auto;background:#f4f6f3;color:#14241c;padding:16px';
- el.innerHTML=`<style>#ppub ol{list-style:none;padding:0}#ppub li{padding:12px;border-left:4px solid #dde3df;animation:ppm .5s both}#ppub li.ya{border-color:#0f3d2e;font-weight:700}#ppub li.kini{background:#f5ecd0;border-color:#c9a227}@keyframes ppm{from{opacity:0;transform:translateX(-16px)}}@media(prefers-reduced-motion:reduce){#ppub li{animation:none}}</style><div style="max-width:640px;margin:auto"><h1>Cek status PPDB</h1><form><label style="display:block">Nomor pendaftaran<input name="no" required></label><label style="display:block">Tanggal lahir siswa<input name="lahir" type="date" required></label><button>Cek status</button></form><div id="ph2"></div></div>`;
- const f=el.querySelector('form'),h=el.querySelector('#ph2');
+ el.innerHTML=`<style>#ppub ol{list-style:none;padding:0}#ppub li{padding:12px;border-left:4px solid #dde3df;animation:ppm .5s both}#ppub li.ya{border-color:#0f3d2e;font-weight:700}#ppub li.kini{background:#f5ecd0;border-color:#c9a227}@keyframes ppm{from{opacity:0;transform:translateX(-16px)}}@media(prefers-reduced-motion:reduce){#ppub li{animation:none}}</style><div style="max-width:640px;margin:auto"><div class="hero2"><i></i><h1>Cek status PPDB</h1><a href="?ppdb">Formulir pendaftaran</a></div><form><label style="display:block">Nomor pendaftaran<input name="no" required></label><label style="display:block">Tanggal lahir siswa<input name="lahir" type="date" required></label><button>Cek status</button></form><div id="ph2"></div></div>`;
+ ppdb_gaya();const f=el.querySelector('form'),h=el.querySelector('#ph2');
  f.onsubmit=async e=>{e.preventDefault();h.textContent='Memeriksa…';
   try{const x=await db.satu('ppdb_cek',f.no.value.trim().toUpperCase()+'_'+f.lahir.value);
    if(!x){h.textContent='Data tidak ditemukan. Periksa nomor dan tanggal lahir.';return}
    const n=ppdb_tahap(x.status),info=await db.satu('ppdb_publik','info')||{};
    const baris=[['Nomor',x.no],['Nama',x.nama],['Berkas',x.berkas],['Daftar ulang',x.du],['Catatan panitia',x.catatan],['Pengumuman',info.info],['Kontak',info.kontak]];
    h.innerHTML=`<h2>${esc(x.nama)}</h2><p><b>${esc(x.status)}</b></p><ol>${ppdb_ALUR.map((t,i)=>`<li class="${i<=n?'ya':''} ${i===n?'kini':''}" style="animation-delay:${i*.12}s">${i<=n?'✓':'○'} ${t}</li>`).join('')}</ol>${baris.slice(2).filter(b=>b[1]).map(b=>`<p>${b[0]}: ${esc(b[1])}</p>`).join('')}<div></div>`;
-   ppdb_tampil(h.lastChild,ppdb_lembar('Kartu status PPDB',info.sekolah||'',baris,x.status),'status-'+x.no);
+   ppdb_bayarUI(h.appendChild(document.createElement('div')),x.no+'_'+f.lahir.value);
+   ppdb_tampil(h.querySelector('ol~div:not(.kartu)'),ppdb_lembar('Kartu status PPDB',info.sekolah||'',baris,x.status),'status-'+x.no);
   }catch(x){h.textContent='Gagal memeriksa: '+x.message}};
 }
 if(new URLSearchParams(location.search).has('cek'))ppdb_cekStatus();
 async function menuPPDB(q='',st=''){
  refresh=null;
- const[all,i]=await Promise.all([db.list('ppdb'),db.satu('ppdb_publik','info').then(x=>x||{})]);
+ const[all,i,byr]=await Promise.all([db.list('ppdb'),db.satu('ppdb_publik','info').then(x=>x||{}),db.list('ppdb_bayar')]);
  if(page!=='ppdb')return;
  const op=user.role==='operator'&&!user.tiru,n=f=>all.filter(f).length,ta=all.filter(x=>x.ta===i.ta),terima=ta.filter(x=>ppdb_PS.indexOf(x.status)>=5&&x.status!==ppdb_PS[6]).length;
  const l=all.filter(x=>(!st||x.status===st)&&`${x.nama} ${x.asal} ${x.tanggal} ${x.id}`.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
  const rekap=(j,k)=>{const m={};all.forEach(x=>m[x[k]]=(m[x[k]]||0)+1);return`<div class="card"><b>${j}</b>${Object.entries(m).map(([a,v])=>`<div>${esc(a)}: ${v}<div style="height:6px;background:#c9a227;width:${v/all.length*100}%"></div></div>`).join('')}</div>`};
- $('#view').innerHTML=`<h1>PPDB ${esc(i.ta||'')}</h1><div class="stats">${[['Total',all.length],['Baru hari ini',n(x=>x.tanggal===today())],['Belum lengkap',n(x=>x.berkas===ppdb_PB[2]||x.berkas===ppdb_PB[3])],['Menunggu verifikasi',n(x=>x.status===ppdb_PS[1]||x.status===ppdb_PS[0])],['Diterima',terima],['Tidak diterima',n(x=>x.status===ppdb_PS[6])],['Daftar ulang',n(x=>x.du==='Selesai')],['Kuota',+i.kuota||0],['Sisa kuota',(+i.kuota||0)-terima]].map(a=>stat(...a)).join('')}</div>
+ $('#view').innerHTML=`<h1>PPDB ${esc(i.ta||'')}</h1><div class="stats">${[['Total',all.length],['Baru hari ini',n(x=>x.tanggal===today())],['Belum lengkap',n(x=>x.berkas===ppdb_PB[2]||x.berkas===ppdb_PB[3])],['Menunggu verifikasi',n(x=>x.status===ppdb_PS[1]||x.status===ppdb_PS[0])],['Diterima',terima],['Tidak diterima',n(x=>x.status===ppdb_PS[6])],['Daftar ulang',n(x=>x.du==='Selesai')],['Bayar menunggu cek',byr.filter(x=>x.status==='Menunggu pengecekan').length],['Kuota',+i.kuota||0],['Sisa kuota',(+i.kuota||0)-terima]].map(a=>stat(...a)).join('')}</div>
  <div class="bar"><input id="pq" placeholder="Cari nama, asal, tanggal" value="${esc(q)}"><select id="ps"><option value="">Semua status</option>${ppdb_PS.map(s=>`<option ${s===st?'selected':''}>${s}</option>`).join('')}</select>${op?'<button id="pa">Pengaturan</button>':''}<button class="s" id="px">Excel (CSV)</button><button class="s" id="prk">Laporan PDF/PNG</button></div>
- <div style="overflow:auto"><table><tr><th>Nomor</th><th>Nama</th><th>Asal</th><th>Tanggal</th><th>Status</th><th></th></tr>${l.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.nama)}</td><td>${esc(x.asal)}</td><td>${esc(x.tanggal)}</td><td>${esc(x.status)}</td><td><button class="s" data-id="${esc(x.id)}">Detail</button></td></tr>`).join('')}</table></div>
+ <div style="overflow:auto"><table><tr><th>Nomor</th><th>Nama</th><th>Asal</th><th>Tanggal</th><th>Status</th><th></th></tr>${l.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.nama)}</td><td>${esc(x.asal)}</td><td>${esc(x.tanggal)}</td><td>${esc(x.status)}${byr.some(p=>p.id===x.id+'_'+x.lahir&&p.status==='Menunggu pengecekan')?' 💳':''}</td><td><button class="s" data-id="${esc(x.id)}">Detail</button></td></tr>`).join('')}</table></div>
  ${rekap('Status','status')}${rekap('Jenis kelamin','jk')}${rekap('Asal sekolah','asal')}${rekap('Tanggal daftar','tanggal')}`;
  $('#prk').onclick=()=>{const d=$('#dlg'),hitung=(j,k)=>Object.entries(all.reduce((m,x)=>(m[x[k]]=(m[x[k]]||0)+1,m),{})).map(([a,v])=>[j+': '+a,v]);
   d.innerHTML='<h1>Laporan PPDB</h1><div></div><button class="s" onclick="this.closest(\'dialog\').close()">Tutup</button>';
@@ -4390,7 +4420,7 @@ async function menuPPDB(q='',st=''){
  $('#pq').onchange=()=>menuPPDB($('#pq').value,st);$('#ps').onchange=()=>menuPPDB(q,$('#ps').value);
  $('#px').onclick=()=>{const k=['id','tanggal',...ppdb_PF.map(f=>f[0]),'status','berkas','du','catatan'],a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[k,...l.map(x=>k.map(c=>x[c]))].map(r=>r.map(v=>`"${String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')}"`).join(';')).join('\n')],{type:'text/csv'}));a.download='ppdb.csv';a.click()};
  const d=$('#dlg'),lagi=()=>{d.close();menuPPDB(q,st)},aman=f=>async e=>{e.preventDefault();try{await f(e);lagi()}catch(x){alert('Gagal: '+x.message)}},tutup='<button type="button" class="s" onclick="this.closest(\'dialog\').close()">Tutup</button>';
- if(op)$('#pa').onclick=()=>{d.innerHTML=`<form><h1>Pengaturan PPDB</h1>${[['sekolah','Nama sekolah',0],['ta','Tahun ajaran (2027/2028)'],['gelombang','Gelombang',0],['mulai','Tanggal mulai','date'],['akhir','Tanggal berakhir','date'],['kuota','Kuota'],['info','Pengumuman, syarat, jadwal daftar ulang',0],['kontak','Kontak panitia',0]].map(f=>ppdb_pIn(f,i[f[0]])).join('')}<label><input type="checkbox" name="buka" ${i.buka?'checked':''}> Pendaftaran dibuka</label><p>Tautan formulir: ${esc(location.origin+location.pathname)}?ppdb</p><button>Simpan</button>${tutup}</form>`;d.showModal();
+ if(op)$('#pa').onclick=()=>{d.innerHTML=`<form><h1>Pengaturan PPDB</h1>${[['sekolah','Nama sekolah',0],['ta','Tahun ajaran (2027/2028)'],['gelombang','Gelombang',0],['mulai','Tanggal mulai','date'],['akhir','Tanggal berakhir','date'],['kuota','Kuota'],['info','Pengumuman, syarat, jadwal daftar ulang',0],['kontak','Kontak panitia',0],['biaya','Biaya (teks bebas, boleh kosong)',0],['bank','Nama bank',0],['rek','Nomor rekening sekolah',0],['atasNama','Atas nama rekening',0]].map(f=>ppdb_pIn(f,i[f[0]])).join('')}<label><input type="checkbox" name="buka" ${i.buka?'checked':''}> Pendaftaran dibuka</label><p>Tautan formulir: ${esc(location.origin+location.pathname)}?ppdb</p><button>Simpan</button>${tutup}</form>`;d.showModal();
   d.querySelector('form').onsubmit=aman(e=>{const f=new FormData(e.target);return db.set('ppdb_publik','info',{...Object.fromEntries(f),buka:f.has('buka')})})};
  $('#view').querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{
   const x=all.find(a=>a.id===b.dataset.id),files=(await Promise.all(ppdb_PD.map(([k])=>db.satu('ppdb_berkas',x.id+'_'+k)))),jadi=x.status===ppdb_PS[8];
@@ -4399,13 +4429,16 @@ async function menuPPDB(q='',st=''){
   ${jadi?'':ppdb_pIn(['berkas','Pemeriksaan berkas',ppdb_PB],x.berkas)+ppdb_pIn(['status','Status',ppdb_PS.slice(0,8)],x.status)+ppdb_pIn(['du','Daftar ulang',['Belum','Selesai']],x.du)+ppdb_pIn(['duTanggal','Tanggal daftar ulang','date'],x.duTanggal).replace('required','')+ppdb_pIn(['bayar','Pembayaran (jika ada)',0],x.bayar)+ppdb_pIn(['catatan','Catatan petugas / hasil seleksi',0],x.catatan)}
   <p>Status diubah: ${esc(x.diubah||'-')}</p>${jadi?'':'<button>Simpan</button>'}${op&&!jadi&&x.du==='Selesai'&&x.status===ppdb_PS[7]?ppdb_pIn(['nis','Nomor induk siswa',0])+ppdb_pIn(['kelas','Kelas awal',KELAS.slice(0,2)])+'<button type="button" id="pj">Jadikan Siswa Aktif</button>':''}${op&&!jadi?'<button type="button" class="s" id="ph">Hapus</button>':''}<button type="button" class="s" id="pc">Cetak formulir</button><a target="_blank" href="https://wa.me/${esc(String(x.hp).replace(/\D/g,'').replace(/^0/,'62'))}?text=${encodeURIComponent(`Status PPDB ${x.nama} (${x.id}): ${x.status}. Cek: ${location.origin+location.pathname}?cek`)}">Kabari via WhatsApp</a><div></div>${tutup}</form>`;d.showModal();
   const form=d.querySelector('form'),isi=()=>Object.fromEntries(new FormData(form));
+  const pid=x.id+'_'+x.lahir,p=byr.find(a=>a.id===pid),kb=document.createElement('div');form.querySelector('h1').after(kb);
+  kb.innerHTML=`<p><b>Pembayaran:</b> ${p?esc(p.metode+', '+p.status):'belum ada konfirmasi'}</p>${p?.bukti?`<img src="${esc(p.bukti)}" alt="Bukti transfer" style="max-width:100%">`:''}${op?'<p><button type="button" data-v="Lunas">Tandai lunas</button> <button type="button" class="s" data-v="Ditolak, kirim ulang">Tolak bukti</button></p>':''}`;
+  kb.querySelectorAll('[data-v]').forEach(t=>t.onclick=aman(()=>db.batch([['ppdb_bayar',pid,{metode:p?.metode||'Tunai',status:t.dataset.v}],['ppdb',x.id,{bayar:t.dataset.v}]])));
   d.querySelector('#pc').onclick=e=>ppdb_tampil(form.lastElementChild.matches('div')?form.lastElementChild:form.appendChild(document.createElement('div')),ppdb_lembar('Formulir pendaftaran PPDB',i.sekolah||'',[['Nomor',x.id],...ppdb_PF.map(([k,t])=>[t.replace(/ \(.*/,''),x[k]])],x.status),'formulir-'+x.id);
   form.onsubmit=aman(()=>{const{nis,kelas,...v}=isi(),ubah=op?v:{status:v.status,catatan:v.catatan,berkas:x.berkas};if(v.status!==x.status)ubah.diubah=today();const y={...x,...ubah},ops=[['ppdb',x.id,ubah],['ppdb_cek',x.id+'_'+y.lahir,{no:x.id,nama:y.nama,status:y.status,berkas:y.berkas,du:y.du||'',catatan:y.catatan||''}]];if(y.lahir!==x.lahir)ops.push(['ppdb_cek',x.id+'_'+x.lahir,null]);return db.batch(ops)});
   const pj=d.querySelector('#pj'),ph=d.querySelector('#ph');
   if(pj)pj.onclick=aman(async()=>{const{nis,kelas}=isi();if(!nis)throw Error('Isi nomor induk siswa.');
    const s=await db.list('siswa');if(s.some(a=>(x.nisn&&a.nisn===x.nisn)||a.nis===nis||String(a.nama).toLowerCase()===x.nama.toLowerCase()))throw Error('Siswa dengan NISN, nomor induk, atau nama sama sudah ada. Periksa Data Siswa.');
    await db.baru([['siswa',x.nisn?'s_'+x.nisn:'s_'+x.id,{nama:x.nama,nisn:x.nisn,nis,kelas,jk:x.jk,wali:x.wali||x.ayah,ppdbId:x.id}],['ppdb',x.id,{status:ppdb_PS[8],diubah:today()}],['ppdb_cek',x.id+'_'+x.lahir,{no:x.id,nama:x.nama,status:ppdb_PS[8]}]])});
-  if(ph)ph.onclick=aman(async()=>{if(!confirm('Hapus pendaftar beserta dokumennya?'))throw Error('Dibatalkan.');await db.batch([['ppdb',x.id,null],['ppdb_nik',x.kunci,null],['ppdb_cek',x.id+'_'+x.lahir,null],...ppdb_PD.map(([k])=>['ppdb_berkas',x.id+'_'+k,null])])});
+  if(ph)ph.onclick=aman(async()=>{if(!confirm('Hapus pendaftar beserta dokumennya?'))throw Error('Dibatalkan.');await db.batch([['ppdb',x.id,null],['ppdb_nik',x.kunci,null],['ppdb_bayar',x.id+'_'+x.lahir,null],['ppdb_cek',x.id+'_'+x.lahir,null],...ppdb_PD.map(([k])=>['ppdb_berkas',x.id+'_'+k,null])])});
  });
 }
 async function go(p){
