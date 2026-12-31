@@ -4453,43 +4453,240 @@ function ppdb_cekStatus(){
   }catch(x){h.textContent='Gagal memeriksa: '+x.message}};
 }
 if(new URLSearchParams(location.search).has('cek'))ppdb_cekStatus();
+/* ---- tampilan PPDB petugas (awalan pv-) ---- */
+const PV_CSS=`
+.pv{display:grid;gap:14px;max-width:900px}
+.pv-hero{position:relative;overflow:hidden;display:flex;gap:18px;align-items:center;justify-content:space-between;padding:22px;border-radius:24px;color:#fff;background:linear-gradient(135deg,#0f6b4f,#06291f);box-shadow:0 16px 34px #0b3d2c45}
+.pv-hero::before,.pv-hero::after{content:'';position:absolute;border-radius:50%;background:#ffffff0f;animation:pv-apung 7s ease-in-out infinite}
+.pv-hero::before{width:180px;height:180px;right:-50px;top:-70px}.pv-hero::after{width:110px;height:110px;left:35%;bottom:-70px;animation-delay:-3s;background:#e5b65a26}
+.pv-hero>*{position:relative;z-index:1}.pv-hero h1{margin:8px 0 2px;font-size:clamp(19px,5.4vw,24px)}.pv-hero .pv-sub{font-size:12.5px;color:#cfe8dd}
+.pv-buka{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border-radius:30px;background:#ffffff1c;font-size:11.5px;font-weight:700}
+.pv-buka i{width:8px;height:8px;border-radius:50%;background:#ff9d8f}.pv-buka.ya i{background:#5ff0b0;animation:pv-denyut 1.6s infinite}
+.pv-angka{display:flex;gap:18px;margin-top:14px}.pv-angka b{display:block;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}.pv-angka span{display:block;font-size:11px;line-height:1.4;color:#bfe0d2;white-space:nowrap}
+.pv-cincin{position:relative;width:112px;height:112px;flex:none;text-align:center}
+.pv-cincin svg{width:112px;height:112px;transform:rotate(-90deg);stroke-width:10}
+.pv-cincin circle{fill:none;stroke:#ffffff24}.pv-cincin circle+circle{stroke:#f0c766;stroke-dasharray:100;animation:pv-gambar 1.4s cubic-bezier(.3,.8,.3,1) both}
+.pv-cincin div{position:absolute;inset:0;display:grid;place-content:center;line-height:1.2}.pv-cincin b{font-size:22px}.pv-cincin span{font-size:10px;color:#cfe8dd}
+.pv-ubin{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.pv-ubin button{--w:#0f6b4f;display:grid;justify-items:start;gap:2px;text-align:left;padding:12px;background:#fff;color:var(--t);border:1.5px solid var(--l);border-radius:18px;animation:pv-naik .5s both;transition:transform .15s,border-color .2s,box-shadow .2s}
+.pv-ubin i{display:grid;place-items:center;width:32px;height:32px;border-radius:11px;color:var(--w);background:color-mix(in srgb,var(--w) 13%,#fff)}.pv-ubin svg{width:18px;height:18px}
+.pv-ubin b{font-size:24px;line-height:1.2;margin-top:4px;font-variant-numeric:tabular-nums}.pv-ubin span{font-size:11.5px;font-weight:600;color:var(--m);line-height:1.3}
+.pv-ubin button.on{border-color:var(--w);box-shadow:0 8px 20px color-mix(in srgb,var(--w) 24%,transparent);background:color-mix(in srgb,var(--w) 6%,#fff)}
+.pv-alat{display:grid;grid-template-columns:1fr auto;gap:8px}.pv-alat select{width:auto;max-width:150px}
+.pv-cari{position:relative}.pv-cari svg{position:absolute;left:13px;top:50%;translate:0 -50%;color:var(--m);width:18px;height:18px}.pv-cari input{padding:12px 12px 12px 40px;border-radius:14px}
+.pv-aksi{display:flex;gap:8px;flex-wrap:wrap}.pv-aksi button{flex:1;display:flex;gap:7px;justify-content:center;align-items:center;padding:10px 6px;font-size:12.5px;border-radius:13px}.pv-aksi svg{width:17px;height:17px}
+.pv-judul{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;margin-top:4px}.pv-judul span{font-weight:600;font-size:12px;color:var(--m)}
+.pv-list{display:grid;gap:10px}
+.pv-kartu{--w:#c47c0e;display:grid;grid-template-columns:48px minmax(0,1fr) 18px;gap:4px 13px;align-items:center;text-align:left;padding:14px;background:#fff;color:var(--t);border:1px solid var(--l);border-radius:20px;box-shadow:0 4px 14px #14211c0d;animation:pv-naik .45s both}
+.pv-av{display:grid;place-items:center;width:48px;height:48px;border-radius:16px;font-weight:800;font-size:15px;color:#fff;background:linear-gradient(135deg,var(--w),color-mix(in srgb,var(--w) 62%,#000));flex:none}
+.pv-kartu .pv-av{grid-row:span 2;align-self:start}
+.pv-isi{display:block;min-width:0}.pv-isi b{display:block;font-size:14.5px;line-height:1.35}.pv-isi small{display:block;font-size:12px;color:var(--m);font-weight:400}
+.pv-kartu>svg{grid-column:3;grid-row:1/3;color:#9aaba3}
+.pv-bawah{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.pv-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:30px;font-size:11px;font-weight:800;color:var(--w);background:color-mix(in srgb,var(--w) 13%,#fff)}
+.pv-jalur{grid-column:1/-1;display:flex;gap:4px;margin-top:9px}.pv-jalur i{flex:1;height:5px;border-radius:5px;background:#e6ebe8;overflow:hidden}
+.pv-jalur i.ya::after{content:'';display:block;height:100%;background:var(--w);animation:pv-isi .6s both;transform-origin:left}
+.pv-kosong{display:grid;justify-items:center;gap:8px;padding:34px 16px;text-align:center;color:var(--m);background:#fff;border:1.5px dashed #cbd8d2;border-radius:20px}
+.pv-kosong svg{width:56px;height:56px;color:var(--p);stroke-width:1.3;animation:pv-apung 3s ease-in-out infinite}
+.pv-rekap{background:#fff;border:1px solid var(--l);border-radius:18px;padding:0 16px}.pv-rekap summary{padding:14px 0;font-weight:800;cursor:pointer}
+.pv-rekap h3{font-size:12px;color:var(--m);margin:8px 0 6px}.pv-rekap .pv-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:12.5px;margin-bottom:8px}
+.pv-r i{grid-column:1/-1;height:7px;border-radius:9px;background:var(--soft);overflow:hidden}.pv-r i::after{content:'';display:block;height:100%;width:var(--p2w);border-radius:9px;background:linear-gradient(90deg,#0f6b4f,#c79a3b);animation:pv-isi .8s both;transform-origin:left}
+
+#dlg:has(.pv-f){padding:0;width:min(640px,96vw);max-height:92vh;overflow-x:hidden;background:var(--bg)}
+@media(max-width:800px){#dlg:has(.pv-f){width:100%;max-height:94vh}}
+#dlg[open]:has(.pv-f){animation:pv-lembar .38s cubic-bezier(.2,.9,.3,1)}
+.pv-f{display:block}
+.pv-kepala{position:sticky;top:0;z-index:5;padding:16px 16px 12px;color:#fff;background:linear-gradient(135deg,#0f6b4f,#073527)}
+.pv-kepala>div:first-child{display:flex;gap:12px;align-items:center}.pv-kepala .pv-av{background:#ffffff26}
+.pv-kepala h1{margin:0;font-size:17px}.pv-kepala small{display:block;font-size:12px;color:#cfe8dd;font-weight:400}
+.pv-kepala .pv-x{margin-left:auto;width:36px;height:36px;padding:0;border-radius:50%;background:#ffffff22;font-size:20px;line-height:1;flex:none}
+.pv-tahap{display:flex;margin-top:13px}.pv-tahap span{flex:1;position:relative;text-align:center;font-size:9.5px;line-height:1.25;color:#a9cfc0}
+.pv-tahap span::before{content:attr(data-n);display:grid;place-items:center;width:24px;height:24px;margin:0 auto 4px;border-radius:50%;background:#1d6450;font-size:11px;font-weight:800;position:relative;z-index:1}
+.pv-tahap span+span::after{content:'';position:absolute;top:11px;right:50%;width:100%;height:3px;background:#1d6450}
+.pv-tahap span.ya{color:#fff}.pv-tahap span.ya::before{background:#f0c766;color:#3b2a00}.pv-tahap span.ya::after{background:#f0c766}
+.pv-tahap span.kini::before{animation:pv-denyut 1.6s infinite}
+.pv-badan{display:grid;gap:12px;padding:14px}
+.pv-blok{background:#fff;border:1px solid var(--l);border-radius:18px;padding:15px;animation:pv-naik .45s both}
+.pv-blok h2{display:flex;align-items:center;gap:9px;font-size:14.5px;margin-bottom:12px}.pv-blok h2 i{display:grid;place-items:center;width:26px;height:26px;border-radius:9px;background:var(--p);color:#fff;font-style:normal;font-size:12px}.pv-blok h2 em{margin-left:auto;font-style:normal}
+.pv-data{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}.pv-data div{font-weight:700;font-size:13px;overflow-wrap:anywhere}.pv-data span{display:block;font-size:11px;font-weight:600;color:var(--m)}.pv-data .lebar{grid-column:1/-1}
+.pv-lipat{margin-top:12px;border-top:1px dashed #d5ddd9}.pv-lipat summary{padding:12px 0 2px;font-weight:700;font-size:13px;color:var(--p);cursor:pointer}
+.pv-berkas{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:9px}
+.pv-dok{position:relative;display:grid;grid-template-rows:76px auto;gap:0;padding:0;overflow:hidden;background:#fff;color:var(--t);border:2px solid var(--l);border-radius:15px;font-size:11px;font-weight:700;line-height:1.25}
+.pv-dok .pv-gbr{display:grid;place-items:center;background:var(--soft);color:var(--p);overflow:hidden}.pv-dok img{width:100%;height:76px;object-fit:cover}.pv-dok .pv-ket{padding:7px 5px;display:grid;place-items:center}
+.pv-dok.nol{border-style:dashed;color:var(--m);cursor:default}.pv-dok.nol .pv-gbr{background:#f6f7f7;color:#9aaba3}
+.pv-dok.ok{border-color:#1c9a70}.pv-dok.salah{border-color:#d0453e}
+.pv-dok.ok::after,.pv-dok.salah::after{content:'✓';position:absolute;top:5px;right:5px;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#1c9a70;font-size:13px;animation:pv-pop .35s}
+.pv-dok.salah::after{content:'✕';background:#d0453e}
+.pv-petunjuk{font-size:12px;color:var(--m);margin-bottom:10px}
+.pv-bayar{display:flex;gap:12px;align-items:center}.pv-bayar>button{width:76px;height:76px;padding:0;overflow:hidden;flex:none;background:var(--soft);border-radius:14px}.pv-bayar img{width:100%;height:100%;object-fit:cover}
+.pv-dua{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.pv-pilih{display:grid;gap:9px;margin-bottom:12px}
+.pv-pilih button{--w:#0f6b4f;display:grid;grid-template-columns:40px 1fr;column-gap:12px;align-items:center;text-align:left;padding:12px;background:#fff;color:var(--t);border:2px solid var(--l);border-radius:16px;transition:border-color .2s,background .2s,transform .15s}
+.pv-pilih i{grid-row:span 2;display:grid;place-items:center;width:40px;height:40px;border-radius:13px;color:var(--w);background:color-mix(in srgb,var(--w) 13%,#fff)}
+.pv-pilih b{font-size:14px}.pv-pilih small{font-size:11.5px;color:var(--m);font-weight:400}
+.pv-pilih button[aria-pressed=true]{border-color:var(--w);background:color-mix(in srgb,var(--w) 8%,#fff)}
+.pv-pilih button[aria-pressed=true] i{background:var(--w);color:#fff;animation:pv-pop .4s}
+.pv-f textarea{resize:vertical}
+.pv-alatd{display:flex;gap:8px;flex-wrap:wrap}.pv-alatd>*{flex:1;display:flex;gap:7px;align-items:center;justify-content:center;padding:11px 8px;border-radius:13px;font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap}
+.pv-alatd svg{width:17px;height:17px}.pv-wa{background:#1b9e5a;color:#fff}
+.pv-kaki{position:sticky;bottom:0;z-index:5;padding:11px 14px calc(11px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--l)}
+.pv-kaki button{width:100%;min-height:48px;border-radius:14px;font-weight:800;background:linear-gradient(135deg,#128262,#0b4d39)}
+.pv-zoom{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:auto 1fr auto;background:#04140ff5;color:#fff;animation:pv-muncul .2s}
+.pv-zoom>div:first-child{display:flex;gap:10px;align-items:center;padding:12px 14px}.pv-zoom b{flex:1}.pv-zoom a{color:#fff;font-size:12.5px;font-weight:700}
+.pv-zoom .pv-layar{overflow:auto;display:flex;padding:8px;min-height:0}.pv-zoom img{margin:auto;max-width:100%;max-height:100%;cursor:zoom-in}.pv-zoom img.besar{max-width:none;max-height:none;width:220%;cursor:zoom-out}
+.pv-zoom .pv-dua{margin:0;padding:12px 14px}.pv-zoom button{min-height:46px}.pv-zoom .tolak{background:#c0362f}
+.pv-toast{position:fixed;left:14px;right:14px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:30;max-width:430px;margin:auto;display:flex;gap:11px;align-items:center;padding:13px 15px;border-radius:16px;background:#0b2e22;color:#fff;font-weight:700;box-shadow:0 14px 34px #0006;animation:pv-naik .4s}
+.pv-toast i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#1c9a70;font-style:normal;animation:pv-pop .5s}.pv-toast span{flex:1}.pv-toast a{color:#f0c766;font-size:13px}
+@keyframes pv-naik{from{opacity:0;transform:translateY(14px)}}@keyframes pv-muncul{from{opacity:0}}@keyframes pv-lembar{from{opacity:.4;transform:translateY(60px)}}
+@keyframes pv-apung{50%{transform:translateY(-9px)}}@keyframes pv-gambar{from{stroke-dashoffset:100}}@keyframes pv-isi{from{transform:scaleX(0)}}@keyframes pv-pop{0%{scale:.4}60%{scale:1.18}}@keyframes pv-denyut{0%{box-shadow:0 0 0 0 #f0c766b0}100%{box-shadow:0 0 0 9px #f0c76600}}
+@media(prefers-reduced-motion:reduce){.pv *,.pv-f *,.pv-zoom,.pv-toast,#dlg:has(.pv-f){animation:none!important;transition:none!important}}
+`;
+const pv_P={cari:'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4',jam:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',alert:'M12 4l9 16H3zM12 10v4M12 17v.1',cek:'M5 12l5 5 9-10',silang:'M6 6l12 12M18 6L6 18',uang:'M3 6h18v12H3zM12 9a3 3 0 100 6 3 3 0 000-6',ulang:'M4 12a8 8 0 0114-5l2 2M20 4v5h-5M20 12a8 8 0 01-14 5l-2-2M4 20v-5h5',kanan:'M9 5l7 7-7 7',atur:'M4 7h10M18 7h2M14 5v4M4 17h2M10 17h10M8 15v4',unduh:'M12 4v11M7 11l5 5 5-5M5 20h14',cetak:'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z',hapus:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',pesan:'M4 5h16v11H9l-5 4z',berkas:'M6 3h9l4 4v14H6zM9 12h7M9 16h5',kosong:'M9 3h6v3H9zM9 4H5v17h14V4h-4M9 13h6M9 17h4',bintang:'M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z'};
+const pv_i=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${pv_P[k]}"/></svg>`;
+const pv_warna=s=>['#c47c0e','#c47c0e','#c0362f','#2f73c9','#2f73c9','#12805a','#b4403a','#12805a','#8a6a12'][ppdb_PS.indexOf(s)]||'#66756e';
+const pv_av=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const pv_tgl=t=>t?tglID(t):'-';
+const pv_aman=u=>/^data:(image\/|application\/pdf)/.test(u||'')?u:'';
+const pv_wa=x=>`https://wa.me/${String(x.hp||'').replace(/\D/g,'').replace(/^0/,'62')}?text=${encodeURIComponent(`Status PPDB ${x.nama} (${x.id}): ${x.status}. Cek: ${location.origin+location.pathname}?cek`)}`;
+function pv_toast(teks,wa){document.querySelector('.pv-toast')?.remove();const t=document.body.appendChild(document.createElement('div'));t.className='pv-toast';t.setAttribute('role','status');t.innerHTML=`<i>✓</i><span>${esc(teks)}</span>${wa?`<a target="_blank" rel="noopener" href="${esc(wa)}">Kabari via WA</a>`:''}`;setTimeout(()=>t.remove(),wa?8000:3500)}
+
 async function menuPPDB(q='',st=''){
- refresh=null;
- const[all,i,byr]=await Promise.all([db.list('ppdb'),db.satu('ppdb_publik','info').then(x=>x||{}),db.list('ppdb_bayar')]);
- if(page!=='ppdb')return;
- const op=user.role==='operator'&&!user.tiru,n=f=>all.filter(f).length,ta=all.filter(x=>x.ta===i.ta),terima=ta.filter(x=>ppdb_PS.indexOf(x.status)>=5&&x.status!==ppdb_PS[6]).length;
- const l=all.filter(x=>(!st||x.status===st)&&`${x.nama} ${x.asal} ${x.tanggal} ${x.id}`.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
- const rekap=(j,k)=>{const m={};all.forEach(x=>m[x[k]]=(m[x[k]]||0)+1);return`<div class="card"><b>${j}</b>${Object.entries(m).map(([a,v])=>`<div>${esc(a)}: ${v}<div style="height:6px;background:#c9a227;width:${v/all.length*100}%"></div></div>`).join('')}</div>`};
- $('#view').innerHTML=`<h1>PPDB ${esc(i.ta||'')}</h1><div class="stats">${[['Total',all.length],['Baru hari ini',n(x=>x.tanggal===today())],['Belum lengkap',n(x=>x.berkas===ppdb_PB[2]||x.berkas===ppdb_PB[3])],['Menunggu verifikasi',n(x=>x.status===ppdb_PS[1]||x.status===ppdb_PS[0])],['Diterima',terima],['Tidak diterima',n(x=>x.status===ppdb_PS[6])],['Daftar ulang',n(x=>x.du==='Selesai')],['Bayar menunggu cek',byr.filter(x=>x.status==='Menunggu pengecekan').length],['Kuota',+i.kuota||0],['Sisa kuota',(+i.kuota||0)-terima]].map(a=>stat(...a)).join('')}</div>
- <div class="bar"><input id="pq" placeholder="Cari nama, asal, tanggal" value="${esc(q)}"><select id="ps"><option value="">Semua status</option>${ppdb_PS.map(s=>`<option ${s===st?'selected':''}>${s}</option>`).join('')}</select>${op?'<button id="pa">Pengaturan</button>':''}<button class="s" id="px">Excel (CSV)</button><button class="s" id="prk">Laporan PDF/PNG</button></div>
- <div style="overflow:auto"><table><tr><th>Nomor</th><th>Nama</th><th>Asal</th><th>Tanggal</th><th>Status</th><th></th></tr>${l.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.nama)}</td><td>${esc(x.asal)}</td><td>${esc(x.tanggal)}</td><td>${esc(x.status)}${byr.some(p=>p.id===x.id+'_'+x.lahir&&p.status==='Menunggu pengecekan')?' 💳':''}</td><td><button class="s" data-id="${esc(x.id)}">Detail</button></td></tr>`).join('')}</table></div>
- ${rekap('Status','status')}${rekap('Jenis kelamin','jk')}${rekap('Asal sekolah','asal')}${rekap('Tanggal daftar','tanggal')}`;
- $('#prk').onclick=()=>{const d=$('#dlg'),hitung=(j,k)=>Object.entries(all.reduce((m,x)=>(m[x[k]]=(m[x[k]]||0)+1,m),{})).map(([a,v])=>[j+': '+a,v]);
-  d.innerHTML='<h1>Laporan PPDB</h1><div></div><button class="s" onclick="this.closest(\'dialog\').close()">Tutup</button>';
-  ppdb_tampil(d.querySelector('div'),ppdb_lembar('Laporan PPDB '+(i.ta||''),i.sekolah||'',[['Total pendaftar',all.length],['Kuota',i.kuota],['Sisa kuota',(+i.kuota||0)-terima],...hitung('Status','status'),...hitung('Jenis kelamin','jk'),...hitung('Asal','asal'),...l.map((x,n)=>[`${n+1}. ${x.id}`,`${x.nama} (${x.status})`])]),'laporan-ppdb');d.showModal()};
- $('#pq').onchange=()=>menuPPDB($('#pq').value,st);$('#ps').onchange=()=>menuPPDB(q,$('#ps').value);
- $('#px').onclick=()=>{const k=['id','tanggal',...ppdb_PF.map(f=>f[0]),'status','berkas','du','catatan'],a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[k,...l.map(x=>k.map(c=>x[c]))].map(r=>r.map(v=>`"${String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')}"`).join(';')).join('\n')],{type:'text/csv'}));a.download='ppdb.csv';a.click()};
- const d=$('#dlg'),lagi=()=>{d.close();menuPPDB(q,st)},aman=f=>async e=>{e.preventDefault();try{await f(e);lagi()}catch(x){alert('Gagal: '+x.message)}},tutup='<button type="button" class="s" onclick="this.closest(\'dialog\').close()">Tutup</button>';
- if(op)$('#pa').onclick=()=>{d.innerHTML=`<form><h1>Pengaturan PPDB</h1>${[['sekolah','Nama sekolah',0],['ta','Tahun ajaran (2027/2028)'],['gelombang','Gelombang',0],['mulai','Tanggal mulai','date'],['akhir','Tanggal berakhir','date'],['kuota','Kuota'],['info','Pengumuman, syarat, jadwal daftar ulang',0],['kontak','Kontak panitia',0],['biaya','Biaya (teks bebas, boleh kosong)',0],['bank','Nama bank',0],['rek','Nomor rekening sekolah',0],['atasNama','Atas nama rekening',0]].map(f=>ppdb_pIn(f,i[f[0]])).join('')}${[['sambutan','Sambutan singkat'],['syarat','Persyaratan (satu per baris)'],['unggul','Keunggulan madrasah (satu per baris)']].map(([k,l])=>`<label>${l}<textarea name="${k}" rows="4">${esc(i[k]||'')}</textarea></label>`).join('')}${ppdb_FOTO.map(([k,l])=>`<label>${l} (pilih untuk mengganti)<input type="file" name="f_${k}" accept="image/*"></label>`).join('')}<label><input type="checkbox" name="buka" ${i.buka?'checked':''}> Pendaftaran dibuka</label><p>Tautan formulir: ${esc(location.origin+location.pathname)}?ppdb</p><button>Simpan</button>${tutup}</form>`;d.showModal();
-  d.querySelector('form').onsubmit=aman(e=>{const f=new FormData(e.target),teks=Object.fromEntries([...f].filter(([k])=>!k.startsWith('f_')));return(async()=>{for(const[k]of ppdb_FOTO){const v=f.get('f_'+k);if(v?.size)await db.set('ppdb_publik','foto_'+k,{isi:await ppdb_pFile(v)})}await db.set('ppdb_publik','info',{...teks,buka:f.has('buka')})})()})};
- $('#view').querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{
-  const x=all.find(a=>a.id===b.dataset.id),files=(await Promise.all(ppdb_PD.map(([k])=>db.satu('ppdb_berkas',x.id+'_'+k)))),jadi=x.status===ppdb_PS[8];
-  d.innerHTML=`<form><h1>${esc(x.nama)}</h1><p>${esc(x.id)}</p>${jadi?ppdb_PF.map(([k,t])=>`<div>${t}: ${esc(x[k])}</div>`).join(''):ppdb_PF.map(f=>ppdb_pIn(f,x[f[0]])).join('')}
-  <p>${files.map((f,j)=>f?`<a href="${esc(f.isi)}" download="${x.id}_${ppdb_PD[j][0]}.${f.isi.startsWith('data:application/pdf')?'pdf':'jpg'}">⬇ ${ppdb_PD[j][1]}</a>`:`${ppdb_PD[j][1]}: belum ada`).join('<br>')}</p>
-  ${jadi?'':ppdb_pIn(['berkas','Pemeriksaan berkas',ppdb_PB],x.berkas)+ppdb_pIn(['status','Status',ppdb_PS.slice(0,8)],x.status)+ppdb_pIn(['du','Daftar ulang',['Belum','Selesai']],x.du)+ppdb_pIn(['duTanggal','Tanggal daftar ulang','date'],x.duTanggal).replace('required','')+ppdb_pIn(['bayar','Pembayaran (jika ada)',0],x.bayar)+ppdb_pIn(['catatan','Catatan petugas / hasil seleksi',0],x.catatan)}
-  <p>Status diubah: ${esc(x.diubah||'-')}</p>${jadi?'':'<button>Simpan</button>'}${op&&!jadi&&x.du==='Selesai'&&x.status===ppdb_PS[7]?ppdb_pIn(['nis','Nomor induk siswa',0])+ppdb_pIn(['kelas','Kelas awal',KELAS.slice(0,2)])+'<button type="button" id="pj">Jadikan Siswa Aktif</button>':''}${op&&!jadi?'<button type="button" class="s" id="ph">Hapus</button>':''}<button type="button" class="s" id="pc">Cetak formulir</button><a target="_blank" href="https://wa.me/${esc(String(x.hp).replace(/\D/g,'').replace(/^0/,'62'))}?text=${encodeURIComponent(`Status PPDB ${x.nama} (${x.id}): ${x.status}. Cek: ${location.origin+location.pathname}?cek`)}">Kabari via WhatsApp</a><div></div>${tutup}</form>`;d.showModal();
-  const form=d.querySelector('form'),isi=()=>Object.fromEntries(new FormData(form));
-  const pid=x.id+'_'+x.lahir,p=byr.find(a=>a.id===pid),kb=document.createElement('div');form.querySelector('h1').after(kb);
-  kb.innerHTML=`<p><b>Pembayaran:</b> ${p?esc(p.metode+', '+p.status):'belum ada konfirmasi'}</p>${p?.bukti?`<img src="${esc(p.bukti)}" alt="Bukti transfer" style="max-width:100%">`:''}${op?'<p><button type="button" data-v="Lunas">Tandai lunas</button> <button type="button" class="s" data-v="Ditolak, kirim ulang">Tolak bukti</button></p>':''}`;
-  kb.querySelectorAll('[data-v]').forEach(t=>t.onclick=aman(()=>db.batch([['ppdb_bayar',pid,{metode:p?.metode||'Tunai',status:t.dataset.v}],['ppdb',x.id,{bayar:t.dataset.v}]])));
-  d.querySelector('#pc').onclick=e=>ppdb_tampil(form.lastElementChild.matches('div')?form.lastElementChild:form.appendChild(document.createElement('div')),ppdb_lembar('Formulir pendaftaran PPDB',i.sekolah||'',[['Nomor',x.id],...ppdb_PF.map(([k,t])=>[t.replace(/ \(.*/,''),x[k]])],x.status),'formulir-'+x.id);
-  form.onsubmit=aman(()=>{const{nis,kelas,...v}=isi(),ubah=op?v:{status:v.status,catatan:v.catatan,berkas:x.berkas};if(v.status!==x.status)ubah.diubah=today();const y={...x,...ubah},ops=[['ppdb',x.id,ubah],['ppdb_cek',x.id+'_'+y.lahir,{no:x.id,nama:y.nama,status:y.status,berkas:y.berkas,du:y.du||'',catatan:y.catatan||''}]];if(y.lahir!==x.lahir)ops.push(['ppdb_cek',x.id+'_'+x.lahir,null]);return db.batch(ops)});
-  const pj=d.querySelector('#pj'),ph=d.querySelector('#ph');
-  if(pj)pj.onclick=aman(async()=>{const{nis,kelas}=isi();if(!nis)throw Error('Isi nomor induk siswa.');
-   const s=await db.list('siswa');if(s.some(a=>(x.nisn&&a.nisn===x.nisn)||a.nis===nis||String(a.nama).toLowerCase()===x.nama.toLowerCase()))throw Error('Siswa dengan NISN, nomor induk, atau nama sama sudah ada. Periksa Data Siswa.');
-   await db.baru([['siswa',x.nisn?'s_'+x.nisn:'s_'+x.id,{nama:x.nama,nisn:x.nisn,nis,kelas,jk:x.jk,wali:x.wali||x.ayah,ppdbId:x.id}],['ppdb',x.id,{status:ppdb_PS[8],diubah:today()}],['ppdb_cek',x.id+'_'+x.lahir,{no:x.id,nama:x.nama,status:ppdb_PS[8]}]])});
-  if(ph)ph.onclick=aman(async()=>{if(!confirm('Hapus pendaftar beserta dokumennya?'))throw Error('Dibatalkan.');await db.batch([['ppdb',x.id,null],['ppdb_nik',x.kunci,null],['ppdb_bayar',x.id+'_'+x.lahir,null],['ppdb_cek',x.id+'_'+x.lahir,null],...ppdb_PD.map(([k])=>['ppdb_berkas',x.id+'_'+k,null])])});
- });
+  refresh=null;
+  const[all,i,byr]=await Promise.all([db.list('ppdb'),db.satu('ppdb_publik','info').then(x=>x||{}),db.list('ppdb_bayar')]);
+  if(page!=='ppdb')return;
+  if(!document.getElementById('pv-css')){const s=document.head.appendChild(document.createElement('style'));s.id='pv-css';s.textContent=PV_CSS}
+  const op=user.role==='operator'&&!user.tiru,n=f=>all.filter(f).length,ta=all.filter(x=>x.ta===i.ta),terima=ta.filter(x=>ppdb_PS.indexOf(x.status)>=5&&x.status!==ppdb_PS[6]).length;
+  const bayarCek=x=>byr.some(p=>p.id===x.id+'_'+x.lahir&&p.status==='Menunggu pengecekan');
+  const grup={'@cek':x=>x.status===ppdb_PS[0]||x.status===ppdb_PS[1],'@lengkap':x=>x.berkas===ppdb_PB[2]||x.berkas===ppdb_PB[3],'@bayar':bayarCek,'@terima':x=>x.ta===i.ta&&ppdb_PS.indexOf(x.status)>=5&&x.status!==ppdb_PS[6],'@tolak':x=>x.status===ppdb_PS[6],'@du':x=>x.du==='Selesai'};
+  const saring=()=>all.filter(x=>(!st||(grup[st]?grup[st](x):x.status===st))&&`${x.nama} ${x.asal} ${x.tanggal} ${x.id}`.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>String(b.tanggal).localeCompare(String(a.tanggal)));
+  let l=saring();
+  const kuota=+i.kuota||0,persen=kuota?Math.min(100,Math.round(terima/kuota*100)):0;
+  const rekap=(j,k)=>{const m={};all.forEach(x=>m[x[k]]=(m[x[k]]||0)+1);return`<h3>${j}</h3>${Object.entries(m).map(([a,v])=>`<div class="pv-r"><span>${esc(k==='tanggal'?pv_tgl(a):a)}</span><b>${v}</b><i style="--p2w:${v/all.length*100}%"></i></div>`).join('')}`};
+  const ubin=[['@cek','jam','#c47c0e','Menunggu verifikasi',n(grup['@cek'])],['@bayar','uang','#7b55c7','Bayar menunggu cek',byr.filter(x=>x.status==='Menunggu pengecekan').length],['@lengkap','alert','#c0362f','Belum lengkap',n(grup['@lengkap'])],['@terima','cek','#12805a','Diterima',terima],['@tolak','silang','#8d5a52','Tidak diterima',n(grup['@tolak'])],['@du','ulang','#2f73c9','Daftar ulang',n(grup['@du'])]];
+  $('#view').innerHTML=`<div class="pv">
+  <div class="pv-hero"><div><span class="pv-buka ${i.buka?'ya':''}"><i></i>${i.buka?'Pendaftaran dibuka':'Pendaftaran ditutup'}</span><h1>PPDB ${esc(i.ta||'')}</h1><div class="pv-sub">${esc([i.gelombang&&'Gelombang '+i.gelombang,i.sekolah].filter(Boolean).join(' · '))}</div>
+   <div class="pv-angka"><div><b data-angka="${all.length}">${all.length}</b><span>Pendaftar</span></div><div><b data-angka="${n(x=>x.tanggal===today())}">${n(x=>x.tanggal===today())}</b><span>Hari ini</span></div><div><b>${kuota-terima}</b><span>Sisa kuota</span></div></div></div>
+   <div class="pv-cincin" role="img" aria-label="Kuota terisi ${terima} dari ${kuota}"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="52" pathLength="100" style="stroke-dashoffset:${100-persen}${persen?'':';visibility:hidden'}"/></svg><div><b>${terima}/${kuota}</b><span>kuota terisi</span></div></div></div>
+  <div class="pv-ubin">${ubin.map(([k,ik,w,t,v],j)=>`<button type="button" data-g="${k}" aria-pressed="${st===k}" class="${st===k?'on':''}" style="--w:${w};animation-delay:${j*.05}s"><i>${pv_i(ik)}</i><b data-angka="${v}">${v}</b><span>${t}</span></button>`).join('')}</div>
+  <div class="pv-alat"><div class="pv-cari">${pv_i('cari')}<input id="pq" type="search" placeholder="Cari nama, nomor, asal…" value="${esc(q)}" aria-label="Cari pendaftar"></div><select id="ps" aria-label="Saring status"><option value="">Semua status</option>${ppdb_PS.map(s=>`<option ${s===st?'selected':''}>${s}</option>`).join('')}</select></div>
+  <div class="pv-judul">${st&&grup[st]?esc(ubin.find(u=>u[0]===st)[3]):'Daftar pendaftar'}<span id="pv-jml"></span></div>
+  <div class="pv-list" id="pv-list"></div>
+  <div class="pv-aksi">${op?`<button type="button" class="s" id="pa">${pv_i('atur')}Pengaturan</button>`:''}<button type="button" class="s" id="px">${pv_i('unduh')}Excel</button><button type="button" class="s" id="prk">${pv_i('cetak')}Laporan</button></div>
+  ${all.length?`<details class="pv-rekap"><summary>Rekap dan grafik</summary>${rekap('Status','status')}${rekap('Jenis kelamin','jk')}${rekap('Asal sekolah','asal')}${rekap('Tanggal daftar','tanggal')}</details>`:''}</div>`;
+  const d=$('#dlg'),lagi=()=>{d.close();return menuPPDB(q,st)},aman=f=>async e=>{e.preventDefault();try{await f(e);await lagi()}catch(x){alert('Gagal: '+x.message)}},tutup='<button type="button" class="s" onclick="this.closest(\'dialog\').close()">Tutup</button>';
+  const daftar=()=>{l=saring();$('#pv-jml').textContent=l.length+' siswa';
+   $('#pv-list').innerHTML=l.map((x,j)=>{const t=ppdb_tahap(x.status),w=pv_warna(x.status);return`<button type="button" class="pv-kartu" data-id="${esc(x.id)}" style="--w:${w};animation-delay:${Math.min(j,8)*.06}s"><span class="pv-av">${esc(pv_av(x.nama))}</span><span class="pv-isi"><b>${esc(x.nama)}</b><small>${esc(x.asal||'-')}</small><small>${esc(x.id)} · ${esc(pv_tgl(x.tanggal))}</small></span>${pv_i('kanan')}<span class="pv-bawah"><span class="pv-chip">${esc(x.status)}</span>${bayarCek(x)?`<span class="pv-chip" style="--w:#7b55c7">Cek pembayaran</span>`:''}</span><span class="pv-jalur" aria-hidden="true">${ppdb_ALUR.map((_,k)=>`<i class="${k<=t?'ya':''}"></i>`).join('')}</span></button>`}).join('')||`<div class="pv-kosong">${pv_i('kosong')}<b>${all.length?'Tidak ada yang cocok':'Menunggu pendaftar pertama'}</b><span>${all.length?'Ubah kata pencarian atau saringan.':'Bagikan tautan formulir lewat menu Pengaturan.'}</span></div>`;
+   $('#view').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>buka(b.dataset.id))};
+  $('#prk').onclick=()=>{const hitung=(j,k)=>Object.entries(all.reduce((m,x)=>(m[x[k]]=(m[x[k]]||0)+1,m),{})).map(([a,v])=>[j+': '+a,v]);
+   d.innerHTML='<h1>Laporan PPDB</h1><div></div><button class="s" onclick="this.closest(\'dialog\').close()">Tutup</button>';
+   ppdb_tampil(d.querySelector('div'),ppdb_lembar('Laporan PPDB '+(i.ta||''),i.sekolah||'',[['Total pendaftar',all.length],['Kuota',i.kuota],['Sisa kuota',kuota-terima],...hitung('Status','status'),...hitung('Jenis kelamin','jk'),...hitung('Asal','asal'),...l.map((x,n)=>[`${n+1}. ${x.id}`,`${x.nama} (${x.status})`])]),'laporan-ppdb');d.showModal()};
+  $('#pq').oninput=()=>{q=$('#pq').value;daftar()};$('#ps').onchange=()=>menuPPDB(q,$('#ps').value);
+  $('#view').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>menuPPDB(q,st===b.dataset.g?'':b.dataset.g));
+  $('#px').onclick=()=>{const k=['id','tanggal',...ppdb_PF.map(f=>f[0]),'status','berkas','du','catatan'],a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[k,...l.map(x=>k.map(c=>x[c]))].map(r=>r.map(v=>`"${String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')}"`).join(';')).join('\n')],{type:'text/csv'}));a.download='ppdb.csv';a.click()};
+  if(op)$('#pa').onclick=()=>{d.innerHTML=`<form><h1>Pengaturan PPDB</h1>${[['sekolah','Nama sekolah',0],['ta','Tahun ajaran (2027/2028)'],['gelombang','Gelombang',0],['mulai','Tanggal mulai','date'],['akhir','Tanggal berakhir','date'],['kuota','Kuota'],['info','Pengumuman, syarat, jadwal daftar ulang',0],['kontak','Kontak panitia',0],['biaya','Biaya (teks bebas, boleh kosong)',0],['bank','Nama bank',0],['rek','Nomor rekening sekolah',0],['atasNama','Atas nama rekening',0]].map(f=>ppdb_pIn(f,i[f[0]])).join('')}${[['sambutan','Sambutan singkat'],['syarat','Persyaratan (satu per baris)'],['unggul','Keunggulan madrasah (satu per baris)']].map(([k,l])=>`<label>${l}<textarea name="${k}" rows="4">${esc(i[k]||'')}</textarea></label>`).join('')}${ppdb_FOTO.map(([k,l])=>`<label>${l} (pilih untuk mengganti)<input type="file" name="f_${k}" accept="image/*"></label>`).join('')}<label><input type="checkbox" name="buka" ${i.buka?'checked':''}> Pendaftaran dibuka</label><p>Tautan formulir: ${esc(location.origin+location.pathname)}?ppdb</p><button>Simpan</button>${tutup}</form>`;d.showModal();
+   d.querySelector('form').onsubmit=aman(e=>{const f=new FormData(e.target),teks=Object.fromEntries([...f].filter(([k])=>!k.startsWith('f_')));return(async()=>{for(const[k]of ppdb_FOTO){const v=f.get('f_'+k);if(v?.size)await db.set('ppdb_publik','foto_'+k,{isi:await ppdb_pFile(v)})}await db.set('ppdb_publik','info',{...teks,buka:f.has('buka')})})()})};
+
+  /* ---- layar verifikasi ---- */
+  let sibuk=false;
+  async function buka(id){
+   if(sibuk)return;sibuk=true;
+   const x=all.find(a=>a.id===id),kartu=$(`#view [data-id="${CSS.escape(id)}"]`);if(kartu)kartu.style.opacity=.55;
+   let files;try{files=await Promise.all(ppdb_PD.map(([k])=>db.satu('ppdb_berkas',x.id+'_'+k)))}catch(e){alert('Gagal memuat berkas: '+e.message);return}finally{sibuk=false;if(kartu)kartu.style.opacity=''}
+   if(page!=='ppdb')return;
+   const jadi=x.status===ppdb_PS[8],pid=x.id+'_'+x.lahir,tanda={};let p=byr.find(a=>a.id===pid),bayarBerubah=false;
+   const t=ppdb_tahap(x.status),s=ppdb_PS.indexOf(x.status),bisaAktif=op&&!jadi&&x.du==='Selesai'&&x.status===ppdb_PS[7];
+   const V=['lolos','Berkas lengkap, loloskan','Status menjadi Terverifikasi','cek','#12805a',{status:ppdb_PS[3],berkas:ppdb_PB[1]}],
+    P=['perbaiki','Minta perbaikan berkas','Tulis apa yang harus diperbaiki','alert','#c47c0e',{status:ppdb_PS[2],berkas:ppdb_PB[3]}],
+    S=['seleksi','Ikut seleksi','Lanjut ke tahap seleksi','jam','#2f73c9',{status:ppdb_PS[4]}],
+    T=['terima','Diterima','Siswa dinyatakan diterima','bintang','#12805a',{status:ppdb_PS[5]}],
+    X=['tolak','Tidak diterima','Siswa dinyatakan tidak diterima','silang','#c0362f',{status:ppdb_PS[6]}],
+    D=['du','Daftar ulang selesai','Siswa sudah daftar ulang','ulang','#2f73c9',{status:ppdb_PS[7],du:'Selesai',duTanggal:x.duTanggal||today()}];
+   let pilihan=s<=2?[V,P]:s===3?[S,T,X]:s===4?[T,X]:s===5?[D,X]:s===6?[T]:s===7&&x.du!=='Selesai'?[D]:[];
+   /* kepala sekolah hanya menyimpan status dan catatan */
+   if(!op)pilihan=pilihan.filter(o=>o!==D);
+   const data=[['NISN',x.nisn],['NIK',x.nik],['Jenis kelamin',x.jk==='L'?'Laki-laki':x.jk==='P'?'Perempuan':x.jk],['Tempat, tanggal lahir',`${x.tempat||'-'}, ${x.lahir?new Date(x.lahir+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'-'}`],['Ayah',x.ayah],['Ibu',x.ibu],['Asal sekolah',x.asal],['Nomor HP',x.hp],['Alamat',x.alamat,1]];
+   const sel=(f,v)=>ppdb_pIn(f,v).replace('required','');
+   let no=0;const kepala=(judul,ekor='')=>`<h2><i>${++no}</i>${judul}${ekor?`<em>${ekor}</em>`:''}</h2>`;
+   const ada=files.filter((f,j)=>f&&pv_aman(f.isi)).length;
+   d.innerHTML=`<form class="pv-f">
+   <div class="pv-kepala"><div><span class="pv-av">${esc(pv_av(x.nama))}</span><div><h1>${esc(x.nama)}</h1><small>${esc(x.id)} · ${esc(x.status)}</small></div><button type="button" class="pv-x" aria-label="Tutup">×</button></div>
+    <div class="pv-tahap">${ppdb_ALUR.map((a,k)=>`<span data-n="${k+1}" class="${k<=t?'ya':''} ${k===t?'kini':''}">${a}</span>`).join('')}</div></div>
+   <div class="pv-badan">
+    <section class="pv-blok">${kepala('Data siswa')}<div class="pv-data">${data.map(([a,v,w])=>`<div class="${w?'lebar':''}"><span>${a}</span>${esc(v||'-')}</div>`).join('')}</div>
+     <details class="pv-lipat" id="pv-semua"><summary>${op&&!jadi?'Lihat dan ubah semua data':'Lihat semua data'}</summary>${op&&!jadi?ppdb_PF.map(f=>ppdb_pIn(f,x[f[0]])).join(''):`<div class="pv-data" style="margin-top:10px">${ppdb_PF.map(([k,a])=>`<div><span>${a}</span>${esc(x[k]||'-')}</div>`).join('')}</div>`}</details></section>
+    <section class="pv-blok" style="animation-delay:.07s">${kepala('Berkas',`<span class="pv-chip" style="--w:${ada===ppdb_PD.length?'#12805a':'#c47c0e'}">${ada} dari ${ppdb_PD.length} ada</span>`)}${ada?`<div class="pv-petunjuk">Ketuk berkas untuk melihat, lalu tandai sesuai atau bermasalah.</div>`:''}
+     <div class="pv-berkas">${files.map((f,j)=>{const u=pv_aman(f?.isi),nama=ppdb_PD[j][1];return`<button type="button" class="pv-dok ${u?'':'nol'}" data-b="${j}" ${u?'':'disabled'}><span class="pv-gbr">${u.startsWith('data:image')?`<img src="${esc(u)}" alt="">`:pv_i(u?'berkas':'silang')}</span><span class="pv-ket">${nama}${u?'':' (kosong)'}</span></button>`}).join('')}</div></section>
+    ${(no++,'')}<section class="pv-blok" style="animation-delay:.14s" id="pv-bayar"></section>
+    ${jadi?`<section class="pv-blok">${kepala('Selesai')}Sudah resmi menjadi siswa. Data tidak dapat diubah lagi.</section>`:`<section class="pv-blok" style="animation-delay:.21s">${kepala('Keputusan')}
+     ${pilihan.length?`<div class="pv-pilih">${pilihan.map(([k,a,b,ik,w])=>`<button type="button" data-k="${k}" aria-pressed="false" style="--w:${w}"><i>${pv_i(ik)}</i><b>${a}</b><small>${b}</small></button>`).join('')}</div>`:''}
+     <label>Catatan untuk orang tua<textarea name="catatan" rows="3" placeholder="Contoh: foto Kartu Keluarga kurang jelas">${esc(x.catatan||'')}</textarea></label>
+     ${bisaAktif?`<div class="pv-lipat" style="padding-top:12px"><b>Jadikan siswa aktif</b>${ppdb_pIn(['nis','Nomor induk siswa',0])}${ppdb_pIn(['kelas','Kelas awal',KELAS.slice(0,2)])}<button type="button" id="pj" style="width:100%">Jadikan Siswa Aktif</button></div>`:''}
+     <details class="pv-lipat"><summary>Atur manual</summary>${sel(['status','Status',ppdb_PS.slice(0,8)],x.status)}${op?sel(['berkas','Pemeriksaan berkas',ppdb_PB],x.berkas)+sel(['du','Daftar ulang',['Belum','Selesai']],x.du)+sel(['duTanggal','Tanggal daftar ulang','date'],x.duTanggal)+sel(['bayar','Keterangan pembayaran',0],x.bayar):''}<div class="pv-petunjuk">Status terakhir diubah: ${esc(x.diubah||'-')}</div></details></section>`}
+    <div class="pv-alatd"><a class="pv-wa" target="_blank" rel="noopener" href="${esc(pv_wa(x))}">${pv_i('pesan')}WhatsApp</a><button type="button" class="s" id="pc">${pv_i('cetak')}Cetak</button>${op&&!jadi?`<button type="button" class="d" id="ph">${pv_i('hapus')}Hapus</button>`:''}</div>
+    <div id="pv-cetak"></div>
+   </div>
+   ${jadi?'':`<div class="pv-kaki"><button id="pv-simpan">Simpan perubahan</button></div>`}</form>`;
+   d.showModal();d.scrollTop=0;
+   const form=d.querySelector('form'),isi=()=>Object.fromEntries(new FormData(form)),el=n=>form.elements.namedItem(n);
+   form.querySelector('.pv-x').onclick=()=>d.close();
+   d.addEventListener('close',()=>{if(bayarBerubah&&page==='ppdb')menuPPDB(q,st)},{once:true});
+   /* isian wajib yang tersembunyi: buka lipatannya agar terlihat */
+   form.addEventListener('invalid',e=>{const dt=e.target.closest('details');if(dt)dt.open=true},true);
+   form.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.preventDefault()});
+
+   /* pembayaran */
+   const nb=3,boks=form.querySelector('#pv-bayar');
+   const bayarUI=()=>{const w=p?.status==='Lunas'?'#12805a':p?.status==='Menunggu pengecekan'?'#7b55c7':p?'#c0362f':'#66756e',u=pv_aman(p?.bukti);
+    boks.innerHTML=`<h2><i>${nb}</i>Pembayaran<em><span class="pv-chip" style="--w:${w}">${esc(p?.status||'Belum konfirmasi')}</span></em></h2><div class="pv-bayar">${u?`<button type="button" aria-label="Lihat bukti transfer">${u.startsWith('data:image')?`<img src="${esc(u)}" alt="Bukti transfer">`:pv_i('berkas')}</button>`:''}<div>${p?`<b>${esc(p.metode)}</b><div class="pv-petunjuk" style="margin:0">${u?'Ketuk gambar untuk memperbesar.':'Tanpa bukti gambar.'}</div>`:'Orang tua belum mengirim konfirmasi.'}</div></div>${op&&p?.status!=='Lunas'?`<div class="pv-dua"><button type="button" data-v="Lunas">✓ ${p?'Terima, lunas':'Tandai lunas (tunai)'}</button>${p?'<button type="button" class="d" data-v="Ditolak, kirim ulang">✕ Tolak bukti</button>':''}</div>`:''}`;
+    const g=boks.querySelector('.pv-bayar>button');if(g)g.onclick=()=>zoom('Bukti transfer',u,'bukti_'+x.id);
+    boks.querySelectorAll('[data-v]').forEach(k=>k.onclick=async()=>{const v=k.dataset.v;if(!confirm(v==='Lunas'?'Tandai pembayaran '+x.nama+' LUNAS?':'Tolak bukti pembayaran '+x.nama+'?'))return;k.disabled=true;
+     try{const metode=p?.metode||'Tunai';await db.batch([['ppdb_bayar',pid,{metode,status:v}],['ppdb',x.id,{bayar:v}]]);
+      if(p)p.status=v;else byr.push(p={id:pid,metode,status:v});x.bayar=v;if(el('bayar'))el('bayar').value=v;bayarBerubah=true;bayarUI();pv_toast('Pembayaran: '+v)}
+     catch(e){k.disabled=false;alert('Gagal: '+e.message)}})};
+   bayarUI();
+
+   /* lihat berkas layar penuh */
+   function zoom(judul,u,nama,j){
+    const z=form.appendChild(document.createElement('div'));z.className='pv-zoom';
+    z.innerHTML=`<div><b>${esc(judul)}</b><a href="${esc(u)}" download="${esc(nama)}.${u.startsWith('data:application/pdf')?'pdf':'jpg'}">Unduh</a><button type="button" class="s" data-z>Tutup</button></div><div class="pv-layar">${u.startsWith('data:image')?`<img src="${esc(u)}" alt="${esc(judul)}">`:`<div style="margin:auto;text-align:center">Berkas PDF. Tekan <b>Unduh</b> untuk membukanya.</div>`}</div>${j===undefined||jadi?'<span></span>':'<div class="pv-dua"><button type="button" class="tolak" data-t="salah">✕ Bermasalah</button><button type="button" data-t="ok">✓ Sesuai</button></div>'}`;
+    z.querySelector('[data-z]').onclick=()=>z.remove();
+    const im=z.querySelector('img');if(im)im.onclick=()=>im.classList.toggle('besar');
+    z.querySelectorAll('[data-t]').forEach(k=>k.onclick=()=>{tanda[j]=k.dataset.t;const b=form.querySelector(`[data-b="${j}"]`);b.classList.remove('ok','salah');b.classList.add(tanda[j]);z.remove();
+     /* lanjut otomatis ke berkas berikutnya yang belum ditandai */
+     const m=files.findIndex((f,m)=>pv_aman(f?.isi)&&!tanda[m]);if(m>=0)lihat(m);else saran()});
+   }
+   const lihat=j=>zoom(ppdb_PD[j][1],pv_aman(files[j].isi),x.id+'_'+ppdb_PD[j][0],j);
+   form.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>lihat(+b.dataset.b));
+   const bermasalah=()=>ppdb_PD.filter((a,j)=>tanda[j]==='salah').map(a=>a[1]);
+
+   /* kartu keputusan */
+   const simpanBtn=form.querySelector('#pv-simpan');
+   const tombol=()=>{if(!simpanBtn)return;const v=el('status').value;simpanBtn.textContent=v!==x.status?'Simpan: '+v:'Simpan perubahan'};
+   const pilih=k=>{const o=pilihan.find(a=>a[0]===k);
+    form.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+    for(const[n,v]of Object.entries(o[5]))if(el(n))el(n).value=v;
+    const c=el('catatan'),m=bermasalah();
+    if(k==='perbaiki'){if(!c.value.trim()&&m.length)c.value='Mohon perbaiki: '+m.join(', ')+'.';c.focus({preventScroll:true});c.scrollIntoView({block:'center',behavior:'smooth'})}
+    else if(c.value.startsWith('Mohon perbaiki:'))c.value='';
+    tombol()};
+   form.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>pilih(b.dataset.k));
+   if(el('status'))el('status').onchange=()=>{form.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed','false'));tombol()};
+   /* semua berkas sudah ditandai: sarankan keputusan */
+   function saran(){if(s>2)return;const kurang=ppdb_PD.filter(([,,w],j)=>w!==0&&!pv_aman(files[j]?.isi)).length;pilih(bermasalah().length||kurang?'perbaiki':'lolos')}
+
+   form.querySelector('#pc').onclick=()=>{const w=form.querySelector('#pv-cetak');ppdb_tampil(w,ppdb_lembar('Formulir pendaftaran PPDB',i.sekolah||'',[['Nomor',x.id],...ppdb_PF.map(([k,a])=>[a.replace(/ \(.*/,''),x[k]])],x.status),'formulir-'+x.id);w.scrollIntoView({behavior:'smooth'})};
+   form.onsubmit=async e=>{e.preventDefault();if(jadi||simpanBtn.disabled)return;
+    const{nis,kelas,...v}=isi(),ubah=op?v:{status:v.status,catatan:v.catatan,berkas:x.berkas};if(v.status!==x.status)ubah.diubah=today();const y={...x,...ubah},ops=[['ppdb',x.id,ubah],['ppdb_cek',x.id+'_'+y.lahir,{no:x.id,nama:y.nama,status:y.status,berkas:y.berkas,du:y.du||'',catatan:y.catatan||''}]];if(y.lahir!==x.lahir)ops.push(['ppdb_cek',x.id+'_'+x.lahir,null]);
+    simpanBtn.disabled=true;simpanBtn.textContent='Menyimpan…';
+    try{await db.batch(ops);bayarBerubah=false;await lagi();pv_toast('Tersimpan: '+y.nama,y.status!==x.status?pv_wa(y):'')}
+    catch(er){simpanBtn.disabled=false;tombol();alert('Gagal: '+er.message)}};
+   const pj=form.querySelector('#pj'),ph=form.querySelector('#ph');
+   if(pj)pj.onclick=aman(async()=>{const{nis,kelas}=isi();if(!nis)throw Error('Isi nomor induk siswa.');
+    const s=await db.list('siswa');if(s.some(a=>(x.nisn&&a.nisn===x.nisn)||a.nis===nis||String(a.nama).toLowerCase()===x.nama.toLowerCase()))throw Error('Siswa dengan NISN, nomor induk, atau nama sama sudah ada. Periksa Data Siswa.');
+    await db.baru([['siswa',x.nisn?'s_'+x.nisn:'s_'+x.id,{nama:x.nama,nisn:x.nisn,nis,kelas,jk:x.jk,wali:x.wali||x.ayah,ppdbId:x.id}],['ppdb',x.id,{status:ppdb_PS[8],diubah:today()}],['ppdb_cek',x.id+'_'+x.lahir,{no:x.id,nama:x.nama,status:ppdb_PS[8]}]]);pv_toast(x.nama+' kini siswa aktif')});
+   if(ph)ph.onclick=()=>{if(confirm('Hapus pendaftar beserta dokumennya?'))aman(()=>db.batch([['ppdb',x.id,null],['ppdb_nik',x.kunci,null],['ppdb_bayar',x.id+'_'+x.lahir,null],['ppdb_cek',x.id+'_'+x.lahir,null],...ppdb_PD.map(([k])=>['ppdb_berkas',x.id+'_'+k,null])]))(new Event('x'))};
+  }
+  daftar();
 }
 async function go(p){
  if(p!==page)tampilBaru=new Set();
