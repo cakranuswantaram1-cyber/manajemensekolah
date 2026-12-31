@@ -24,6 +24,26 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .box{background:#fff;border-radius:20px;padding:30px 26px;width:min(390px,100%);display:grid;gap:12px;border-top:4px solid var(--emas);box-shadow:0 24px 60px #0006}
 .box p{color:var(--m);text-align:center}.box button{padding:12px}
 
+/* ===== tampilan login modern ===== */
+#login{position:relative;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' fill='none' stroke='%23e6c36a' stroke-opacity='.13'%3E%3Cpath d='M18 18h28v28H18zM32 12l20 20-20 20-20-20zM0 32h12M52 32h12M32 0v12M32 52v12'/%3E%3C/svg%3E"),radial-gradient(90% 55% at 50% 30%,#1b9470 0,transparent 70%),linear-gradient(170deg,#0c5a43,#041c15)}
+#login .box{position:relative;overflow:hidden;padding:0 24px 24px;gap:12px;border:1px solid #e6c36a66;border-radius:26px;box-shadow:0 30px 70px #000a,0 0 0 6px #ffffff0d}
+.lg-logo{margin:0 -24px;background:#000;padding:12px 10px;border-bottom:4px solid var(--emas)}
+.lg-logo img{display:block;width:100%;height:auto}
+#login .lg-judul{margin:8px 0 4px;text-align:center}
+.lg-judul h1{font-size:21px;line-height:1.3;color:var(--p2);font-weight:800}
+#login .lg-judul p{margin-top:2px}
+.lg-isian{position:relative;display:block}
+.lg-isian>svg{position:absolute;left:15px;top:50%;translate:0 -50%;color:var(--p);pointer-events:none}
+#login .lg-isian input{height:52px;padding:0 48px;border-radius:14px;background:#f3f7f5;border:1.5px solid #dbe6e1;font-size:15px;transition:border-color .2s,box-shadow .2s,background-color .2s}
+#login .lg-isian input:focus{outline:0;background:#fff;border-color:var(--p);box-shadow:0 0 0 4px #0f6b4f22}
+#login #lihat{position:absolute;right:4px;top:4px;width:44px;height:44px;padding:0;display:grid;place-items:center;background:none;color:var(--m)}
+#login #lihat[aria-pressed=true]{color:var(--p)}
+#login #go{height:54px;margin-top:4px;border-radius:14px;font-size:16px;background:linear-gradient(135deg,#16936c,#0b4d39);box-shadow:0 10px 22px #0f6b4f55,inset 0 1px 0 #ffffff40}
+#err:empty{display:none}
+#login #err{color:var(--r);font-weight:600}
+@media(prefers-reduced-motion:no-preference){#login .box{animation:lgMasuk .5s ease both}}
+@keyframes lgMasuk{from{opacity:0;transform:translateY(20px)}}
+
 #app{min-height:100vh;padding-left:248px}
 aside{position:fixed;inset:0 auto 0 0;width:248px;background:#0a3427;color:#bcd3ca;padding:20px 12px;display:flex;flex-direction:column;gap:2px;overflow:auto;z-index:6;transition:transform .22s}
 aside b{color:#fff;font-size:16px;font-weight:800;padding:2px 12px 16px;margin-bottom:10px;border-bottom:1px solid #ffffff1f}
@@ -4075,7 +4095,7 @@ async function resetSandi(x){
  d.showModal();$('#batal').onclick=()=>d.close();
 }
 if(db.demo&&!store.getItem('ms_users'))for(const r of all)await db.set('users','demo-'+r,{nama:ROLE[r]+' Demo',email:r+'@sekolah.id',pass:'123456',role:r});
-$('#lb').innerHTML=`<img src="logo.jpg" alt="${esc(NAMA_SEKOLAH)}" style="width:100%;border-radius:14px"><p>Masuk dengan akun Anda</p>${db.demo&&sementara?'<p role="alert" style="color:#dc2626"><b>Data tidak akan tersimpan</b> dengan cara buka ini. Untuk menyimpan data, buka lewat link https (GitHub Pages).</p>':''}<input id="em" type="text" autocomplete="username" autocapitalize="none" placeholder="Email, NIP, atau PEG ID" aria-label="Email, NIP, atau PEG ID"><input id="pw" type="password" placeholder="Kata sandi" aria-label="Kata sandi"><button id="go">Masuk</button><p id="err" role="alert"></p>${db.demo?'<p>Demo: operator@ / kepsek@ / guru@ / keuangan@sekolah.id<br>Sandi: 123456</p>'+all.map(r=>`<button class="s" data-demo="${r}">Coba sebagai ${ROLE[r]}</button>`).join(''):''}`;
+$('#lb').innerHTML=`<div class="lg-logo"><img src="logo.jpg" alt="Sistem Informasi Manajemen Sekolah"></div><div class="lg-judul"><h1>Assalamu’alaikum</h1><p>Masuk dengan akun Anda</p></div>${db.demo&&sementara?'<p role="alert" style="color:#dc2626"><b>Data tidak akan tersimpan</b> dengan cara buka ini. Untuk menyimpan data, buka lewat link https (GitHub Pages).</p>':''}<label class="lg-isian"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><input id="em" type="text" autocomplete="username" autocapitalize="none" placeholder="Email, NIP, atau PEG ID" aria-label="Email, NIP, atau PEG ID"></label><div class="lg-isian"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="pw" type="password" placeholder="Kata sandi" aria-label="Kata sandi"><button type="button" id="lihat" aria-label="Tampilkan kata sandi" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button></div><button id="go">Masuk</button><p id="err" role="alert"></p>${db.demo?'<p>Demo: operator@ / kepsek@ / guru@ / keuangan@sekolah.id<br>Sandi: 123456</p>'+all.map(r=>`<button class="s" data-demo="${r}">Coba sebagai ${ROLE[r]}</button>`).join(''):''}`;
 $('#lb').onclick=e=>{const r=e.target.dataset.demo;if(r){$('#em').value=r+'@sekolah.id';$('#pw').value='123456';masuk()}};
 async function masuk(){
  const pw=$('#pw').value;
@@ -4083,6 +4103,7 @@ async function masuk(){
   const u=(await db.list('users')).find(x=>x.email===em&&x.pass===pw);if(!u)throw 0;start({uid:u.pid||u.id,nama:u.nama,role:u.role,siswaId:u.siswaId})}
  catch{$('#err').textContent='Email/NIP/PEG ID atau kata sandi salah, atau koneksi bermasalah.'}
 }
+$('#lihat').onclick=e=>{const t=$('#pw').type==='password';$('#pw').type=t?'text':'password';e.currentTarget.setAttribute('aria-pressed',t)};
 $('#go').onclick=masuk;$('#pw').onkeydown=e=>{if(e.key==='Enter')masuk()};
 let refresh,dirty,deb,subs=[];
 function live(c,d){if(typeof c==='string'){cache[c]=d;if(c==='pengaturan')muatJam()}if(user){jadwalCek();tandaiPengumuman()}clearTimeout(deb);deb=setTimeout(()=>{const a=document.activeElement;if(user&&!dirty&&!$('#dlg').open&&!/INPUT|SELECT|TEXTAREA/.test(a?.tagName))refresh?.()},400)}
