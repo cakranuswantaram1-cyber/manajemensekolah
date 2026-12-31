@@ -3143,7 +3143,7 @@ ICON.chat='M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5';
 for(const r of['guru','kepsek'])MENU[r].push(['chat','Obrolan']);
 let chAku,chData=[],chStop,chKunci,chGalat='',chGambar,chRuang;
 function chBerhentiAcara(){tbStop?.();tbStop=null;$('#ac-toast')?.remove()}
-function chBerhenti(){chBerhentiAcara();chStop?.();chStop=chKunci=chGambar=null;chData=[];chGalat='';$('#obrolan')?.remove();chRuang=null}
+function chBerhenti(){chBoleh=null;chBerhentiAcara();chStop?.();chStop=chKunci=chGambar=null;chData=[];chGalat='';$('#obrolan')?.remove();chRuang=null}
 /* 'guru' = sisi pemilik kolom guru (guru/kepsek), 'siswa' = lawan bicaranya (siswa, atau guru saat chat dengan kepsek) */
 const chSisi=k=>k.guru===chAku?'guru':'siswa';
 const chMilik=m=>m.dari===chSisi(m);
@@ -3153,8 +3153,9 @@ function chSiap(aku,cari){
  const henti=cari.map(([f,v],i)=>db.pantau('chat',{[f]:v},d=>{bagian[i]=d;chData=bagian.flatMap(x=>x||[]).sort((a,b)=>a.waktu-b.waktu);chGalat='';ubah()},e=>{chGalat=e.message;chKunci=null;ubah()}));
  chStop=()=>henti.forEach(f=>f());
 }
+let chBoleh=null; /* siswa: id guru yang boleh dihubungi */
 function chTanda(){
- const n=chData.filter(m=>!chMilik(m)&&!m.dibaca).length;
+ const n=chData.filter(m=>(!chBoleh||chBoleh.has(m.guru))&&!chMilik(m)&&!m.dibaca).length;
  document.querySelectorAll('[data-p="chat"],[data-ps="chat"],#burger').forEach(b=>{if(n)b.dataset.ch=n>9?'9+':n;else delete b.dataset.ch})}
 const chJam=t=>{const d=new Date(t);return d.toDateString()===new Date().toDateString()?pad(d.getHours())+':'+pad(d.getMinutes()):pad(d.getDate())+'/'+pad(d.getMonth()+1)};
 /* daftar obrolan: kontak = [{id,nama,sub,guru,siswaId,utama}] */
@@ -3204,11 +3205,12 @@ async function menuChat(){
  refresh=null;
  if(user.tiru){$('#view').innerHTML='<h1>Obrolan</h1><div class="card">Obrolan bersifat pribadi, hanya bisa dibuka oleh guru yang bersangkutan.</div>';return}
  const kepsek=user.role==='kepsek';
- const [siswa,lain,wali]=await Promise.all([db.list('siswa'),db.list(kepsek?'guru':'kontak_guru'),kepsek?[]:kelasWali()]);
+ const [siswa,lain,wali,jad]=await Promise.all([db.list('siswa'),db.list(kepsek?'guru':'kontak_guru'),kepsek?[]:kelasWali(),db.list('jadwal')]);
+ const ajar=new Set(jad.filter(j=>samaNama(j.pengajar,user.nama)).map(j=>j.kelas));
  if(page!=='chat')return;
  const kontak=[...(kepsek?lain.filter(g=>g.akunId&&g.akunId!==user.uid).map(g=>({nama:g.nama,sub:'Guru',guru:user.uid,siswaId:g.akunId,utama:true}))
    :lain.filter(g=>g.peran==='kepsek').map(g=>({nama:g.nama,sub:'Kepala Sekolah',guru:g.id,siswaId:user.uid,utama:true}))),
-  ...siswa.map(x=>({nama:x.nama,sub:'Siswa · Kelas '+x.kelas+(x.wali?' · Wali: '+x.wali:''),guru:user.uid,siswaId:x.id,utama:wali.includes(x.kelas)}))];
+  ...siswa.filter(x=>ajar.has(x.kelas)||chData.some(m=>m.siswaId===x.id&&!m.dibaca&&!chMilik(m))).map(x=>({nama:x.nama,sub:'Siswa · Kelas '+x.kelas+(x.wali?' · Wali: '+x.wali:''),guru:user.uid,siswaId:x.id,utama:wali.includes(x.kelas)}))];
  $('#view').innerHTML='<h1>Obrolan</h1><input id="ch-cari" placeholder="Cari nama atau kelas" aria-label="Cari"><div id="ch-daftar"></div>';
  const c=$('#ch-cari');chGambar=()=>{const w=$('#ch-daftar');if(w&&page==='chat')chDaftar(w,kontak,c.value)};
  c.oninput=chGambar;chGambar();
@@ -3976,7 +3978,7 @@ async function portalSiswa(u,dariOperator){
  const [jad,absen,agenda,izin,info,eks,lbr,tugas]=x?await Promise.all([()=>db.list('jadwal'),()=>db.cari('absen_siswa',{siswaId:sid}),()=>db.cari('sekolah',{jenis:'agenda'}),()=>db.cari('sekolah',{jenis:'izin',siswaId:sid}),()=>db.list('pengumuman'),()=>db.cari('ekskul',{jenis:'unit'}),()=>db.satu('pengaturan','libur'),()=>db.cari('sekolah',{jenis:'tugas',kelas:x.kelas})].map(coba)):[];
  if(lbr){LM=lbr.mingguan||[0];LT=lbr.tanggal||[]}
  let hal='beranda',hari=hariIni()||'Senin',kg=[];
- if(x&&!dariOperator){chSiap(sid,[['siswaId',sid]]);coba(()=>db.list('kontak_guru')).then(d=>{kg=d||[];if(hal==='chat')chGambar?.()})}
+ if(x&&!dariOperator){chSiap(sid,[['siswaId',sid]]);chBoleh=new Set();coba(()=>db.list('kontak_guru')).then(d=>{kg=(d||[]).filter(k=>(jad||[]).some(j=>j.kelas===x.kelas&&samaNama(j.pengajar,k.nama)));chBoleh=new Set(kg.map(k=>k.id));chTanda();if(hal==='chat')chGambar?.()})}
  /* dimuat di belakang agar Beranda langsung tampil; undefined = masih memuat */
  let tb=x?undefined:null;
  if(x)coba(()=>tbMuat(sid,x.kelas)).then(d=>{tb=d||null;if(['beranda','lks','acara'].includes(hal))gambar()});
