@@ -475,6 +475,46 @@ dialog[open]{animation:jhMasuk .3s ease}}
  @keyframes ubinGoyang{30%{transform:rotate(-9deg) scale(1.1)}65%{transform:rotate(7deg) scale(1.06)}}
 }
 </style>
+<style id="tampilan-laptop">
+@media screen and (min-width:1000px){
+body{font-size:15px}
+#app{padding-left:264px;background:radial-gradient(1100px 420px at 85% -80px,#e2efe8,transparent),var(--bg)}
+#app>aside{width:264px;padding:22px 14px;background:linear-gradient(180deg,#0d3d2e,#08281e);scrollbar-width:thin;scrollbar-color:#ffffff30 transparent}
+#app>aside button{padding:10px 14px;flex-shrink:0;transition:background .15s,color .15s}
+#app>aside button:hover{color:#fff}
+#app>aside button.on{background:linear-gradient(90deg,#c79a3b33,#ffffff12)}
+#app>header{padding:12px 40px;background:#ffffffd9;backdrop-filter:blur(10px)}
+#app>main{max-width:none;width:100%;padding:30px 40px 56px}
+#app h1{font-size:25px;margin-bottom:20px}
+#app h1.hero{padding:30px 34px;font-size:24px;border-radius:20px;box-shadow:0 14px 34px #0b4d3926}
+#app .stats{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:20px}
+#app .stat{padding:20px 22px}#app .stat strong{font-size:28px}
+#app .grid{grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:18px}
+#app .stat,#app .card,#app .tw{border-radius:18px;box-shadow:0 1px 2px #0b4d390a,0 8px 24px #0b4d390d}
+#app .card{padding:22px 24px}
+#app #view .tiles{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:14px;margin-bottom:22px}
+#app #view .tiles button{padding:20px 8px;font-size:13px;border-radius:18px}
+#app #view .tiles svg{width:48px;height:48px;padding:11px;border-radius:15px}
+#app th,#app td{padding:13px 20px}
+#app tbody tr:hover{background:#f5faf7}
+}
+@media screen and (min-width:1800px){#app>main{max-width:1640px;margin:0 auto}}
+@media screen and (min-width:1200px){#ppub .w{max-width:1180px}}
+#layar-penuh{display:none}
+@media screen and (min-width:1000px){#app>header #layar-penuh{display:grid;place-items:center;padding:9px}}
+</style>
+<style id="menu-warna">
+#view .tiles .ubin-grup{grid-column:1/-1;font-size:14px;font-weight:800;margin-top:10px;padding-bottom:6px;border-bottom:1px solid var(--l)}
+#app #nav button svg{box-sizing:border-box;width:34px;height:34px;padding:7px;border-radius:11px;fill:none;stroke:#fff;color:#fff;background:linear-gradient(145deg,hsl(var(--h,152) 68% 36%),hsl(var(--h,152) 78% 56%));box-shadow:inset 0 1px 0 #ffffff66,0 6px 10px -6px #000a}
+#app #nav button:nth-child(8n+1){--h:152}#app #nav button:nth-child(8n+2){--h:215}#app #nav button:nth-child(8n+3){--h:265}#app #nav button:nth-child(8n+4){--h:28}#app #nav button:nth-child(8n+5){--h:338}#app #nav button:nth-child(8n+6){--h:188}#app #nav button:nth-child(8n+7){--h:45}#app #nav button:nth-child(8n+8){--h:0}
+#app #nav details:nth-of-type(6n+1) button:nth-child(4n+1){--h:215}
+#app #nav details:nth-of-type(6n+2) button:nth-child(4n+1){--h:265}
+#app #nav details:nth-of-type(6n+3) button:nth-child(4n+1){--h:28}
+#app #nav details:nth-of-type(6n+4) button:nth-child(4n+1){--h:338}
+#app #nav details:nth-of-type(6n+5) button:nth-child(4n+1){--h:188}
+#app #nav details:nth-of-type(6n+6) button:nth-child(4n+1){--h:45}
+#app #nav button[data-out]{--h:0}
+</style>
 </head><body>
 <script>//---------------------------------------------------------------------
 //
@@ -2777,6 +2817,14 @@ var qrcode = function() {
 <div id="login"><div class="box" id="lb"><p>Memuat… Jika tulisan ini tidak hilang, buka file ini di Chrome (bukan pratinjau file).</p></div></div>
 <div id="app" hidden><aside id="nav"></aside><header><button class="s" id="burger" aria-label="Menu">☰</button><button id="bel" aria-label="Pemberitahuan"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20a2 2 0 004 0"/></svg><em hidden></em></button><div id="who"></div><i id="av"></i></header><div id="tiru" hidden><span></span><button>Kembali ke operator</button></div><main id="view"></main></div>
 <div id="toast" role="status" hidden></div><dialog id="dlg"></dialog>
+<script>
+(function(){var h=document.querySelector('#app>header'),el=document.documentElement;
+if(!h||!el.requestFullscreen)return;
+var b=document.createElement('button');b.className='s';b.id='layar-penuh';b.title=b.ariaLabel='Layar penuh';
+b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+b.onclick=function(){document.fullscreenElement?document.exitFullscreen():el.requestFullscreen()};
+h.insertBefore(b,document.getElementById('bel'))})();
+</script>
 <noscript><style>#lb p{display:none}tr.grup td{background:var(--soft);color:var(--p2);font-weight:800;font-size:13px}tr.grup span{display:inline-block;margin-left:8px;min-width:22px;padding:0 7px;border-radius:20px;background:var(--p);color:#fff;font-size:11px;text-align:center}
 @media(max-width:800px){tbody tr.grup{padding:9px 14px}tr.grup td{display:block;background:none;text-align:left;padding:0}tr.grup td::before{content:none}tbody tr.grup{background:var(--soft)}}
 </style></noscript>
@@ -4234,6 +4282,14 @@ const ATUR=['identitas','atur','akun','tugas','amalp','kelas','cadangan'];
 const grupBuka=new Set();
 GRUP.find(g=>g[2].includes('jadwal'))?.[2].push('statuskelas','ekskul','agenda','mengajar');
 GRUP.find(g=>g[2].includes('siswa'))?.[2].push('izin','akunsiswa');
+GRUP.find(g=>g[1]==='Siswa')[2].push('ppdb');
+GRUP.find(g=>g[1]==='Sekolah')[2].push('barang');
+function ubinGrup(){
+ const menu=MENU[user.role].filter(x=>x[0]!=='beranda'),dikenal=[...GRUP.flatMap(g=>g[2]),...ATUR];
+ const grup=[...GRUP,['✨','Lainnya',menu.map(x=>x[0]).filter(k=>!dikenal.includes(k))],['⚙️','Pengaturan',ATUR]];
+ return grup.map(([ikon,nama,kunci])=>{const isi=kunci.map(k=>menu.find(x=>x[0]===k)).filter(Boolean);
+  return isi.length?`<h3 class="ubin-grup">${ikon} ${nama}</h3>`+isi.map(([m,l])=>`<button data-p="${m}">${ico(m)}${PENDEK[m]||l}</button>`).join(''):''}).join('');
+}
 function susunMenu(p){
  const menu=MENU[user.role],tombol=([k,v])=>`<button data-p="${k}" class="${k===p?'on':''}">${ico(k)}${v}</button>`;
  const dikenal=[...GRUP.flatMap(g=>g[2]),...ATUR];
@@ -6592,7 +6648,7 @@ function hias(){
  if(tabs.dataset.k!==k){tabs.dataset.k=k;tabs.innerHTML=MENU[user.role].slice(0,4).map(([m,l])=>`<button data-p="${m}" class="${m===page?'on':''}">${ico(m)}${PENDEK[m]||l}</button>`).join('')+'<button>☰<span>Lainnya</span></button>'}
  const h=$('#view>h1');
  if(h&&!h.dataset.hias){h.dataset.hias=1;
-  if(page==='beranda'){h.className='hero';pingatRutin(h);pingatAjuan(h);h.insertAdjacentHTML('afterend','<div class="tiles">'+MENU[user.role].slice(1).map(([m,l])=>`<button data-p="${m}">${ico(m)}${PENDEK[m]||l}</button>`).join('')+'</div>');h.insertAdjacentHTML('afterend',`<p class="am-ket"><b>${esc(NAMA_SEKOLAH)}</b><br>Tahun Ajaran ${esc(TA)} · Semester ${esc(SMT)}${TUGASKU.length?'<br>Tugas tambahan: '+esc(TUGASKU.join(', ')):''}</p>`)}}
+  if(page==='beranda'){h.className='hero';pingatRutin(h);pingatAjuan(h);h.insertAdjacentHTML('afterend','<div class="tiles">'+ubinGrup()+'</div>');h.insertAdjacentHTML('afterend',`<p class="am-ket"><b>${esc(NAMA_SEKOLAH)}</b><br>Tahun Ajaran ${esc(TA)} · Semester ${esc(SMT)}${TUGASKU.length?'<br>Tugas tambahan: '+esc(TUGASKU.join(', ')):''}</p>`)}}
  $('#view').querySelectorAll('table').forEach(rapikan);
  const n=$('#tb')&&$('#tb').querySelectorAll('.sw,.ab,tbody tr:not(.grup) td:not(.kosong):first-child').length;
  if(h&&$('#tb')&&page!=='jadwal'&&page!=='pengumuman'&&page!=='ptk'){let k=h.querySelector('small');if(!k)h.append(k=document.createElement('small'));if(k.textContent!==n+' data')k.textContent=n+' data'}
