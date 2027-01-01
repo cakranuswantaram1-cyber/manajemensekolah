@@ -4417,7 +4417,7 @@ async function portalSiswa(u,dariOperator){
   el.querySelectorAll('[data-baca]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await db.set('pip_notif',b.dataset.baca,{dibaca:true,dibacaPada:new Date().toISOString()});const n=pipN.find(n=>n.id===b.dataset.baca);if(n)n.dibaca=true;gambar()}catch(e){b.disabled=false;alert('Gagal menyimpan: '+e.message)}});
   el.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{pipTh=b.dataset.th;gambar()});
   el.querySelectorAll('[data-hari]').forEach(b=>b.onclick=()=>{hari=b.dataset.hari;gambar()});
-  $('#ps-keluar').onclick=async()=>{chBerhenti();clearInterval(mjTimer);if(dariOperator){el.remove();$('#app').hidden=false;return menuAkunSiswa()}await db.logout();location.reload()};
+  $('#ps-keluar').onclick=async()=>{chBerhenti();clearInterval(mjTimer);if(dariOperator){el.remove();$('#app').hidden=false;return page==='akun'?akun():menuAkunSiswa()}await db.logout();location.reload()};
   if(hal==='jadwal'){jadwalKini();mjTimer=setInterval(jadwalKini,15000)}
   chGambar=hal==='chat'?()=>{const w=$('#ch-daftar');if(w)chDaftar(w,kg.map(g=>{const mp=[...new Set((jad||[]).filter(j=>j.kelas===x.kelas&&samaNama(j.pengajar,g.nama)).map(j=>j.mapel))];return{nama:g.nama,sub:g.peran==='kepsek'?'Kepala Sekolah':mp.join(', ')||'Guru',guru:g.id,siswaId:sid,utama:true}}),$('#ch-cari').value)}:null;
   if($('#ch-cari'))$('#ch-cari').oninput=()=>chGambar?.();
@@ -4454,14 +4454,14 @@ async function buatID(id,pass){
 async function gantiSandi(x){
  const id=idLogin(x.email),pass=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
  const baru=await buatID(id,pass);
- await db.set('users',baru.uid,{nama:x.nama,email:baru.email,role:x.role,pid:x.pid||x.id,...(x.siswaId?{siswaId:x.siswaId}:{}),...(x.siswaId||x.role==='guru'?{sandi:pass}:{}),...(db.demo?{pass}:{})});
+ await db.set('users',baru.uid,{nama:x.nama,email:baru.email,role:x.role,pid:x.pid||x.id,...(x.siswaId?{siswaId:x.siswaId}:{}),sandi:pass,...(db.demo?{pass}:{})});
  await db.del('users',x.id);
  return{id,pass};
 }
 async function resetSandi(x){
  const {id,pass}=await gantiSandi(x);
  await (page==='akunsiswa'?menuAkunSiswa():akun());
- const d=$('#dlg');d.innerHTML=`<h1>Sandi baru</h1><p>${esc(x.nama)} (${esc(ROLE[x.role])})</p><p>Login: <b>${esc(id)}</b></p><p class="sandi">${pass}</p><p class="ket">Catat atau kirim sekarang. ${x.role==='guru'?'Bisa dilihat lagi di Akun Pengguna.':'Sandi ini tidak ditampilkan lagi.'}</p><button id="batal">Selesai</button>`;
+ const d=$('#dlg');d.innerHTML=`<h1>Sandi baru</h1><p>${esc(x.nama)} (${esc(ROLE[x.role])})</p><p>Login: <b>${esc(id)}</b></p><p class="sandi">${pass}</p><p class="ket">Catat atau kirim sekarang. Bisa dilihat lagi di Akun Pengguna.</p><button id="batal">Selesai</button>`;
  d.showModal();$('#batal').onclick=()=>d.close();
 }
 if(db.demo&&!store.getItem('ms_users'))for(const r of all)await db.set('users','demo-'+r,{nama:ROLE[r]+' Demo',email:r+'@sekolah.id',pass:'123456',role:r});
@@ -4496,7 +4496,7 @@ async function akunForm(role,g){
    if((await db.list('users')).some(x=>x.email===em||(id&&idLogin(x.email)===id)))throw Error('Email / NIP / PEG ID sudah dipakai.');
    if((await db.list('users')).some(x=>kunciAkun(x)===kunciAkun({nama:o.nama,role:r})))throw Error(`${o.nama} sudah punya akun ${ROLE[r]}. Pakai Reset sandi di Akun Pengguna.`);
    const {uid,email:alamat}=id?await buatID(id,pass):{uid:await db.buat(em,pass),email:em};
-   await db.set('users',uid,{nama:o.nama,email:alamat,role:r,...(r==='guru'?{sandi:pass}:{}),...(db.demo?{pass}:{})});
+   await db.set('users',uid,{nama:o.nama,email:alamat,role:r,sandi:pass,...(db.demo?{pass}:{})});
    if(r==='guru'){delete o.role;await db.set('guru',g?.id||uid,{...o,email:namaLogin(em),akunId:uid})}
    d.close();go(page)
   }catch(er){btn.disabled=false;alert('Gagal: '+(er.code==='auth/email-already-in-use'?'Email / NIP / PEG ID ini sudah terdaftar. Pakai yang lain.':er.message))}};
@@ -4532,8 +4532,8 @@ async function akun(){
  const IKON={Guru:'🧑‍🏫',Siswa:'🎒','Kepala Sekolah':'🎓',Tendik:'🗂️'},daftar=u.map(x=>({x,g:golongan(x)}));
  const inisial=n=>String(n||'?').replace(/^(Hj?|Drs?|Dra)\.\s*/i,'').split(',')[0].split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
  const kartu=({x,g},i)=>`<details class="ak-k" data-g="${g}" data-q="${esc((x.nama+' '+namaLogin(x.email)).toLowerCase())}" style="--i:${Math.min(i,10)}"><summary><i>${esc(inisial(x.nama))}</i><span><b>${esc(x.nama)}</b><small>${esc(namaLogin(x.email))}</small></span><em>${dobel.has(kunciAkun(x))?'Ganda':g}</em></summary>
- <div class="ak-rinci"><p>Peran: <b>${esc(ROLE[x.role])}</b></p>${x.role==='guru'?`<p>Sandi: ${x.sandi?`<button type="button" class="s" data-lihat="${esc(x.sandi)}">Lihat</button>`:'Belum tersimpan'}</p>`:''}
- <div class="ak-aksi">${(x.pid||x.id)===user.uid?'<p>Ini akun Anda.</p>':`${x.role==='guru'?`<button type="button" data-l="${esc(x.id)}">Masuk akun</button>`:''}<button type="button" class="s" data-r="${esc(x.id)}">${idLogin(x.email)?'Reset sandi':db.demo?'Ganti sandi':'Kirim reset sandi'}</button><button type="button" class="d" data-x="${esc(x.id)}">Cabut akses</button>`}</div></div></details>`;
+ <div class="ak-rinci"><p>Peran: <b>${esc(ROLE[x.role])}</b></p><p>Sandi: ${x.sandi?`<button type="button" class="s" data-lihat="${esc(x.sandi)}">Lihat</button>`:idLogin(x.email)?'Belum tersimpan, tekan Reset sandi':'Akun email, sandi tidak bisa dilihat'}</p>
+ <div class="ak-aksi">${(x.pid||x.id)===user.uid?'<p>Ini akun Anda.</p>':`<button type="button" data-l="${esc(x.id)}">Masuk akun</button><button type="button" class="s" data-r="${esc(x.id)}">${idLogin(x.email)?'Reset sandi':db.demo?'Ganti sandi':'Kirim reset sandi'}</button><button type="button" class="d" data-x="${esc(x.id)}">Cabut akses</button>`}</div></div></details>`;
  $('#view').innerHTML=`<div class="ak"><h1>Akun Pengguna</h1>
  <div class="ak-hero"><b id="ak-total">0</b><span>akun terdaftar<small>Kelola akses guru, siswa, pimpinan, dan tendik</small></span></div>
  <div class="ak-cari"><input id="akq" type="search" aria-label="Cari akun" placeholder="Cari nama atau nomor login" autocomplete="off"></div>
@@ -4553,7 +4553,7 @@ async function akun(){
  $('#view').querySelectorAll('[data-r],[data-x],[data-l]').forEach(b=>b.onclick=async()=>{const x=u.find(y=>y.id===(b.dataset.r||b.dataset.x||b.dataset.l));if(b.dataset.l)return lihatAkun(x);try{
   if(b.dataset.x){if(confirm('Cabut akses '+x.nama+'?')){await db.del('users',x.id);akun()}}
   else if(idLogin(x.email)){if(confirm('Buat sandi baru untuk '+x.nama+'? Sandi lama tidak berlaku lagi.')){b.disabled=true;await resetSandi(x)}}
-  else if(db.demo){const n=prompt('Kata sandi baru (min. 6)');if(n?.length>=6){await db.set('users',x.id,{pass:n,...(x.role==='guru'?{sandi:n}:{})});alert('Sandi diganti.')}}
+  else if(db.demo){const n=prompt('Kata sandi baru (min. 6)');if(n?.length>=6){await db.set('users',x.id,{pass:n,sandi:n});alert('Sandi diganti.');akun()}}
   else{await db.reset(x.email);if(x.sandi)await db.set('users',x.id,{sandi:''});alert('Email reset dikirim.')}}catch(e){b.disabled=false;alert('Gagal: '+e.message)}});
 }
 
@@ -5919,10 +5919,10 @@ async function muatIdentitas(){
 async function identitas(){
  refresh=null;await muatIdentitas();
  const y=+taAm(today()).slice(0,4),pil=[...new Set([TA,...[-2,-1,0,1,2].map(i=>(y+i)+'/'+(y+i+1))])].sort();
- $('#view').innerHTML=`<h1>Identitas Sekolah</h1><div class="am-petugas"><label>Nama sekolah<input id="id-nama" value="${esc(NAMA_SEKOLAH)}" maxlength="80"></label><label>Alamat madrasah<input id="id-alamat" value="${esc(window.DOK_KOP?.alamat||'')}" maxlength="160"></label><label>Kontak (telepon / email)<input id="id-kontak" value="${esc(window.DOK_KOP?.kontak||'')}" maxlength="120"></label><label>Logo untuk kop (kosongkan jika tidak diganti)<input id="id-logo" type="file" accept="image/*"></label><label>Tahun ajaran<select id="id-ta">${pil.map(v=>`<option ${v===TA?'selected':''}>${esc(v)}</option>`).join('')}</select></label><label>Semester<select id="id-smt">${['Ganjil','Genap'].map(v=>`<option ${v===SMT?'selected':''}>${v}</option>`).join('')}</select></label><button id="id-simpan">Simpan</button></div>`;
+ $('#view').innerHTML=`<h1>Identitas Sekolah</h1><div class="am-petugas"><label>Yayasan (baris paling atas kop)<input id="id-yayasan" value="${esc(window.DOK_KOP?.yayasan||'')}" maxlength="90"></label><label>Nama sekolah<input id="id-nama" value="${esc(NAMA_SEKOLAH)}" maxlength="80"></label><label>NSM / NPSN / Akreditasi<input id="id-nomor" value="${esc(window.DOK_KOP?.nomor||'')}" maxlength="120"></label><label>Alamat madrasah<input id="id-alamat" value="${esc(window.DOK_KOP?.alamat||'')}" maxlength="160"></label><label>Kontak (telepon / email)<input id="id-kontak" value="${esc(window.DOK_KOP?.kontak||'')}" maxlength="120"></label><label>Logo untuk kop (kosongkan jika tidak diganti)<input id="id-logo" type="file" accept="image/*"></label><label>Tahun ajaran<select id="id-ta">${pil.map(v=>`<option ${v===TA?'selected':''}>${esc(v)}</option>`).join('')}</select></label><label>Semester<select id="id-smt">${['Ganjil','Genap'].map(v=>`<option ${v===SMT?'selected':''}>${v}</option>`).join('')}</select></label><button id="id-simpan">Simpan</button></div>`;
  $('#id-simpan').onclick=async()=>{const nama=$('#id-nama').value.trim();if(!nama)return alert('Nama sekolah belum diisi.');
   try{let logo=window.DOK_KOP?.logo||'';const f=$('#id-logo').files[0];if(f){const g=await createImageBitmap(f),k=Math.min(1,300/Math.max(g.width,g.height)),c=document.createElement('canvas');c.width=g.width*k;c.height=g.height*k;c.getContext('2d').drawImage(g,0,0,c.width,c.height);logo=c.toDataURL('image/png')}
-  await db.set('pengaturan','identitas',{nama,ta:$('#id-ta').value,semester:$('#id-smt').value,alamat:$('#id-alamat').value.trim(),kontak:$('#id-kontak').value.trim(),logo});await go('identitas');alert('Identitas sekolah disimpan.')}catch(e){alert('Gagal menyimpan: '+e.message)}};
+  await db.set('pengaturan','identitas',{nama,ta:$('#id-ta').value,semester:$('#id-smt').value,alamat:$('#id-alamat').value.trim(),kontak:$('#id-kontak').value.trim(),yayasan:$('#id-yayasan').value.trim(),nomor:$('#id-nomor').value.trim(),logo});await go('identitas');alert('Identitas sekolah disimpan.')}catch(e){alert('Gagal menyimpan: '+e.message)}};
 }
 /* ===== KELAS, KENAIKAN & ALUMNI (operator) ===== */
 const knPilih=new Map();
@@ -6780,7 +6780,7 @@ function kanvasJadwal(l,H,milik,judul){
 /* PDF A4 mendatar, satu gambar per halaman, tanpa pustaka tambahan */
 /* ===== bingkai dokumen standar: A4, margin aman, footer ===== */
 function dok_setKop(x){
- const K=window.DOK_KOP={nama:x?.nama||'',alamat:x?.alamat||'',kontak:x?.kontak||'',logo:x?.logo||'',img:null};
+ const K=window.DOK_KOP={nama:x?.nama||'',alamat:x?.alamat||'',kontak:x?.kontak||'',logo:x?.logo||'',yayasan:x?.yayasan??'YAYASAN PENDIDIKAN ISLAM WILAYATULLAH',nomor:x?.nomor??'NSM. 111232090118   NPSN. 60708693   Terakreditasi BAN-PDM “B”',img:null};
  const sumber=K.logo; /* kop hanya memakai logo madrasah dari Identitas Sekolah */
  if(sumber){const g=new Image();g.onload=()=>K.img=g;g.src=sumber}}
 /* gaya tabel & tanda tangan bersama semua dokumen */
@@ -6796,14 +6796,18 @@ function dok_bingkai(src,i=0,jml=1){
  const datar=src.width>src.height,k=Math.max(1,Math.round(src.width/(datar?1754:1240))),W=(datar?1754:1240)*k,H=(datar?1240:1754)*k;
  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.imageSmoothingQuality='high';
- const K=window.DOK_KOP?.nama?window.DOK_KOP:null,m=40*k,atas=(K?196:44)*k,bawah=84*k,s=Math.min((W-2*m)/src.width,(H-atas-bawah)/src.height),w=src.width*s,h=src.height*s;
+ const K=window.DOK_KOP?.nama?window.DOK_KOP:null,m=40*k,atas=(K?192+(K.yayasan?30:0)+(K.nomor?30:0):44)*k,bawah=84*k,s=Math.min((W-2*m)/src.width,(H-atas-bawah)/src.height),w=src.width*s,h=src.height*s;
  g.drawImage(src,(W-w)/2,atas,w,h);
  if(K){g.textAlign='center';g.textBaseline='alphabetic';
   if(K.img){const r=Math.min(124*k/K.img.width,124*k/K.img.height);g.drawImage(K.img,m,36*k,K.img.width*r,K.img.height*r)}
   const lebar=W-2*(m+140*k),tulis=(t,y,f,w)=>{g.font=f;g.fillStyle=w;g.fillText(t,W/2,y*k,lebar)};
-  tulis(K.nama.toUpperCase(),82,`800 ${38*k}px sans-serif`,'#0f4d35');
-  tulis(K.alamat,118,`${22*k}px sans-serif`,'#222');tulis(K.kontak,148,`${20*k}px sans-serif`,'#222');
-  g.fillStyle='#0f4d35';g.fillRect(m,170*k,W-2*m,5*k);g.fillStyle='#c49a3a';g.fillRect(m,179*k,W-2*m,2*k)}
+  const F='"Times New Roman",Tinos,serif';let y=52;
+  const baris=(t,jarak,f,w)=>{if(!t)return;y+=jarak;tulis(t,y,f,w)};
+  baris(K.yayasan,18,`${24*k}px ${F}`,'#111');
+  baris(K.nama.toUpperCase(),40,`700 ${40*k}px ${F}`,'#0f4d35');
+  baris(K.nomor,32,`700 ${21*k}px ${F}`,'#111');
+  baris(K.alamat,30,`${21*k}px ${F}`,'#222');baris(K.kontak,28,`${20*k}px ${F}`,'#222');
+  y=atas/k-26;g.fillStyle='#0f4d35';g.fillRect(m,y*k,W-2*m,5*k);g.fillStyle='#c49a3a';g.fillRect(m,(y+9)*k,W-2*m,2*k)}
  g.fillStyle='#0f4d35';g.fillRect(0,0,W,12*k);g.fillStyle='#c49a3a';g.fillRect(0,12*k,W,4*k);g.fillRect(m,H-66*k,W-2*m,2*k);
  g.fillStyle='#333';g.font=`${19*k}px sans-serif`;g.textBaseline='alphabetic';
  let nama=K?.nama||'';if(!nama)try{nama=localStorage.getItem('ms_kop')||''}catch{}
@@ -7377,8 +7381,9 @@ function pakai(u){
 }
 async function lihatAkun(x){
  if(user.role!=='operator'||!x)return;
- if(x.role!=='guru')return alert('Hanya akun berperan Guru yang bisa dimasuki.');
- asli=user;pakai({uid:x.pid||x.id,nama:x.nama,role:'guru',tiru:true});
+ if(user.tiru)return;
+ if(x.role==='siswa')return portalSiswa({nama:x.nama,role:'siswa',siswaId:x.siswaId},true);
+ asli=user;pakai({uid:x.pid||x.id,nama:x.nama,role:x.role,tiru:true});
 }
 $('#tiru button').onclick=()=>{const u=asli;asli=null;pakai(u)};
 
