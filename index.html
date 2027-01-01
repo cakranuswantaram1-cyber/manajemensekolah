@@ -595,6 +595,28 @@ header #kembali{width:auto;flex:none;white-space:nowrap;margin:0 auto 0 8px;padd
 @keyframes dunaik{from{opacity:0;transform:translateY(16px)}}@keyframes dupop{from{opacity:0;transform:scale(.5)}}@keyframes dudenyut{50%{box-shadow:0 0 0 6px #c6282833}}
 @media(prefers-reduced-motion:reduce){.du2 *{animation:none!important;transition:none!important}}
 </style>
+<style id="akun-pisah">
+.ak{color:#14211c}.ak small{display:block}.ak h2{font-size:15px;margin:20px 0 10px}
+.ak-hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;padding:22px 20px 44px;border-radius:26px;color:#fff;background:linear-gradient(130deg,#04261b,#0f6b4f 60%,#1f9d75)}
+.ak-hero::after{content:'';position:absolute;right:-50px;top:-70px;width:170px;height:170px;border-radius:50%;border:24px solid #f3d27a33}
+.ak-hero b{font-size:48px;line-height:1;color:#f3d27a}.ak-hero span{font-weight:800;font-size:17px}.ak-hero small{font-weight:500;font-size:12px;color:#cfe8dd}
+.ak-cari{position:relative;margin:-26px 12px 14px}.ak #akq{width:100%;box-sizing:border-box;margin:0;padding:15px 18px;border-radius:18px;font-size:15px;background:#fff;color:#14211c;border:1px solid #d6e5de;box-shadow:0 16px 28px -18px #04261b}
+.ak-tab{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ak .ak-tab button{min-width:0;margin:0;padding:12px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:18px;background:#fff;color:#14211c;border:1px solid #e0eae5;transition:transform .25s,background .25s,box-shadow .25s}
+.ak-tab i{font-style:normal;font-size:22px}.ak-tab b{font-size:19px}.ak-tab small{font-size:11px;font-weight:700}
+.ak .ak-tab button[aria-pressed=true]{background:linear-gradient(160deg,#0b4d39,#17906c);color:#fff;transform:translateY(-4px);box-shadow:0 14px 20px -12px #0b4d39}
+.ak>.ak-aksi{margin-top:16px}.ak-aksi{display:flex;flex-wrap:wrap;gap:8px}.ak .ak-aksi button{flex:1 1 40%;margin:0;border-radius:14px}
+.ak-k{background:#fff;border:1px solid #e0eae5;border-radius:18px;margin-bottom:10px;box-shadow:0 12px 22px -20px #0b4d39;animation:akmasuk .4s calc(var(--i)*45ms) backwards}.ak-k[hidden]{display:none}
+.ak-k summary{display:flex;align-items:center;gap:12px;padding:13px;cursor:pointer;list-style:none}.ak-k summary::-webkit-details-marker{display:none}
+.ak-k summary>i{flex:none;width:46px;height:46px;border-radius:16px;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;background:linear-gradient(135deg,#0b4d39,#1a9b74)}
+.ak-k[data-g=Siswa] summary>i{background:linear-gradient(135deg,#1d4ed8,#4f8cf7)}.ak-k[data-g="Kepala Sekolah"] summary>i{background:linear-gradient(135deg,#8a5a06,#d39a2a)}.ak-k[data-g=Tendik] summary>i{background:linear-gradient(135deg,#5b35a8,#8f68d6)}
+.ak-k summary span{flex:1;min-width:0;overflow-wrap:anywhere}.ak-k summary b{display:block}.ak-k summary small{color:#5d7068;font-size:12px}
+.ak-k em{font-style:normal;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:#eef4f1;color:#0b4d39;text-align:center}
+.ak-k[open]{border-color:#17906c}.ak-rinci{padding:0 14px 14px;border-top:1px solid #eef3f0;animation:akmasuk .25s}
+.ak-kosong{text-align:center;color:#5d7068}.ak :focus-visible{outline:3px solid #c79a3b;outline-offset:2px}
+@keyframes akmasuk{from{opacity:0;transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){.ak *{animation:none!important;transition:none!important}}
+</style>
 <script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -4499,10 +4521,32 @@ function hapusGanda({guru,grup}){
    d.close();await akun();alert(n+' akun ganda dihapus.')}
   catch(er){e.target.disabled=false;alert('Gagal: '+er.message)}};
 }
+let akTab='Guru';
 async function akun(){
  refresh=akun;const u=(await db.list('users')).sort((a,b)=>String(a.nama).localeCompare(String(b.nama))||String(a.role).localeCompare(String(b.role)));
  const ganda=await cariGanda(u),jml=ganda.grup.reduce((a,g)=>a+g.buang.length,0),dobel=new Set(ganda.grup.map(g=>kunciAkun(g.simpan)));
- $('#view').innerHTML=`<h1>Akun Pengguna</h1><div class="bar"><button id="ag">+ Guru baru</button><button class="s" id="al">+ Akun lain</button>${jml?`<button class="d" id="hg">Hapus ${jml} akun ganda</button>`:''}</div>`+table(['Nama','Login','Peran','Sandi','Aksi'],u.map(x=>`<tr><td>${esc(x.nama)}${dobel.has(kunciAkun(x))?' (ganda)':''}</td><td>${esc(namaLogin(x.email))}</td><td>${esc(ROLE[x.role])}</td><td>${x.role!=='guru'?'-':x.sandi?`<button class="s" data-lihat="${esc(x.sandi)}">Lihat</button>`:'Belum tersimpan'}</td><td>${(x.pid||x.id)===user.uid?'Akun Anda':`${x.role==='guru'?`<button class="s" data-l="${esc(x.id)}">Masuk akun</button> `:''}<button class="s" data-r="${esc(x.id)}">${idLogin(x.email)?'Reset sandi':db.demo?'Ganti sandi':'Kirim reset sandi'}</button> <button class="d" data-x="${esc(x.id)}">Cabut akses</button>`}</td></tr>`));
+ const dg=await db.list('guru');
+ const golongan=x=>{if(x.role==='siswa')return'Siswa';if(x.role==='kepsek')return'Kepala Sekolah';if(x.role!=='guru')return'Tendik';
+  const g=dg.find(g=>g.akunId&&(g.akunId===x.id||g.akunId===x.pid))||dg.find(g=>samaNama(g.nama,x.nama));return g?.mapel==='Kepala Madrasah'?'Kepala Sekolah':g?.mapel==='Staf'?'Tendik':'Guru'};
+ const GOL=['Guru','Siswa','Kepala Sekolah','Tendik'];
+ const IKON={Guru:'🧑‍🏫',Siswa:'🎒','Kepala Sekolah':'🎓',Tendik:'🗂️'},daftar=u.map(x=>({x,g:golongan(x)}));
+ const inisial=n=>String(n||'?').replace(/^(Hj?|Drs?|Dra)\.\s*/i,'').split(',')[0].split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+ const kartu=({x,g},i)=>`<details class="ak-k" data-g="${g}" data-q="${esc((x.nama+' '+namaLogin(x.email)).toLowerCase())}" style="--i:${Math.min(i,10)}"><summary><i>${esc(inisial(x.nama))}</i><span><b>${esc(x.nama)}</b><small>${esc(namaLogin(x.email))}</small></span><em>${dobel.has(kunciAkun(x))?'Ganda':g}</em></summary>
+ <div class="ak-rinci"><p>Peran: <b>${esc(ROLE[x.role])}</b></p>${x.role==='guru'?`<p>Sandi: ${x.sandi?`<button type="button" class="s" data-lihat="${esc(x.sandi)}">Lihat</button>`:'Belum tersimpan'}</p>`:''}
+ <div class="ak-aksi">${(x.pid||x.id)===user.uid?'<p>Ini akun Anda.</p>':`${x.role==='guru'?`<button type="button" data-l="${esc(x.id)}">Masuk akun</button>`:''}<button type="button" class="s" data-r="${esc(x.id)}">${idLogin(x.email)?'Reset sandi':db.demo?'Ganti sandi':'Kirim reset sandi'}</button><button type="button" class="d" data-x="${esc(x.id)}">Cabut akses</button>`}</div></div></details>`;
+ $('#view').innerHTML=`<div class="ak"><h1>Akun Pengguna</h1>
+ <div class="ak-hero"><b id="ak-total">0</b><span>akun terdaftar<small>Kelola akses guru, siswa, pimpinan, dan tendik</small></span></div>
+ <div class="ak-cari"><input id="akq" type="search" aria-label="Cari akun" placeholder="Cari nama atau nomor login" autocomplete="off"></div>
+ <div class="ak-tab">${GOL.map(k=>`<button type="button" data-g="${k}" aria-pressed="${k===akTab}"><i aria-hidden="true">${IKON[k]}</i><b>${daftar.filter(d=>d.g===k).length}</b><small>${k==='Kepala Sekolah'?'Kepsek':k}</small></button>`).join('')}</div>
+ <div class="ak-aksi"><button type="button" id="ag">+ Guru baru</button><button type="button" class="s" id="al">+ Akun lain</button>${jml?`<button type="button" class="d" id="hg">Hapus ${jml} akun ganda</button>`:''}</div>
+ <h2 id="ak-judul" aria-live="polite"></h2><div class="ak-daftar">${daftar.map(kartu).join('')}</div><p class="ak-kosong" hidden>Tidak ada akun yang cocok. Periksa ejaan nama atau nomornya.</p></div>`;
+ const saring=()=>{const q=$('#akq').value.trim().toLowerCase();let n=0;
+  $('#view').querySelectorAll('.ak-k').forEach(k=>{const ada=q?k.dataset.q.includes(q):k.dataset.g===akTab;k.hidden=!ada;if(ada)k.style.setProperty('--i',Math.min(n++,10))});
+  $('#ak-judul').textContent=q?n+' hasil di semua kelompok':'Akun '+akTab;$('.ak-kosong').hidden=n>0;
+  $('#view').querySelectorAll('.ak-tab button').forEach(o=>o.setAttribute('aria-pressed',!q&&o.dataset.g===akTab))};
+ $('#akq').oninput=saring;
+ $('#view').querySelectorAll('.ak-tab button').forEach(b=>b.onclick=()=>{akTab=b.dataset.g;$('#akq').value='';saring()});saring();
+ const angka=$('#ak-total'),mulai=performance.now(),hitung=t=>{const k=Math.max(0,Math.min(1,(t-mulai)/700));angka.textContent=Math.round(u.length*k);if(k<1)requestAnimationFrame(hitung)};requestAnimationFrame(hitung);
  $('#view').querySelectorAll('[data-lihat]').forEach(b=>b.onclick=()=>b.textContent=b.textContent==='Lihat'?b.dataset.lihat:'Lihat');
  if($('#hg'))$('#hg').onclick=()=>hapusGanda(ganda);
  $('#ag').onclick=()=>akunForm('guru');$('#al').onclick=()=>akunForm();
