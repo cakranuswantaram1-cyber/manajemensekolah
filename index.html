@@ -362,6 +362,19 @@ tbody tr:nth-child(4n+1) td.judul::before{background:#dcf3e8;color:#0b5c43}tbody
 @media(prefers-reduced-motion:no-preference){.was-hero,.was-ring .lebar{animation:wasGerak 9s ease infinite}.was-item,.was-ring>div:not(.lebar),.was-angka>div{animation:wasNaik .5s ease both;animation-delay:calc(var(--i,0)*45ms)}.was-donat{animation:wasPutar .8s ease both}.was-kosong span{animation:wasNaik 1.4s ease infinite alternate}}
 @keyframes wasGerak{50%{background-position:100% 50%}}@keyframes wasNaik{from{opacity:0;transform:translateY(16px)}}@keyframes wasPutar{from{opacity:0;transform:rotate(-180deg) scale(.6)}}
 .was-baris{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) auto;gap:6px;align-items:center;margin:6px 0}.was-baris input{min-width:0}
+.wh{color:#fff;border-radius:22px;padding:16px;margin:12px 0;background:linear-gradient(125deg,var(--a),var(--b),var(--a));background-size:250% 250%;box-shadow:0 12px 28px #0003;position:relative;overflow:hidden}
+.wh:before,.wh:after{content:"";position:absolute;border-radius:50%;background:#ffffff1f;width:150px;height:150px;right:-40px;top:-50px}.wh:after{width:90px;height:90px;left:-30px;top:auto;bottom:-30px}.wh>*{position:relative;z-index:1}
+.wh h3:before,.wh h3:after,.wt h4:before,.wt h4:after{display:none!important}.wh h3{padding:0;margin:2px 0;font-size:22px;color:#fff}.wh-atas{display:flex;gap:12px;align-items:center}.wh-ikon{font-size:34px;width:60px;height:60px;border-radius:18px;background:#ffffff2e;display:grid;place-items:center;flex:none}
+.wh-jam{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 8px;text-align:center}.wh-jam>div{background:#00000033;border-radius:14px;padding:8px}.wh-jam b{display:block;font-size:32px;font-variant-numeric:tabular-nums}
+.wh-bar{height:6px;border-radius:9px;background:#fff3;overflow:hidden}.wh-bar u{display:block;height:100%;background:#fff}
+.wt-chip{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.wt-chip span{background:var(--soft);border-radius:99px;padding:4px 10px;font-size:13px}.wh .wt-chip span{background:#ffffff2b}
+.wt-orang{display:flex;align-items:center;margin:8px 0}.wt-orang i{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--a),var(--b));border:2px solid #fff;margin-right:-8px}.wt-orang span{margin-left:16px}.wt-orang small{display:block;opacity:.75}
+.wt{display:flex;margin:14px 0;border-radius:20px;overflow:hidden;background:#fff;border:1px solid var(--l);box-shadow:0 8px 20px #00000014}
+.wt-tgl{flex:none;width:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;background:linear-gradient(160deg,var(--a),var(--b));border-right:3px dashed #fff}.wt-tgl b{font-size:30px;line-height:1.1}
+.wt-isi{flex:1;min-width:0;padding:14px;position:relative}.wt-isi h4{margin:0 44px 2px 0;font-size:17px}.wt-ikon{position:absolute;right:12px;top:10px;font-size:30px}
+.wt-isi em{display:inline-block;font-style:normal;font-weight:700;font-size:13px;color:#fff;border-radius:99px;padding:5px 12px;background:linear-gradient(90deg,var(--a),var(--b))}.wt-batal{opacity:.65}.wt-batal h4{text-decoration:line-through}.wt-batal em{background:var(--r)}
+@media(prefers-reduced-motion:no-preference){.wh{animation:wasGerak 7s ease infinite,wasNaik .6s ease both}.wh:before,.wh:after,.wh-ikon,.wt-ikon{animation:wasApung 3s ease-in-out infinite alternate}.wt{animation:wasNaik .5s ease both;animation-delay:calc(var(--i)*70ms)}}
+@keyframes wasApung{to{transform:translateY(-8px) rotate(8deg)}}
 </style><style>
 @property --skp{syntax:'<number>';inherits:false;initial-value:0}
 .sk-hero{display:flex;gap:18px;align-items:center;padding:20px;margin:12px 0;border-radius:24px;background:linear-gradient(135deg,#0b4a37,#138a68);color:#fff;box-shadow:0 10px 24px #0b4a3740;animation:skNaik .5s both}
@@ -4429,6 +4442,7 @@ async function portalSiswa(u,dariOperator){
  const berita=n=>daftar(info&&info.filter(d=>d.sasaran===UNTUK_SEMUA&&!d.selesai).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).slice(0,n),d=>`<b>${esc(d.judul)}</b><small>${esc(tglID(d.tanggal))}</small>${esc(d.isi)}`,'Belum ada pengumuman.');
  const isi={
   beranda:()=>`<div style="${mjGaya}"><small>Assalamu’alaikum,</small><h2 style="margin:2px 0">${esc(x.nama)}</h2><small>Kelas ${esc(x.kelas)}</small></div>
+   ${(u=>wasHitung(u,'Pengawas',u?.nama||[]))(wasDepan(ujianku))}
    <div style="${mjGaya}"><b>⏱ Pelajaran saat ini</b><div id="ps-jam"></div></div>
    <div class="tiles">${Object.keys(PS_MENU).slice(1).filter(m=>m!=='chat'||!dariOperator).map(m=>`<button data-ps="${m}">${ico(m)}${PS_MENU[m]}</button>`).join('')}</div>
    ${tbBeranda(tb)}<h3>Tugas &amp; materi terbaru</h3>${tgDaftar(tugas,3)}<h3>Kehadiranku</h3>${rekap()}<h3>Pengumuman terbaru</h3>${berita(2)}`,
@@ -5587,8 +5601,8 @@ function wasGambar(){if(user.role!=='guru')return;const v=$('#view'),aktif=wasDa
  const d=new Date(today()+'T00:00');d.setDate(d.getDate()-(d.getDay()+6)%7);const iso=t=>`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`,senin=iso(d);d.setDate(d.getDate()+6);const minggu=iso(d);
  const semua=[...wasData].sort(wasUrut);let isi;
  if(wasTab==='kalender'){const[y,m]=wasBulan.split('-').map(Number),awal=(new Date(y,m-1,1).getDay()+6)%7,n=new Date(y,m,0).getDate();
-  isi=`<div class="bar"><button class="s" data-w="-1">‹</button><b>${new Date(y,m-1).toLocaleDateString('id-ID',{month:'long',year:'numeric'})}</b><button class="s" data-w="1">›</button></div><div class="was-kal">${['Sn','Sl','Rb','Km','Jm','Sb','Mg'].map(h=>`<small>${h}</small>`).join('')}${'<span></span>'.repeat(awal)}${Array.from({length:n},(_,i)=>{const t=`${wasBulan}-${pad(i+1)}`;return`<button class="s${aktif.some(x=>x.tanggal===t)?' ada':''}${t===wasHari?' pilih':''}" data-t="${t}">${i+1}</button>`}).join('')}</div>${semua.filter(x=>x.tanggal===wasHari).map(x=>wasKartu(x)).join('')||'<p class="ket">Pilih tanggal bertanda untuk melihat tugas.</p>'}`}
- else{const a=semua.filter(x=>!wasSelesai(x)),r=semua.filter(wasSelesai).reverse();isi=(a.map(x=>wasKartu(x)).join('')||'<p class="ket">Belum ada tugas pengawasan mendatang.</p>')+(r.length?`<h2>Riwayat</h2>${r.map(x=>wasKartu(x)).join('')}`:'')}
+  isi=`<div class="bar"><button class="s" data-w="-1">‹</button><b>${new Date(y,m-1).toLocaleDateString('id-ID',{month:'long',year:'numeric'})}</b><button class="s" data-w="1">›</button></div><div class="was-kal">${['Sn','Sl','Rb','Km','Jm','Sb','Mg'].map(h=>`<small>${h}</small>`).join('')}${'<span></span>'.repeat(awal)}${Array.from({length:n},(_,i)=>{const t=`${wasBulan}-${pad(i+1)}`;return`<button class="s${aktif.some(x=>x.tanggal===t)?' ada':''}${t===wasHari?' pilih':''}" data-t="${t}">${i+1}</button>`}).join('')}</div>${semua.filter(x=>x.tanggal===wasHari).map((x,n)=>wasTiket(x,'Pendamping',(x.nama||[]).filter((_,i)=>x.tugas[i]!==user.uid),!wasTugas(x),n)).join('')||'<p class="ket">Pilih tanggal bertanda untuk melihat tugas.</p>'}`}
+ else{const a=semua.filter(x=>!wasSelesai(x)),r=semua.filter(wasSelesai).reverse();isi=(a.map((x,n)=>wasTiket(x,'Pendamping',(x.nama||[]).filter((_,i)=>x.tugas[i]!==user.uid),!wasTugas(x),n)).join('')||'<p class="ket">Belum ada tugas pengawasan mendatang.</p>')+(r.length?`<h2>Riwayat</h2>${r.map((x,n)=>wasTiket(x,'Pendamping',(x.nama||[]).filter((_,i)=>x.tugas[i]!==user.uid),!wasTugas(x),n)).join('')}`:'')}
  const s=depan[0];
  v.innerHTML=`<h1>Jadwal Pengawasan Ujian</h1>${wasGalat?`<p class="ket">Data gagal dimuat (${esc(wasGalat)}). Hubungi operator.</p>`:''}<div class="was-ring"><div class="lebar"><small>Pengawasan berikutnya</small><b>${s?`${esc(tglID(s.tanggal))}, ${esc(s.mulai)} · Ruang ${esc(s.ruang)}`:'Belum ada'}</b></div><div><small>Total tugas</small><b>${aktif.length}</b></div><div><small>Minggu ini</small><b>${aktif.filter(x=>x.tanggal>=senin&&x.tanggal<=minggu).length}</b></div><div><small>Terlaksana</small><b>${lalu.length}</b></div></div>
  <div class="bar">${['daftar','kalender'].map(t=>`<button class="${wasTab===t?'':'s'}" data-tab="${t}">${t==='daftar'?'Daftar':'Kalender'}</button>`).join('')}</div>${isi}`;
@@ -5596,10 +5610,34 @@ function wasGambar(){if(user.role!=='guru')return;const v=$('#view'),aktif=wasDa
  v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{wasHari=b.dataset.t;wasGambar()});
  v.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const[y,m]=wasBulan.split('-').map(Number),t=new Date(y,m-1+ +b.dataset.w);wasBulan=`${t.getFullYear()}-${pad(t.getMonth()+1)}`;wasHari='';wasGambar()})}
 const wasKelas=t=>{const k=KELAS.find(k=>k===String(t).replace(/\s/g,'').toUpperCase());if(!k)throw Error('Kelas "'+t+'" tidak dikenal. Isi 1A sampai 6B.');return k};
+/* ===== kartu ujian bervisual & hitung mundur ===== */
+const wasRupa=m=>[[/mate/i,'📐','#2563b0','#38bdf8'],[/arab/i,'🕌','#7c3aed','#c084fc'],[/inggris/i,'🔤','#be185d','#fb7185'],[/indonesia|cirebon|sunda|jawa/i,'📖','#c2410c','#fbbf24'],[/akidah|fiqih|qur|ski|agama|hadis/i,'🌙','#0f766e','#34d399'],[/ipa|sains/i,'🔬','#15803d','#84cc16']].find(x=>x[0].test(m))||[0,'📝','#0b4d39','#16936c'];
+const wasAwal=x=>new Date(`${x.tanggal}T${x.mulai}`),wasAkhir=x=>new Date(`${x.tanggal}T${x.selesai}`);
+const wasSisa=x=>{const k=Date.now();if(k>=wasAkhir(x))return'Selesai';if(k>=wasAwal(x))return'Sedang berlangsung';const m=Math.ceil((wasAwal(x)-k)/6e4),h=Math.floor(m/1440),j=Math.floor(m%1440/60);return h?`${h} hari ${j} jam lagi`:j?`${j} jam ${m%60} mnt lagi`:`${m} menit lagi`};
+const wasOrang=(l,judul)=>`<div class="wt-orang">${l.length?l.map(n=>`<i>${esc(n[0]||'?')}</i>`).join(''):'<i>–</i>'}<span><small>${judul}</small>${esc(l.join(', ')||'-')}</span></div>`;
+function wasTiket(x,judul,nama,batal,i){const[,ik,a,b]=wasRupa(x.mapel),t=wasAwal(x);
+ return`<article class="wt${batal?' wt-batal':''}" style="--a:${a};--b:${b};--i:${Math.min(i,12)}"><div class="wt-tgl"><small>${t.toLocaleDateString('id-ID',{weekday:'short'})}</small><b>${t.getDate()}</b><small>${t.toLocaleDateString('id-ID',{month:'short'})}</small></div>
+ <div class="wt-isi"><span class="wt-ikon">${ik}</span><h4>${esc(x.mapel)}</h4><small>${esc(x.ujian)}</small><div class="wt-chip"><span>🕒 ${esc(x.mulai)}–${esc(x.selesai)}</span><span>🚪 Ruang ${esc(x.ruang)}</span>${x.kelas?`<span>🏫 ${esc(x.kelas)}</span>`:''}</div>${wasOrang(nama,judul)}${x.catatan?`<small>📌 ${esc(x.catatan)}</small>`:''}<em data-sisa="${esc(x.tanggal+'|'+x.mulai+'|'+x.selesai)}">${batal?'Dibatalkan':wasSisa(x)}</em></div></article>`}
+const wasDepan=l=>(l||[]).filter(x=>!x.batal&&!wasSelesai(x)).sort(wasUrut)[0];
+function wasAngkaSisa(a,z){const k=Date.now(),jalan=k>=a,d=Math.max(0,Math.floor(((jalan?z:a)-k)/1000));
+ return[[Math.floor(d/3600),'jam'],[Math.floor(d%3600/60),'menit'],[d%60,'detik']].map(([n,l])=>`<div><b>${pad(n)}</b><small>${l}</small></div>`).join('')}
+function wasHitung(x,judul,nama){if(!x)return'';const[,ik,a,b]=wasRupa(x.mapel),m=+wasAwal(x),z=+wasAkhir(x),jalan=Date.now()>=m;
+ return`<section class="wh" style="--a:${a};--b:${b}" data-m="${m}" data-z="${z}"><div class="wh-atas"><span class="wh-ikon">${ik}</span><div><small class="wh-status">${jalan?'Sedang berlangsung · sisa waktu':'Ujian dimulai dalam'}</small><h3>${esc(x.mapel)}</h3><small>${esc(x.ujian)}</small></div></div>
+ <div class="wh-jam">${wasAngkaSisa(m,z)}</div><div class="wh-bar"><u style="width:${jalan?Math.min(100,(Date.now()-m)/(z-m)*100):0}%"></u></div><div class="wt-chip"><span>📅 ${esc(tglID(x.tanggal))}</span><span>🕒 ${esc(x.mulai)}–${esc(x.selesai)}</span><span>🚪 Ruang ${esc(x.ruang)}</span></div>${wasOrang(nama,judul)}</section>`}
+function kartuUjian(){let el=$('#ujk');
+ if(page!=='beranda'||user?.role!=='guru'){el?.remove();return}
+ if(!el){el=document.createElement('div');el.id='ujk';$('#view').before(el)}
+ const x=wasDepan(wasData.filter(wasTugas)),kunci=x?x.id+':'+x.versi:'';
+ if(el.dataset.k!==kunci){el.dataset.k=kunci;el.innerHTML=x?wasHitung(x,'Pengawas',x.nama||[]):''}}
+setInterval(()=>{
+ if(typeof page!=='undefined'&&$('#ujk'))kartuUjian();
+ document.querySelectorAll('.wh').forEach(e=>{const m=+e.dataset.m,z=+e.dataset.z,k=Date.now();if(k>=z){const u=e.parentElement;e.remove();if(u?.id==='ujk')u.dataset.k='-';return}
+  e.querySelector('.wh-jam').innerHTML=wasAngkaSisa(m,z);e.querySelector('.wh-status').textContent=k>=m?'Sedang berlangsung · sisa waktu':'Ujian dimulai dalam';e.querySelector('.wh-bar u').style.width=(k>=m?(k-m)/(z-m)*100:0)+'%'});
+ document.querySelectorAll('[data-sisa]').forEach(e=>{if(e.textContent==='Dibatalkan')return;const[tanggal,mulai,selesai]=e.dataset.sisa.split('|');e.textContent=wasSisa({tanggal,mulai,selesai})})},1000);
 /* jadwal ujian untuk wali murid: hanya kelasnya sendiri */
 function wasSiswa(l){if(!l)return'<h2>Jadwal Ujian</h2><p class="ket">Jadwal ujian belum bisa dimuat.</p>';
  const a=l.filter(x=>!wasSelesai(x)).sort(wasUrut);
- return a.length?`<h2>Jadwal Ujian</h2>${a.map(x=>`<div class="was-k${x.batal?' was-b':''}">${x.batal?'<em>Dibatalkan</em>':''}<b>${esc(x.mapel)}</b><div>${esc(x.ujian)}</div><div>${esc(tglID(x.tanggal))} · ${esc(x.mulai)}–${esc(x.selesai)} · Ruang ${esc(x.ruang)}</div><div>Pengawas: ${esc((x.nama||[]).join(', '))}</div></div>`).join('')}`:''}
+ return a.length?`<h2>Jadwal Ujian</h2>${a.map((x,i)=>wasTiket({...x,kelas:''},'Pengawas',x.nama||[],x.batal,i)).join('')}`:''}
 /* bagi pengawas otomatis: pilih yang total menitnya paling sedikit & tidak bentrok */
 const wasMenit=x=>{const m=t=>{const[j,n]=t.split(':');return j*60+ +n};return m(x.selesai)-m(x.mulai)};
 function wasBagi(slot,ruang,idGuru,per,ada){
@@ -5727,7 +5765,7 @@ async function wasOperator(){const[draf,terbit,guru]=await Promise.all([db.list(
 async function go(p){
  if(p!==page)tampilBaru=new Set();
  await muatIdentitas();await muatAmal();await muatBendahara();await muatPanitia();
- page=p;setTimeout(kartuPiket,0);setTimeout(kartuMengajar,0);$('#app').classList.remove('open');dirty=false;clearInterval(timer);refresh=p==='beranda'?home:null;
+ page=p;setTimeout(kartuPiket,0);setTimeout(kartuMengajar,0);setTimeout(kartuUjian,0);$('#app').classList.remove('open');dirty=false;clearInterval(timer);refresh=p==='beranda'?home:null;
  $('#nav').innerHTML=`<b>${esc(NAMA_SEKOLAH)}</b>`+susunMenu(p)+`<button data-out>${ico('keluar')}Keluar</button>`;
  $('#view').innerHTML='Memuat…';
  try{await muatJam();await(p==='pengawasan'?pengawasan():p==='ppdb'?menuPPDB():p==='beranda'?home():p==='hadir'?hadir():p==='atur'?atur():p==='absen'?absen():p==='murid'?murid():p==='akun'?akun():p==='amal'?amal():p==='amalp'?amalPetugas():p==='kelas'?kenaikan():p==='tugas'?tugasTambahan():p==='transaksi'?bukuKas():p==='honor'?honorGuru():p==='identitas'?identitas():p==='sk'?menuSK():p==='piket'?menuPiket():MENU_BARU[p]?MENU_BARU[p]():crud(p))}
