@@ -3908,7 +3908,7 @@ function ivLembar(list){
   tulis(NAMA_SEKOLAH.toUpperCase(),X+W/2,Y+70,44,W-90,800,'#fff','center');tulis('INVENTARIS BARANG MILIK MADRASAH',X+W/2,Y+122,28,W-90,600,'#f3e3b5','center');
   tulis(x.nama.toUpperCase(),X+44,Y+236,68,650,800);tulis([x.merk,x.kategori].filter(Boolean).join(' · ')||'-',X+44,Y+318,40,650,600,'#0b4d39');
   tulis('Ruangan: '+ivRuang(x),X+44,Y+382,36,650);tulis('Tahun beli: '+(x.tahun||'-'),X+44,Y+436,36,650);
-  const q=qrcode(0,'M');q.addData(location.protocol.startsWith('http')?location.origin+location.pathname+'?brg='+encodeURIComponent(kode):kode);q.make();const m=q.getModuleCount(),u=Math.floor(330/m),qx=X+W-60-m*u,qy=Y+200;
+  const q=qrcode(0,'M');q.addData(location.protocol.startsWith('http')?location.origin+location.pathname+'?brg='+encodeURIComponent(kode):kode);q.make();const m=q.getModuleCount(),u=Math.floor(270/m),qx=X+W-70-m*u,qy=Y+194;
   g.fillStyle='#000';for(let r=0;r<m;r++)for(let k=0;k<m;k++)if(q.isDark(r,k))g.fillRect(qx+k*u,qy+r*u,u,u);
   g.fillStyle='#fdf6e3';g.fillRect(X+24,Y+500,W-48,126);g.strokeStyle='#c49a3a';g.lineWidth=4;g.strokeRect(X+24,Y+500,W-48,126);
   tulis(kode,X+W/2,Y+565,66,W-80,800,'#0b4d39','center');
