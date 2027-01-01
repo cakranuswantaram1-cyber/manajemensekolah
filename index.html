@@ -339,6 +339,28 @@ tbody tr:nth-child(4n+1) td.judul::before{background:#dcf3e8;color:#0b5c43}tbody
 @media print{.am-petugas{display:none}.am-hero{color:#000;background:none;border:1px solid #ccc}.am-grafik s i{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 /* grafik kas: jangan ikut aturan grafik batang amal */
 .am-grafik>div.kas-donat{display:grid;grid-template-columns:1fr;place-items:center;margin:14px auto;gap:0}.am-grafik>div.kas-leg{grid-template-columns:10px 1fr auto;margin-top:10px;gap:4px 8px}.am-grafik .kas-leg span{text-align:left}.am-grafik .kas-leg s{display:block;height:100%;margin:0;border-radius:9px}
+/* hitung mundur semester: gaya grafiti */
+.smt{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:14px;max-width:560px;margin:0 0 14px;padding:12px 14px;border-radius:18px;color:#fff;background:#1b1240;border:2px solid #120b2e;box-shadow:4px 4px 0 #ff3d8b}
+.smt::before{content:"";position:absolute;z-index:-1;inset:-40%;background:radial-gradient(circle at 25% 35%,#ff3d8bcc 0,transparent 20%),radial-gradient(circle at 72% 62%,#00d5ffaa 0,transparent 21%),radial-gradient(circle at 55% 28%,#b6ff3b66 0,transparent 15%)}
+.smt::after{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(#fff5 1px,transparent 1.6px) 0 0/11px 11px;-webkit-mask:linear-gradient(110deg,transparent 45%,#000);mask:linear-gradient(110deg,transparent 45%,#000)}
+.smt-angka{flex:none;text-align:center;min-width:72px;transform:rotate(-5deg)}
+.smt-angka b{display:block;font:italic 900 42px/1 Impact,"Arial Black",system-ui,sans-serif;color:#ffe83d;-webkit-text-stroke:5px #120b2e;paint-order:stroke fill;text-shadow:3px 3px 0 #ff3d8b;font-variant-numeric:tabular-nums}
+.smt-angka small{display:block;margin-top:4px;font-size:11px;font-weight:800;line-height:1.15;text-shadow:0 1px 3px #000}
+.smt-isi{flex:1;min-width:0;text-shadow:0 1px 3px #000c}.smt-isi strong{display:block;font-size:14px}.smt-isi span{display:block;font-size:11.5px;line-height:1.5}
+.smt-isi time{font-weight:800;color:#b6ff3b;font-variant-numeric:tabular-nums}
+.smt-jalur{position:relative;height:9px;margin:9px 10px 7px 0;border-radius:9px;background:#ffffff33}
+.smt-jalur i{position:absolute;inset:0 auto 0 0;border-radius:9px;background:repeating-linear-gradient(115deg,#b6ff3b 0 8px,#00d5ff 8px 16px)}
+.smt-jalur em{position:absolute;top:50%;font-style:normal;font-size:16px;transform:translate(-50%,-50%) rotate(45deg)}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.hemat) .smt::before{animation:smtSemprot 7s ease-in-out infinite alternate}
+ html:not(.hemat) .smt-angka{animation:smtGoyang 2.4s ease-in-out infinite}
+ html:not(.hemat) .smt-jalur i{animation:smtJalan 1s linear infinite}
+ html:not(.hemat) .smt-jalur em{animation:smtRoket 1.2s ease-in-out infinite alternate}
+}
+@keyframes smtSemprot{to{transform:translate(9%,-7%) rotate(12deg) scale(1.1)}}
+@keyframes smtGoyang{50%{transform:rotate(3deg) scale(1.07)}}
+@keyframes smtJalan{to{background-position:35.3px 0}}
+@keyframes smtRoket{to{margin-top:-4px}}
 /* kartu visual beranda */
 .br{background:#fff;border:1px solid #e6eeea;border-radius:22px;padding:18px;box-shadow:0 14px 30px -20px #0b4d3988;min-width:0}
 .br-judul{all:unset;display:flex;align-items:center;gap:12px;margin-bottom:14px}.br-judul>i{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:14px;color:#fff;background:linear-gradient(135deg,#0b4d39,#1c9a70)}.br-judul>div{flex:1;min-width:0;margin:0;text-align:left;line-height:1.3}.br-judul h2{font-size:15px}.br-judul p{font-size:12px;color:var(--m)}.br-judul>strong{font-size:28px;font-weight:800;color:var(--p)}
@@ -4482,6 +4504,7 @@ async function portalSiswa(u,dariOperator){
  const berita=n=>daftar(info&&info.filter(d=>d.sasaran===UNTUK_SEMUA&&!d.selesai).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).slice(0,n),d=>`<b>${esc(d.judul)}</b><small>${esc(tglID(d.tanggal))}</small>${esc(d.isi)}`,'Belum ada pengumuman.');
  const isi={
   beranda:()=>`<div style="${mjGaya}"><small>Assalamu’alaikum,</small><h2 style="margin:2px 0">${esc(x.nama)}</h2><small>Kelas ${esc(x.kelas)}</small></div>
+   ${smtKartu()}
    ${(u=>wasHitung(u,'Pengawas',u?.nama||[]))(wasDepan(ujianku))}
    <div style="${mjGaya}"><b>⏱ Pelajaran saat ini</b><div id="ps-jam"></div></div>
    <div class="tiles">${Object.keys(PS_MENU).slice(1).filter(m=>m!=='chat'||!dariOperator).map(m=>`<button data-ps="${m}">${ico(m)}${PS_MENU[m]}</button>`).join('')}</div>
@@ -6021,6 +6044,44 @@ function kartuHadir(h){
 function kartuIzin(l){
  if(!l.length)return`<section class="hd beres"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path pathLength="1" d="M7 12.5l3.2 3.2L17 9"/></svg><div><h2>Tidak ada izin menunggu</h2><p class="kecil">Semua pengajuan sudah diproses.</p></div></section>`;
  return`<section class="hd ada"><header><h2>Izin menunggu persetujuan</h2><p><strong>${l.length}</strong> pengajuan</p></header><div class="hd-orang">${l.map(x=>`<div><i>${esc(inisial(x.nama))}</i><span>${esc(x.nama)}<small>${esc(x.status)}, ${esc(tglID(x.tanggal))}</small></span></div>`).join('')}</div><button data-go="absen">Proses sekarang</button></section>`}
+/* ===== HITUNG MUNDUR HARI AKTIF SEMESTER ===== */
+const smtIso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const smtGeser=(t,n)=>{const d=new Date(t+'T12:00');d.setDate(d.getDate()+n);return smtIso(d)};
+const smtSelisih=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+/* libur dari pengaturan; bila belum diisi, pakai Kaldik bawaan */
+const smtLibur=t=>liburDi(t)||(LT.length?'':KALDIK.some(([a,b,,k])=>k==='Libur'&&t>=a&&t<=b));
+function smtHitung(){
+ const t=today(),y=+t.slice(0,4),ganjil=+t.slice(5,7)>=7,awal=`${y}-${ganjil?'07':'01'}-01`,batas=`${y}-${ganjil?'12-31':'06-30'}`;
+ /* akhir semester = sehari sebelum libur semester / akhir tahun ajaran */
+ const daftar=[...LT,...KALDIK.filter(k=>k[3]==='Libur').map(([dari,sampai,ket])=>({dari,sampai,ket}))];
+ const jeda=daftar.find(l=>/libur.*(semester|akhir tahun|kenaikan kelas)/i.test(l.ket)&&l.dari>smtGeser(awal,90)&&l.dari<=batas);
+ let akhir=jeda?smtGeser(jeda.dari,-1):`${y}-${ganjil?'12-20':'06-20'}`;
+ const masuk=KALDIK.find(k=>/^awal masuk/i.test(k[2])&&k[0]>=awal&&k[0]<=akhir);
+ const hari=[];for(let d=masuk?masuk[0]:awal;d<=akhir;d=smtGeser(d,1))if(!smtLibur(d))hari.push(d);
+ if(!hari.length)return null;
+ const mulai=hari[0];akhir=hari[hari.length-1];
+ return{nama:ganjil?'Ganjil':'Genap',mulai,akhir,total:hari.length,sisa:hari.filter(d=>d>=t).length,belum:t<mulai};
+}
+function smtJam(target){
+ let s=Math.max(0,Math.floor((new Date(target)-Date.now())/1000));
+ const h=Math.floor(s/86400);s%=86400;
+ return`${h} hari ${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`;
+}
+function smtKartu(){
+ const x=smtHitung();if(!x)return'';
+ const selesai=!x.sisa,persen=Math.round((x.total-x.sisa)/x.total*100);
+ const target=x.belum?x.mulai+'T00:00:00':smtGeser(x.akhir,1)+'T00:00:00';
+ const judul=selesai?`Semester ${x.nama} selesai`:x.belum?`Semester ${x.nama} segera mulai`:`Semester ${x.nama}`;
+ return`<section class="smt" aria-label="Hitung mundur hari aktif semester">
+ <div class="smt-angka"><b>${x.sisa}</b><small>hari aktif<br>${selesai?'tersisa':'lagi'}</small></div>
+ <div class="smt-isi"><strong>${judul}</strong>
+  <div class="smt-jalur" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${persen}"><i style="width:${persen}%"></i><em style="left:${persen}%">🚀</em></div>
+  <span>${selesai?'Selamat berlibur!':`${x.belum?'Masuk':'Selesai'} dalam <time data-smt="${target}">${smtJam(target)}</time>`}</span>
+  <span>${x.belum?'Masuk '+esc(tglID(x.mulai)):persen+'% jalan, terakhir '+esc(tglID(x.akhir))}</span>
+ </div></section>`;
+}
+setInterval(()=>document.querySelectorAll('[data-smt]').forEach(e=>e.textContent=smtJam(e.dataset.smt)),1000);
+
 async function home(){
  const r=user.role,fin=M.transaksi.see.includes(r),bln=today().slice(0,7);
  const [g,s,info,jad]=await Promise.all(['guru','siswa','pengumuman','jadwal'].map(c=>db.list(c)));
@@ -6046,7 +6107,7 @@ async function home(){
  }
  c.push(kartuInfo(info.filter(x=>!x.selesai&&untukSaya(x)).sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).slice(0,3)));
  if(page!=='beranda')return;
- $('#view').innerHTML=`<h1>Assalamu’alaikum, ${esc(user.nama)}<small>${new Date().toLocaleDateString('id-ID',{dateStyle:'full'})}</small></h1><div class="stats">${h}</div><div class="grid">${c.join('')}</div>`;
+ $('#view').innerHTML=`<h1>Assalamu’alaikum, ${esc(user.nama)}<small>${new Date().toLocaleDateString('id-ID',{dateStyle:'full'})}</small></h1>${smtKartu()}<div class="stats">${h}</div><div class="grid">${c.join('')}</div>`;
  $('#view').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
  $('#view').querySelectorAll('.br-kol button').forEach(b=>b.onclick=()=>{const k=b.closest('.br-arus');k.querySelectorAll('.br-kol button').forEach(z=>{z.classList.toggle('on',z===b);z.setAttribute('aria-pressed',z===b)});k.querySelector('.br-rinci').innerHTML=rinciArus(b.dataset)});
 }
