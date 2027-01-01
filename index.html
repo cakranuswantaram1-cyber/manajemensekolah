@@ -204,7 +204,7 @@ tbody tr:nth-child(4n+1) td.judul::before{background:#dcf3e8;color:#0b5c43}tbody
 #keluar{position:fixed;inset:0;z-index:30;background:#0008;display:grid;place-items:center;padding:24px}#keluar[hidden]{display:none}
 #keluar>div{background:#fff;border-radius:18px;padding:22px;width:min(320px,100%);display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}#keluar b{grid-column:1/-1;font-size:17px}#keluar p{grid-column:1/-1;margin:0;color:var(--m)}
 [data-baru]{position:relative}
-[data-baru]::after{content:attr(data-baru);position:absolute;top:4px;right:10px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:20px;background:#e5484d;color:#fff;font:700 11px/20px system-ui}
+[data-baru]:not([data-baru=""]):not(.kas-aksi button)::after{content:attr(data-baru);position:absolute;top:4px;right:10px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:20px;background:#e5484d;color:#fff;font:700 11px/20px system-ui}
 #burger[data-baru]::after{top:-6px;right:-6px}#tabs button[data-baru]::after{top:0;right:14%}
 .pg-hero{display:flex;gap:16px;align-items:center;background:linear-gradient(135deg,#0b4d39,#168a67);color:#fff;border-radius:20px;padding:18px;margin-bottom:14px;border-bottom:4px solid var(--emas)}
 .pg-hero b{display:block;font-size:18px}.pg-hero span{color:#d5ece2;font-size:13px}
