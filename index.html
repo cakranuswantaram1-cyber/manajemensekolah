@@ -576,6 +576,7 @@ body{font-size:15px}
 @media(max-width:520px){.iv-ringkas{grid-template-columns:1fr 1fr}.iv-ringkas>div:nth-child(2){grid-column:1/-1;order:-1}}
 </style>
 <style id="unit-baru">
+header #kembali{width:auto;flex:none;white-space:nowrap;margin:0 auto 0 8px;padding:8px 12px;border-radius:99px;border:1px solid #ffffff55;background:#ffffff1f;color:#fff;font-size:13px}
 .du2{color:#14211c}.du2 small{display:block;font-size:12px}
 .du-hero{display:flex;gap:18px;align-items:center;padding:20px;border-radius:24px;color:#fff;background:linear-gradient(130deg,#062f22,#0f6b4f 60%,#1f9d75);box-shadow:0 18px 30px -20px #062f22}.du-hero b{display:block;font-size:21px}
 @property --isi{syntax:'<number>';inherits:false;initial-value:0}
@@ -7386,7 +7387,7 @@ const mundur=()=>{
  const p=$('#portal');
  if(p)return!!window.psKembali?.();
  if($('#app').classList.contains('open')){$('#app').classList.remove('open');return true}
- if(page!=='beranda'||jejak.length>1){kembali();return true}
+ if(page!=='beranda'||kbJejak.length>1){kbMundur();return true}
  return false};
 addEventListener('popstate',()=>{
  if(!user&&!$('#portal'))return history.back();
@@ -7397,29 +7398,29 @@ kel.onclick=e=>{const k=e.target.dataset.k;
  if(k==='ya'){window.close();history.back();setTimeout(()=>kel.querySelector('p').textContent='Tekan tombol kembali HP sekali lagi untuk keluar.',400)}};
 new MutationObserver(hias).observe($('#view'),{childList:true,subtree:true});
 /* ===== TOMBOL KEMBALI: ke menu yang dibuka sebelumnya ===== */
-let jejak=[],sibuk=false,pemilik;
-const tmb=document.createElement('button');tmb.type='button';tmb.id='kembali';tmb.className='s';tmb.textContent='← Kembali';tmb.hidden=true;$('#burger').after(tmb);
-const kunciMenu=()=>page+'|'+String(refresh||'');
-function catat(){
- if(!user){jejak=[];tmb.hidden=true;return}
- if(pemilik!==user.uid){pemilik=user.uid;jejak=[]}
- if(sibuk||!$('#view h1'))return;
- const k=kunciMenu(),e={k,page,fn:refresh};
- if(jejak.at(-1)?.k===k)jejak[jejak.length-1]=e;
- else if(jejak.at(-2)?.k===k)jejak.pop();
- else{jejak.push(e);if(jejak.length>30)jejak.shift()}
- tmb.hidden=jejak.length<2&&page==='beranda';
+let kbJejak=[],kbSibuk=false,kbPemilik;
+const kbTombol=document.createElement('button');kbTombol.type='button';kbTombol.id='kembali';kbTombol.className='s';kbTombol.textContent='← Kembali';kbTombol.hidden=true;$('#burger').after(kbTombol);
+const kbKunci=()=>page+'|'+String(refresh||'');
+function kbCatat(){
+ if(!user){kbJejak=[];kbTombol.hidden=true;return}
+ if(kbPemilik!==user.uid){kbPemilik=user.uid;kbJejak=[]}
+ if(kbSibuk||!$('#view h1'))return;
+ const k=kbKunci(),e={k,page,fn:refresh};
+ if(kbJejak.at(-1)?.k===k)kbJejak[kbJejak.length-1]=e;
+ else if(kbJejak.at(-2)?.k===k)kbJejak.pop();
+ else{kbJejak.push(e);if(kbJejak.length>30)kbJejak.shift()}
+ kbTombol.hidden=kbJejak.length<2&&page==='beranda';
 }
-async function kembali(){
- if(sibuk)return;
+async function kbMundur(){
+ if(kbSibuk)return;
  if(dirty&&!confirm('Perubahan belum disimpan. Tetap kembali?'))return;
- if(jejak.at(-1)?.k===kunciMenu())jejak.pop();
- const t=jejak.at(-1);sibuk=true;
- try{if(!t)await go('beranda');else{await go(t.page);if(t.fn&&kunciMenu()!==t.k)await t.fn()}}
- finally{sibuk=false;catat()}
+ if(kbJejak.at(-1)?.k===kbKunci())kbJejak.pop();
+ const t=kbJejak.at(-1);kbSibuk=true;
+ try{if(!t)await go('beranda');else{await go(t.page);if(t.fn&&kbKunci()!==t.k)await t.fn()}}
+ finally{kbSibuk=false;kbCatat()}
 }
-tmb.onclick=kembali;
-new MutationObserver(catat).observe($('#view'),{childList:true,subtree:true});
+kbTombol.onclick=kbMundur;
+new MutationObserver(kbCatat).observe($('#view'),{childList:true,subtree:true});
 
 })();
 </script><script>
