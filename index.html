@@ -552,6 +552,29 @@ body{font-size:15px}
 @media(prefers-reduced-motion:reduce){.ivc,.ivc footer .v{animation:none;transition:none}}
 </style>
 </head><body>
+<style id="inventaris-baru">
+.iv2{color:var(--t)}.iv2 h2{font-size:16px;margin:22px 0 10px}
+.iv-atas{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:20px;border-radius:22px;color:#fff;background:linear-gradient(120deg,#08382a,#12805c)}
+.iv-atas h1{margin:0;color:#fff}.iv-atas p{margin:4px 0 0;color:#d5eee4;font-size:14px}.iv2 .iv-atas button{background:#f3d27a;color:#1f2a10;font-weight:800;margin:0}
+.iv-ringkas,.iv-menu{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.iv-ringkas{margin-top:12px}
+.iv-ringkas>div{background:#fff;color:#14211c;border:1px solid #e0eae5;border-radius:16px;padding:14px}.iv-ringkas small,.iv-ringkas span{display:block;color:#5d7068;font-size:12px}.iv-ringkas b{display:block;font-size:22px;margin:2px 0}.iv-ringkas .awas{background:#fff7e6;border-color:#efd08a}
+.iv2 .iv-aksi{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;margin:0;padding:14px;border-radius:16px;background:#fff;color:#14211c;border:1px solid #d6e5de;box-shadow:0 8px 20px -16px #0b4d39}
+.iv2 .iv-aksi:hover{border-color:#12805c;background:#f1f9f5}.iv-aksi i{font-style:normal;font-size:24px}.iv-aksi small{color:#5d7068;font-weight:500}
+.iv-unduh{margin-top:12px;background:#fff;color:#14211c;border:1px solid #e0eae5;border-radius:14px;padding:0 14px}.iv-unduh summary{padding:13px 0;cursor:pointer;font-weight:700}.iv-unduh>div{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:14px;overflow-x:auto}
+.iv2 #ivq{width:100%;box-sizing:border-box;padding:14px 16px;font-size:16px;border-radius:14px;margin:0}
+.iv-baris{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px}.iv2 .iv-chip{flex:none;margin:0;padding:8px 14px;border-radius:99px;background:#fff;color:#14211c;border:1px solid #d6e5de;font-size:13px;box-shadow:none}.iv2 .iv-chip[aria-pressed=true]{background:#0b4d39;border-color:#0b4d39;color:#fff}
+.iv2 .ivg{align-items:start}.iv2 .ivc{border-top:1px solid #e2ece7;border-left:5px solid var(--w)}
+.iv2 .ivc header div{flex:1;min-width:0;overflow-wrap:anywhere}.iv2 .ivc header strong{font-size:24px;text-align:center;line-height:1}.iv2 .ivc header strong small{display:block;font-size:11px;color:#5d7068;font-weight:600}
+.iv-tanda{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.iv-tanda span{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:#e8f3ee;color:#0b4d39}.iv-tanda .awas{background:#fdefd2;color:#7a4b00}
+.iv2 .iv-cek{width:100%;margin:12px 0 0;background:#0b4d39;color:#fff}
+.iv2 .ivc summary{cursor:pointer;margin-top:12px;padding-top:10px;border-top:1px solid #e8efeb;font-size:13px;font-weight:700;color:#0f6b4f}
+.iv2 .ivc dd{overflow-wrap:anywhere}
+.iv2 :focus-visible{outline:3px solid #c79a3b;outline-offset:2px}
+.iv2 .ivc header{display:flex;position:static;background:none;color:inherit;border:0;box-shadow:none;padding:0;margin:0;text-align:left;border-radius:0}.iv2 .ivc header b{color:#14211c}.iv2 .ivc header span{color:#5d7068}
+.iv2 .ivc header div{text-align:left;margin:0}
+.iv-menu{grid-template-columns:repeat(3,1fr)}.iv2 .iv-aksi{min-width:0;padding:12px 10px}
+@media(max-width:520px){.iv-ringkas{grid-template-columns:1fr 1fr}.iv-ringkas>div:nth-child(2){grid-column:1/-1;order:-1}}
+</style>
 <script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -3768,21 +3791,38 @@ async function menuInv(){
  const opsi=(a,v)=>a.map(([k,t])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(t)}</option>`).join('');
  const tombol=(a,x,t)=>`<button class="s" data-a="${a}" data-i="${esc(x.id)}">${t}</button> `;
  const rekap=daftar.map(k=>[k,rows.filter(x=>x.kelas===k)]).filter(([,r])=>r.length);
- $('#view').innerHTML=`<h1>Inventaris</h1><div class="stats">${stat('Total perkiraan nilai',rp(ivTotal(l)))}${stat('Sudah disetujui',rp(ivTotal(l.filter(x=>x.status===IV_ST[1]))))}${stat('Belum ada harga',l.filter(x=>x.harga===''||x.harga==null).length+' barang')}</div>
- <div class="bar"><input id="ivq" type="search" placeholder="Cari barang atau ruangan, mis. TV, meja" value="${esc(ivCari)}" style="flex:1 0 100%"></div><div id="ivh2" class="card" hidden></div><div class="bar"><select id="ivk">${opsi([['semua',guru?'Semua kelas saya':'Semua kelas'],...daftar.map(k=>[k,ivNama(k)])],ivKelas)}</select><select id="ivs">${opsi([['semua','Semua status'],...IV_ST.map(s=>[s,s]),['usulan','Ada pengajuan perubahan']],ivStatus)}</select>${op||guru?'<button id="ivb">+ Tambah</button>':''}<button id="ivu">Daftar unit & peminjam</button><button class="s" id="lkb">Lacak & pinjam barang</button><button class="s" id="ivp">Peminjaman</button><button class="s" id="ivc">Cetak label kode</button><button class="s" id="ivl">Laporan PDF / PNG</button><button class="s" id="csv">Unduh Excel (CSV)</button><button id="print" hidden></button></div>
- <div class="ivg">${l.map((x,i)=>`<article class="ivc" style="--i:${Math.min(i,12)};--w:${x.status===IV_ST[1]?'#12805c':x.status===IV_ST[2]?'#c62828':'#c48a12'}">
- <header>${x.foto?`<img src="${esc(x.foto)}" alt="">`:`<i>${esc(x.nama.slice(0,2).toUpperCase())}</i>`}<div><b>${esc(x.nama)}</b><span>${esc([x.merk,x.tahun,x.kategori].filter(Boolean).join(' · '))}</span></div></header>
- <code>${esc(x.kode||'Kode dibuat saat operator membuka menu')}</code><em>${esc(x.status)}${x.usulan?' · perubahan diajukan':''}</em>
- <dl><dt>Ruangan</dt><dd>${esc(ivRuang(x))}</dd><dt>Jumlah</dt><dd>${esc(x.jumlah)} ${esc(x.satuan)}</dd><dt>Kondisi</dt><dd>${esc(x.kondisi)}</dd><dt>Harga satuan</dt><dd>${x.harga===''||x.harga==null?'-':rp(x.harga)}</dd><dt>Total</dt><dd><b>${rp(ivNilai(x))}</b></dd>${x.seri?`<dt>No. seri</dt><dd>${esc(x.seri)}</dd>`:''}</dl>${x.catatan?`<p>${esc(x.catatan)}</p>`:''}${x.ket?`<p>${esc(x.ket)}</p>`:''}${dipinjam.filter(y=>y.itemId===x.id).map(y=>`<p><b>Dipinjam ${esc(y.peminjam)}</b>: ${esc(y.unit?.join(', ')||y.jumlah+' unit')}</p>`).join('')}
- <footer>${op&&(x.usulan||x.status!==IV_ST[1])?`<button class="v" data-a="cek" data-i="${esc(x.id)}">✔ Verifikasi</button>`:''}${op||guru?tombol('ubah',x,x.status===IV_ST[1]?'Ajukan perubahan':'Ubah'):''}${(op||guru&&x.status===IV_ST[1])&&!x.usulan?tombol('pindah',x,'Pindahkan'):''}${op?tombol('boleh',x,x.bisaPinjam?'✓ Bisa dipinjam':'Izinkan dipinjam'):''}${x.kode?tombol('label',x,'Label'):''}${x.riwayat?.length?tombol('log',x,'Riwayat'):''}${(op||guru)&&x.status!==IV_ST[1]?tombol('hapus',x,'Hapus'):''}</footer></article>`).join('')||'<div class="card">Belum ada data.</div>'}</div>
- <h2>Rekap per kelas</h2>${table(['Kelas','Wali kelas','Jenis barang','Perkiraan nilai'],rekap.map(([k,r])=>`<tr><td>${esc(ivNama(k))}</td><td>${esc(wali(k)||'-')}</td><td>${r.length}</td><td>${rp(ivTotal(r))}</td></tr>`))}`;
+ const tunggu=rows.filter(x=>x.usulan||x.status!==IV_ST[1]).length,unit=l.reduce((n,x)=>n+(Number(x.jumlah)||0),0),kosong=l.filter(x=>x.harga===''||x.harga==null).length;
+ const chip=(g,k,t,v)=>`<button type="button" class="iv-chip" data-${g}="${esc(k)}" aria-pressed="${k===v}">${esc(t)}</button>`;
+ const aksi=(id,ik,t,d)=>`<button type="button" class="iv-aksi" id="${id}"><i aria-hidden="true">${ik}</i><b>${t}</b><small>${d}</small></button>`;
+ const kartu=(x,i)=>{const pj=dipinjam.filter(y=>y.itemId===x.id),ok=x.status===IV_ST[1];
+  return `<article class="ivc" style="--i:${Math.min(i,12)};--w:${ok?'#12805c':x.status===IV_ST[2]?'#c62828':'#b7791f'}">
+ <header>${x.foto?`<img src="${esc(x.foto)}" alt="">`:`<i>${esc(x.nama.slice(0,2).toUpperCase())}</i>`}<div><b>${esc(x.nama)}</b><span>📍 ${esc(ivRuang(x))}</span></div><strong>${esc(x.jumlah)}<small>${esc(x.satuan)}</small></strong></header>
+ <div class="iv-tanda"><em>${esc(x.status)}</em><span class="${x.kondisi==='Baik'?'':'awas'}">${esc(x.kondisi)}</span>${x.usulan?'<span class="awas">Perubahan diajukan</span>':''}${pj.length?'<span>Sedang dipinjam</span>':''}</div>
+ ${op&&(x.usulan||!ok)?`<button type="button" class="iv-cek" data-a="cek" data-i="${esc(x.id)}">✔ Periksa & setujui</button>`:''}
+ <details><summary>Lihat detail & kelola</summary>
+ <dl>${[['Merk',x.merk],['Tahun beli',x.tahun],['Kategori',x.kategori],['Nomor seri',x.seri],['Kode barang',x.kode||'Dibuat saat operator membuka menu'],['Harga satuan',x.harga===''||x.harga==null?'Belum diisi':rp(x.harga)],['Total nilai',rp(ivNilai(x))],['Catatan',x.catatan],['Keterangan',x.ket]].filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+ ${pj.map(y=>`<p><b>Dipinjam ${esc(y.peminjam)}</b>: ${esc(y.unit?.join(', ')||y.jumlah+' unit')}</p>`).join('')}
+ <footer>${op||guru?tombol('ubah',x,ok?'Ajukan perubahan':'Ubah data'):''}${(op||guru&&ok)&&!x.usulan?tombol('pindah',x,'Pindahkan'):''}${op?tombol('boleh',x,x.bisaPinjam?'✓ Bisa dipinjam':'Izinkan dipinjam'):''}${x.kode?tombol('label',x,'Cetak label'):''}${x.riwayat?.length?tombol('log',x,'Riwayat'):''}${(op||guru)&&!ok?tombol('hapus',x,'Hapus'):''}</footer></details></article>`};
+ $('#view').innerHTML=`<div class="iv2">
+ <div class="iv-atas"><div><h1>Inventaris</h1><p>Barang milik madrasah: cari, pinjam, dan kelola di sini.</p></div>${op||guru?'<button type="button" id="ivb">+ Tambah barang</button>':''}</div>
+ <div class="iv-ringkas"><div><small>Jumlah barang</small><b>${l.length} jenis</b><span>${unit} unit</span></div><div><small>Total perkiraan nilai</small><b>${rp(ivTotal(l))}</b><span>${rp(ivTotal(l.filter(x=>x.status===IV_ST[1])))} sudah disetujui${kosong?` · ${kosong} belum ada harga`:''}</span></div><div class="${tunggu?'awas':''}"><small>Belum beres</small><b>${tunggu} barang</b><span>menunggu, perlu perbaikan, atau ada usulan</span></div></div>
+ <h2>Mau melakukan apa?</h2>
+ <div class="iv-menu">${aksi('lkb','🔎','Cari & pinjam','Temukan lokasi barang')}${aksi('ivp','🤝','Peminjaman','Ajukan dan lihat riwayat')}${aksi('ivu','🏷️','Per unit','Siapa memegang apa')}</div>
+ <details class="iv-unduh"><summary>🖨️ Cetak & unduh laporan</summary><div><button type="button" class="s" id="ivc">Label kode</button><button type="button" class="s" id="ivl">Laporan PDF / PNG</button><button type="button" class="s" id="csv">Excel (CSV)</button><button id="print" hidden></button></div></details>
+ <h2>Daftar barang</h2>
+ <input id="ivq" type="search" aria-label="Cari barang" placeholder="🔍 Cari barang atau ruangan" value="${esc(ivCari)}">
+ <div class="iv-baris">${[['semua',guru?'Semua kelas saya':'Semua kelas'],...daftar.map(k=>[k,ivNama(k)])].map(([k,t])=>chip('k',k,t,ivKelas)).join('')}</div>
+ <div class="iv-baris">${[['semua','Semua status'],...IV_ST.map(s=>[s,s]),['usulan','Ada usulan']].map(([k,t])=>chip('s',k,t,ivStatus)).join('')}</div>
+ <div id="ivh2" class="card" hidden></div>
+ <div class="ivg">${l.map(kartu).join('')||'<div class="card">Belum ada barang untuk pilihan ini. Pilih "Semua kelas" dan "Semua status", atau tambahkan barang.</div>'}</div>
+ <details class="iv-unduh"><summary>📊 Rekap per kelas</summary>${table(['Kelas','Wali kelas','Jenis barang','Perkiraan nilai'],rekap.map(([k,r])=>`<tr><td>${esc(ivNama(k))}</td><td>${esc(wali(k)||'-')}</td><td>${r.length}</td><td>${rp(ivTotal(r))}</td></tr>`))}</details></div>`;
  tools(l.map(x=>({...x,total:ivNilai(x)})),[['nama','Barang'],['merk','Merk'],['tahun','Tahun beli'],['kode','Kode barang'],['ruang','Ruangan'],['kategori','Kategori'],['kelas','Kelas'],['jumlah','Jumlah'],['satuan','Satuan'],['kondisi','Kondisi'],['harga','Harga satuan'],['total','Total'],['status','Status'],['ket','Keterangan']],'inventaris');
  const cari=()=>{const q=ivQ(ivCari=$('#ivq').value),tr=$('#view').querySelectorAll('.ivc'),peta=new Map(),kena=[];
   l.forEach((x,i)=>{const ada=[x.nama,x.merk,x.tahun,x.kode,x.kategori,ivRuang(x),x.ket].join(' ').toLowerCase().includes(q);if(tr[i])tr[i].hidden=!ada;
    if(q&&ada){kena.push(x);const k=[x.nama.trim(),x.merk,x.kode].filter(Boolean).join(' ')+' — '+ivRuang(x),v=peta.get(k)||{n:0,s:x.satuan,k:new Set()};v.n+=Number(x.jumlah)||0;v.k.add(x.kondisi);peta.set(k,v)}});
   $('#ivh2').hidden=!q;$('#ivh2').innerHTML=peta.size?'<b>Lokasi barang</b><br>'+[...peta].map(([k,v])=>`${esc(k)}: ${v.n} ${esc(v.s)} (${esc([...v.k].join(', '))})`).join('<br>')+`<br><b>Total: ${kena.reduce((n,x)=>n+(Number(x.jumlah)||0),0)} unit · perkiraan nilai ${rp(ivTotal(kena))}</b>`+(kena.some(x=>x.harga===''||x.harga==null)?'<br><small>Sebagian barang belum ada harga.</small>':''):'Barang tidak ditemukan.'};
  $('#ivq').oninput=cari;cari();
- $('#ivk').onchange=e=>{ivKelas=e.target.value;menuInv()};$('#ivs').onchange=e=>{ivStatus=e.target.value;menuInv()};
+ $('#view').querySelectorAll('.iv-chip').forEach(b=>b.onclick=()=>{if(b.dataset.k!==undefined)ivKelas=b.dataset.k;else ivStatus=b.dataset.s;menuInv()});
  if($('#ivb'))$('#ivb').onclick=()=>ivForm({kelas:daftar.includes(ivKelas)?ivKelas:daftar[0]},daftar);
  $('#ivp').onclick=menuPinjam;$('#lkb').onclick=menuLacak;$('#ivu').onclick=menuUnit;
  $('#ivc').onclick=()=>ivLabel(rows);
