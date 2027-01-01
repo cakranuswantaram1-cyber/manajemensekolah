@@ -6819,14 +6819,17 @@ function dok_bingkai(src,i=0,jml=1){
  const K=window.DOK_KOP?.nama?window.DOK_KOP:null,m=40*k,atas=(K?192+(K.yayasan?30:0)+(K.nomor?30:0):44)*k,bawah=84*k,s=Math.min((W-2*m)/src.width,(H-atas-bawah)/src.height),w=src.width*s,h=src.height*s;
  g.drawImage(src,(W-w)/2,atas,w,h);
  if(K){g.textAlign='center';g.textBaseline='alphabetic';
-  if(K.img){const r=Math.min(124*k/K.img.width,124*k/K.img.height);g.drawImage(K.img,m,36*k,K.img.width*r,K.img.height*r)}
-  const lebar=W-2*(m+140*k),tulis=(t,y,f,w)=>{g.font=f;g.fillStyle=w;g.fillText(t,W/2,y*k,lebar)};
+  const lebar=W-2*(m+180*k),tulis=(t,y,f,w)=>{g.font=f;g.fillStyle=w;g.fillText(t,W/2,y*k,lebar)};
   const F='"Times New Roman",Tinos,serif';let y=52;
   const baris=(t,jarak,f,w)=>{if(!t)return;y+=jarak;tulis(t,y,f,w)};
   baris(K.yayasan,18,`${24*k}px ${F}`,'#111');
   baris(K.nama.toUpperCase(),40,`700 ${40*k}px ${F}`,'#0f4d35');
   baris(K.nomor,32,`700 ${21*k}px ${F}`,'#111');
   baris(K.alamat,30,`${21*k}px ${F}`,'#222');baris(K.kontak,28,`${20*k}px ${F}`,'#222');
+  if(K.img){ /* logo: setinggi blok tulisan, di tengah, dekat teks */
+   let tw=0;for(const[t,f]of[[K.yayasan,`${24*k}px ${F}`],[K.nama.toUpperCase(),`700 ${40*k}px ${F}`],[K.nomor,`700 ${21*k}px ${F}`],[K.alamat,`${21*k}px ${F}`],[K.kontak,`${20*k}px ${F}`]]){if(!t)continue;g.font=f;tw=Math.max(tw,Math.min(g.measureText(t).width,lebar))}
+   const uk=Math.min(164,Math.max(124,y-42))*k,r=Math.min(uk/K.img.width,uk/K.img.height),lw=K.img.width*r,lh=K.img.height*r;
+   g.drawImage(K.img,Math.max(m,(W-tw)/2-36*k-lw),(52+y+6)/2*k-lh/2,lw,lh)}
   y=atas/k-26;g.fillStyle='#0f4d35';g.fillRect(m,y*k,W-2*m,5*k);g.fillStyle='#c49a3a';g.fillRect(m,(y+9)*k,W-2*m,2*k)}
  g.fillStyle='#0f4d35';g.fillRect(0,0,W,12*k);g.fillStyle='#c49a3a';g.fillRect(0,12*k,W,4*k);g.fillRect(m,H-66*k,W-2*m,2*k);
  g.fillStyle='#333';g.font=`${19*k}px sans-serif`;g.textBaseline='alphabetic';
