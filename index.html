@@ -3141,7 +3141,7 @@ const MENU={
  kepsek:[['beranda','Beranda'],['absen','Kehadiran & Persetujuan'],['murid','Rekap Absen Siswa'],['transaksi','Laporan Keuangan'],['guru','Data Guru'],['ptk','Data PTK Lengkap'],['jadwal','Jadwal Pelajaran'],['pengumuman','Pengumuman'],['sk','SK Yayasan'],['piket','Guru Piket']],
  guru:[['beranda','Beranda'],['hadir','Absen & Izin'],['murid','Absen Siswa'],['jadwal','Jadwal Mengajar'],['siswa','Data Siswa'],['honor','Gaji Saya'],['pengumuman','Pengumuman'],['sk','SK Saya'],['piket','Guru Piket']],
  keuangan:[['beranda','Beranda'],['transaksi','Buku Kas'],['siswa','Data Siswa'],['hadir','Absen Saya'],['pengumuman','Pengumuman']]};
-const ICON={honor:'M3 6h18v12H3zM12 15a3 3 0 100-6 3 3 0 000 6M6 9v.1M18 15v.1',tugas:'M9 4h6v3H9zM6 5H4v16h16V5h-2M8 14l3 3 5-6',kelas:'M4 20V10l8-6 8 6v10M9 20v-6h6v6',identitas:'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',amal:'M3 7h18v13H3zM3 7l3-4h12l3 4M9 13h6',amalp:'M3 7h18v13H3zM3 7l3-4h12l3 4M9 13h6',ptk:'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3',atur:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0',hadir:'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4',beranda:'M3 11l9-8 9 8M5 10v10h14V10',akun:'M15 8a4 4 0 11-8 0 4 4 0 018 0M3 21c0-7 16-7 16 0M19 8v6M16 11h6',guru:'M12 3l10 5-10 5L2 8zM6 10v6c3 3 9 3 12 0v-6',siswa:'M13 8a4 4 0 11-8 0 4 4 0 018 0M2 21c0-7 14-7 14 0M16 4a4 4 0 010 8M22 21c0-4-2-5-4-6',jadwal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',absen:'M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0',murid:'M9 4h6v3H9zM6 5H4v16h16V5h-2M8 14l3 3 5-6',transaksi:'M3 6h18v13H3zM3 10h18M16 15h2',pengumuman:'M3 10v4h4l9 5V5l-9 5zM19 9v6',keluar:'M9 4H4v16h5M15 8l4 4-4 4M19 12H9'};
+const ICON={honor:'M3 6h18v12H3zM12 15a3 3 0 100-6 3 3 0 000 6M6 9v.1M18 15v.1',tugas:'M9 4h6v3H9zM6 5H4v16h16V5h-2M8 14l3 3 5-6',kelas:'M4 20V10l8-6 8 6v10M9 20v-6h6v6',identitas:'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',amal:'M3 7h18v13H3zM3 7l3-4h12l3 4M9 13h6',amalp:'M3 7h18v13H3zM3 7l3-4h12l3 4M9 13h6',amalw:'M3 7h18v13H3zM3 7l3-4h12l3 4M9 13h6',mbg:'M4 11h16a8 8 0 01-16 0zM9 3v4M15 3v4M7 21h10',ptk:'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3',atur:'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0',hadir:'M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4',beranda:'M3 11l9-8 9 8M5 10v10h14V10',akun:'M15 8a4 4 0 11-8 0 4 4 0 018 0M3 21c0-7 16-7 16 0M19 8v6M16 11h6',guru:'M12 3l10 5-10 5L2 8zM6 10v6c3 3 9 3 12 0v-6',siswa:'M13 8a4 4 0 11-8 0 4 4 0 018 0M2 21c0-7 14-7 14 0M16 4a4 4 0 010 8M22 21c0-4-2-5-4-6',jadwal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',absen:'M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0',murid:'M9 4h6v3H9zM6 5H4v16h16V5h-2M8 14l3 3 5-6',transaksi:'M3 6h18v13H3zM3 10h18M16 15h2',pengumuman:'M3 10v4h4l9 5V5l-9 5zM19 9v6',keluar:'M9 4H4v16h5M15 8l4 4-4 4M19 12H9'};
 const ico=k=>`<svg viewBox="0 0 24 24"><path d="${ICON[k]}"/></svg>`;
 
 /* ===== MENU BARU: Jurnal Mengajar, Nilai Siswa, Kontak & WA, Cadangan Data ===== */
@@ -3255,7 +3255,7 @@ async function menuKontak(){
 
 /* ----- Cadangan data (operator) ----- */
 /* akun login (users, login) sengaja tidak ikut */
-const CDG=['guru','siswa','alumni','ptk','jadwal','pengumuman','pengaturan','absen','absen_siswa','jurnal','nilai','transaksi','spp','ajuan','rutin','amal','ekskul','sekolah','inventaris','inv_wali','pinjam_barang','profil_siswa','tagihan','bayar','respon','setoran','belanja','gaji','status_guru','kontak_guru'];
+const CDG=['guru','siswa','alumni','ptk','jadwal','pengumuman','pengaturan','absen','absen_siswa','jurnal','nilai','transaksi','spp','ajuan','rutin','amal','setor_amal','mbg','ekskul','sekolah','inventaris','inv_wali','pinjam_barang','profil_siswa','tagihan','bayar','respon','setoran','belanja','gaji','status_guru','kontak_guru'];
 async function menuCadangan(){
  refresh=null;
  if(user.role!=='operator')return;
@@ -4798,7 +4798,7 @@ async function bukaProfil(){
  };
 }
 $('#av').onclick=$('#who').onclick=bukaProfil;
-const GRUP=[['🕘','Kehadiran',['hadir','absen','murid','piket']],['📚','Pembelajaran',['jadwal','tugaskelas','jurnal','nilai']],['🎒','Siswa',['chat','lks','acara','siswa','alumni','kontak']],['👥','Guru & Staf',['guru','ptk','sk']],['💰','Keuangan',['transaksi','gaji','honor','amal','tabungan']],['🏫','Sekolah',['pengumuman']]];
+const GRUP=[['🕘','Kehadiran',['hadir','absen','murid','mbg','piket']],['📚','Pembelajaran',['jadwal','tugaskelas','jurnal','nilai']],['🎒','Siswa',['chat','lks','acara','siswa','alumni','kontak']],['👥','Guru & Staf',['guru','ptk','sk']],['💰','Keuangan',['transaksi','gaji','honor','amal','amalw','tabungan']],['🏫','Sekolah',['pengumuman']]];
 const ATUR=['identitas','atur','akun','tugas','amalp','kelas','cadangan'];
 const grupBuka=new Set();
 GRUP.find(g=>g[2].includes('jadwal'))?.[2].push('statuskelas','ekskul','agenda','mengajar');
@@ -5976,7 +5976,7 @@ async function go(p){
  page=p;setTimeout(kartuPiket,0);setTimeout(kartuMengajar,0);setTimeout(kartuUjian,0);$('#app').classList.remove('open');dirty=false;clearInterval(timer);refresh=p==='beranda'?home:null;
  $('#nav').innerHTML=`<b>${esc(NAMA_SEKOLAH)}</b>`+susunMenu(p)+`<button data-out>${ico('keluar')}Keluar</button>`;
  $('#view').innerHTML='Memuat…';
- try{await muatJam();await(p==='pengawasan'?pengawasan():p==='ppdb'?menuPPDB():p==='beranda'?home():p==='hadir'?hadir():p==='atur'?atur():p==='absen'?absen():p==='murid'?murid():p==='akun'?akun():p==='amal'?amal():p==='amalp'?amalPetugas():p==='kelas'?kenaikan():p==='tugas'?tugasTambahan():p==='transaksi'?bukuKas():p==='honor'?honorGuru():p==='identitas'?identitas():p==='sk'?menuSK():p==='piket'?menuPiket():MENU_BARU[p]?MENU_BARU[p]():crud(p))}
+ try{await muatJam();await(p==='pengawasan'?pengawasan():p==='ppdb'?menuPPDB():p==='beranda'?home():p==='hadir'?hadir():p==='atur'?atur():p==='absen'?absen():p==='murid'?murid():p==='akun'?akun():p==='amal'?amal():p==='amalw'?amalKelas():p==='mbg'?mbg():p==='amalp'?amalPetugas():p==='kelas'?kenaikan():p==='tugas'?tugasTambahan():p==='transaksi'?bukuKas():p==='honor'?honorGuru():p==='identitas'?identitas():p==='sk'?menuSK():p==='piket'?menuPiket():MENU_BARU[p]?MENU_BARU[p]():crud(p))}
  catch(e){$('#view').innerHTML=`<p>Data gagal dimuat: ${esc(e.message)}. Cek koneksi dan aturan Firestore.</p>`}
  tandaiPengumuman();
  if((user.role==='guru'||user.role==='kepsek')&&!user.tiru){db.set('kontak_guru',user.uid,{nama:user.nama,peran:user.role}).catch(()=>{});
@@ -6694,10 +6694,81 @@ async function pingatAjuan(h){
 const petugasAmal=async()=>(await db.list('pengaturan')).find(x=>x.id==='amal');
 /* menu Amal Jumat hanya muncul untuk guru yang ditunjuk operator */
 async function muatAmal(){
+ if(user.role==='operator'&&!MENU.operator.some(m=>m[0]==='mbg'))MENU.operator.splice(3,0,['mbg','MBG']);
  if(user.role!=='guru')return;
  let ya=false;try{ya=(await petugasAmal())?.uid===user.uid}catch{}
  const l=MENU.guru,i=l.findIndex(m=>m[0]==='amal');
  if(ya&&i<0)l.splice(3,0,['amal','Amal Jumat']);else if(!ya&&i>=0)l.splice(i,1);
+ let w=false;try{w=(await kelasWali()).length>0}catch{}
+ const m=l.findIndex(x=>x[0]==='mbg');
+ if(w&&m<0)l.splice(3,0,['mbg','MBG']);else if(!w&&m>=0)l.splice(m,1);
+ const j=l.findIndex(m=>m[0]==='amalw');
+ if(w&&j<0)l.splice(3,0,['amalw','Setor Amal Jumat']);else if(!w&&j>=0)l.splice(j,1);
+}
+/* ===== MBG ===== */
+async function mbg(tgl=today(),kls,bln=tgl.slice(0,7)){
+ refresh=()=>mbg(tgl,kls,bln);
+ let boleh,siswa,absen,semua;
+ try{boleh=user.role==='operator'?KELAS:await kelasWali();if(!boleh.length){$('#view').innerHTML='<h1>MBG</h1><p>Menu ini untuk wali kelas dan operator.</p>';return}
+  [siswa,absen,semua]=await Promise.all([db.list('siswa'),db.cari('absen_siswa',{tanggal:tgl}),db.list('mbg')])}catch(e){$('#view').innerHTML='<h1>MBG</h1>'+galatAturan(e);return}
+ kls=boleh.includes(kls)?kls:boleh[0];
+ const murid=siswa.filter(x=>x.kelas===kls),ids=new Set(murid.map(x=>x.id)),catat=absen.filter(x=>ids.has(x.siswaId)),hadir=catat.filter(x=>x.status==='Hadir').length,ada=semua.find(x=>x.id===tgl+'_'+kls);
+ const data=semua.filter(x=>x.tanggal.startsWith(bln)&&boleh.includes(x.kelas)),jml=(l,f)=>l.reduce((n,x)=>n+(Number(x[f])||0),0),persen=(a,b)=>b?Math.round(a/b*100):0;
+ const porsi=jml(data,'ambil'),hdr=jml(data,'hadir'),total=jml(data,'jumlahSiswa'),pa=persen(porsi,hdr);
+ const kelompok=f=>[...new Set(data.map(x=>x[f]))].sort().map(v=>[v,data.filter(x=>x[f]===v)]);
+ const hari=kelompok('tanggal'),maks=Math.max(1,...hari.map(([,l])=>jml(l,'hadir')));
+ $('#view').innerHTML=`<style>
+ .mb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+ .mb-k{padding:16px;border-radius:18px;color:#fff;background:linear-gradient(135deg,var(--a),var(--b));animation:mbnaik .5s ease backwards;animation-delay:var(--d)}
+ .mb-k b{display:block;font-size:28px}.mb-box{background:#fff;color:#14211c;border:1px solid var(--l);border-radius:20px;padding:16px;margin-bottom:12px;animation:mbnaik .6s ease backwards}
+ .mb-cincin{display:block;width:170px;margin:8px auto}.mb-cincin circle{fill:none;stroke-width:14}.mb-cincin .isi{stroke:#16a36a;stroke-linecap:round;animation:mbcincin 1.2s ease}
+ .mb-hari{display:flex;align-items:flex-end;gap:8px;height:170px;overflow-x:auto;padding-top:8px}
+ .mb-hari>div{flex:1 0 30px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:11px}
+ .mb-hari s{position:relative;flex:1;text-decoration:none}.mb-hari i{position:absolute;bottom:0;left:15%;width:70%;border-radius:8px 8px 0 0;transform-origin:bottom;animation:mbtumbuh .9s ease backwards;animation-delay:var(--d)}
+ .mb-baris{margin:10px 0}.mb-baris span{display:block;height:12px;border-radius:9px;background:#e8efec;overflow:hidden}.mb-baris i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#16a36a);transform-origin:left;animation:mblebar 1s ease}
+ @keyframes mbnaik{from{opacity:0;transform:translateY(16px)}}@keyframes mbtumbuh{from{transform:scaleY(0)}}@keyframes mblebar{from{transform:scaleX(0)}}@keyframes mbcincin{from{stroke-dasharray:0 100}}
+ @media(prefers-reduced-motion:reduce){.mb-k,.mb-box,.mb-cincin .isi,.mb-hari i,.mb-baris i{animation:none}}</style>
+ <h1>MBG · Makan Bergizi Gratis</h1>
+ <div class="am-petugas"><label>Tanggal<input type="date" id="mb-tg" value="${tgl}" max="${today()}"></label><label>Kelas<select id="mb-kl">${boleh.map(k=>`<option ${k===kls?'selected':''}>${k}</option>`).join('')}</select></label>
+ <p>Jumlah siswa <b>${murid.length}</b> · Hadir <b>${hadir}</b></p>
+ ${catat.length?`<label>Siswa yang mengambil MBG<input type="number" id="mb-ambil" inputmode="numeric" min="0" max="${hadir}" value="${ada?ada.ambil:hadir}"></label><label>Keterangan (opsional)<input id="mb-ket" value="${esc(ada?.ket||'')}" placeholder="Contoh: 1 porsi dikembalikan"></label><button id="mb-simpan">${ada?'Perbarui':'Simpan'}</button>`:'<p class="am-ket">Absensi siswa tanggal ini belum diisi. Isi absensi dulu.</p>'}</div>
+ <h2 class="am-judul">Analisis MBG</h2><div class="bar"><input type="month" id="mb-bln" value="${bln}" aria-label="Bulan"></div>
+ ${data.length?`<div class="mb-grid">${[['Porsi diambil',porsi,'#16a36a','#0f766e'],['Tidak diambil',Math.max(0,hdr-porsi),'#f59e0b','#c2410c'],['Kehadiran',persen(hdr,total)+'%','#3b82f6','#4338ca'],['Hari tercatat',hari.length,'#a855f7','#7e22ce']].map(([l,v,a,b],i)=>`<div class="mb-k" style="--a:${a};--b:${b};--d:${i*90}ms"><small>${l}</small><b>${v}</b></div>`).join('')}</div>
+ <div class="mb-box"><b>Pengambilan dari siswa hadir</b><svg class="mb-cincin" viewBox="0 0 120 120" role="img" aria-label="${pa} persen"><circle cx="60" cy="60" r="50" stroke="#e8efec"/><circle class="isi" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="${pa} 100" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" font-size="24" font-weight="800" fill="#14211c">${pa}%</text></svg></div>
+ <div class="mb-box"><b>Tren harian</b><br><small>Abu-abu: hadir · Hijau: ambil MBG</small><div class="mb-hari">${hari.map(([t,l],i)=>`<div><b>${jml(l,'ambil')}</b><s><i style="height:${jml(l,'hadir')/maks*100}%;background:#dbe5e0;--d:${i*40}ms"></i><i style="height:${jml(l,'ambil')/maks*100}%;background:#16a36a;--d:${i*40+150}ms"></i></s>${+t.slice(8)}</div>`).join('')}</div></div>
+ <div class="mb-box"><b>Perbandingan per kelas</b>${kelompok('kelas').map(([k,l])=>{const v=persen(jml(l,'ambil'),jml(l,'hadir'));return`<div class="mb-baris">Kelas ${esc(k)} · ${jml(l,'ambil')} porsi · ${v}%<span><i style="width:${v}%"></i></span></div>`}).join('')}</div>`:'<p>Belum ada data MBG pada bulan ini.</p>'}`;
+ $('#mb-tg').onchange=e=>{const t=e.target.value;if(t&&t<=today())mbg(t,kls)};
+ $('#mb-kl').onchange=e=>mbg(tgl,e.target.value,bln);
+ $('#mb-bln').onchange=e=>mbg(tgl,kls,e.target.value||bln);
+ const b=$('#mb-simpan');if(b)b.onclick=async()=>{const v=$('#mb-ambil').value,n=Number(v);
+  if(v===''||!Number.isInteger(n)||n<0||n>hadir)return alert('Isi angka 0 sampai '+hadir+'.');
+  b.disabled=true;try{await db.set('mbg',tgl+'_'+kls,{tanggal:tgl,kelas:kls,jumlahSiswa:murid.length,hadir,ambil:n,ket:$('#mb-ket').value.trim(),uid:user.uid,oleh:user.nama});await mbg(tgl,kls,tgl.slice(0,7));alert('Data MBG tersimpan.')}catch(e){b.disabled=false;alert('Gagal menyimpan: '+e.message)}};
+}
+/* wali kelas melapor setoran; petugas yang memverifikasi */
+async function amalKelas(tgl=jumatAkhir(),kls){
+ refresh=()=>amalKelas(tgl,kls);
+ let wali,semua;try{wali=await kelasWali();semua=await db.list('setor_amal',user.uid)}catch(e){$('#view').innerHTML='<h1>Setor Amal Jumat</h1>'+galatAturan(e);return}
+ if(!wali.length){$('#view').innerHTML='<h1>Setor Amal Jumat</h1><p>Menu ini untuk wali kelas.</p>';return}
+ kls=wali.includes(kls)?kls:wali[0];
+ const ada=semua.find(x=>x.id===tgl+'_'+kls),kunciSetor=ada?.status==='Diterima';
+ $('#view').innerHTML=`<h1>Setor Amal Jumat</h1><div class="am-petugas"><label>Tanggal Jumat<input type="date" id="sa-tg" value="${tgl}" max="${today()}"></label><label>Kelas<select id="sa-kl">${wali.map(k=>`<option ${k===kls?'selected':''}>${k}</option>`).join('')}</select></label><label>Jumlah uang terkumpul (Rp)<input id="sa-jml" inputmode="numeric" autocomplete="off" placeholder="50.000" value="${ada?titikAm(ada.jumlah):''}" ${kunciSetor?'disabled':''}></label>${kunciSetor?'<p class="am-ket">✓ Uang sudah diterima petugas.</p>':`<button id="sa-kirim">${ada?'Kirim ulang':'Kirim laporan'}</button>`}</div>
+ <h2 class="am-judul">Riwayat setoran</h2>${[...semua].sort((a,b)=>b.id.localeCompare(a.id)).map(x=>`<div class="card"><b>${tglID(x.tanggal)} · Kelas ${esc(x.kelas)} · ${rp(x.jumlah)}</b><p class="ket">${x.status==='Diterima'?'✓ Diterima oleh '+esc(x.diterimaOleh):x.status==='Dikembalikan'?'✕ Dikembalikan, periksa lalu kirim ulang':'⏳ Menunggu verifikasi petugas'}</p></div>`).join('')||'<p>Belum ada setoran.</p>'}`;
+ $('#sa-tg').onchange=e=>{const t=e.target.value;if(!t||t>today()||new Date(t+'T12:00').getDay()!==5){e.target.value=tgl;return alert('Pilih hari Jumat yang sudah tiba.')}amalKelas(t,kls)};
+ $('#sa-kl').onchange=e=>amalKelas(tgl,e.target.value);
+ const b=$('#sa-kirim');if(b)b.onclick=async()=>{const n=Number($('#sa-jml').value.replace(/\D/g,'').slice(0,10))||0;
+  if(!n)return alert('Isi jumlah uang.');if(!confirm(`Kirim laporan kelas ${kls}: ${rp(n)}?`))return;
+  b.disabled=true;try{await db.set('setor_amal',tgl+'_'+kls,{tanggal:tgl,kelas:kls,jumlah:n,uid:user.uid,oleh:user.nama,status:'Menunggu'});await amalKelas(tgl,kls);alert('Terkirim. Serahkan uangnya ke petugas amal Jumat.')}catch(e){b.disabled=false;alert('Gagal mengirim: '+e.message)}};
+}
+async function pasangVerifikasiAm(){
+ let l;try{l=(await db.list('setor_amal')).filter(x=>x.status==='Menunggu').sort((a,b)=>a.id.localeCompare(b.id))}catch(e){$('#view h1').insertAdjacentHTML('afterend',galatAturan(e));return}
+ $('#view h1').insertAdjacentHTML('afterend',`<div id="am-ver"><h2 class="am-judul">Menunggu verifikasi (${l.length})</h2>${l.map((x,i)=>`<div class="card"><b>Kelas ${esc(x.kelas)} · ${rp(x.jumlah)}</b><p class="ket">${tglID(x.tanggal)} · ${esc(x.oleh)}</p><div class="bar"><button data-terima="${i}">✓ Uang diterima</button><button class="s" data-balik="${i}">Kembalikan</button></div></div>`).join('')||'<p>Tidak ada laporan baru.</p>'}</div>`);
+ $('#am-ver').onclick=async e=>{const d=e.target.dataset,i=d?.terima??d?.balik;if(i===undefined)return;const x=l[i],ok=d.terima!==undefined;
+  if(dirty&&!confirm('Isian manual belum disimpan dan akan hilang. Lanjutkan?'))return;
+  if(!confirm(ok?`Uang ${rp(x.jumlah)} dari kelas ${x.kelas} sudah Anda terima dan hitung?`:`Kembalikan laporan kelas ${x.kelas}?`))return;
+  e.target.disabled=true;try{
+   if(ok){const a=(await db.list('amal')).find(y=>y.id===x.tanggal);await db.set('amal',x.tanggal,{tanggal:x.tanggal,data:{...a?.data,[x.kelas]:Number(x.jumlah)},uid:user.uid,oleh:user.nama})}
+   await db.set('setor_amal',x.id,ok?{status:'Diterima',diterimaOleh:user.nama,diterimaPada:today()}:{status:'Dikembalikan'});
+   await amal(x.tanggal)}catch(err){e.target.disabled=false;alert('Gagal menyimpan: '+err.message)}};
 }
 const jumatAkhir=()=>{const d=new Date(today()+'T12:00');d.setDate(d.getDate()-(d.getDay()+2)%7);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 const totalAmal=x=>KELAS.reduce((n,k)=>n+(Number(x?.data?.[k])||0),0);
@@ -6814,6 +6885,7 @@ async function amal(tgl=jumatAkhir()){
  <div class="am-list">${KELAS.map((k,i)=>`<div class="am-kls" data-kl="${k}" style="--i:${i}"><div class="am-baris"><em>${k}</em><span>Rp</span><input inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Nominal kelas ${k}"></div><div class="am-pilih">${NOMINAL.map(n=>`<button type="button" data-n="${n}">+${titikAm(n)}</button>`).join('')}<button type="button" class="am-aksi" data-undo>↶ Batal</button><button type="button" class="am-aksi" data-nol>Hapus</button><button type="button" class="am-lanjut" data-next>${i<KELAS.length-1?'Kelas '+KELAS[i+1]+' →':'Selesai ✓'}</button></div></div>`).join('')}</div>
  <div class="am-total"><div><small id="am-jml"></small><strong id="am-tot"></strong></div><button id="am-simpan">Simpan</button></div>`;
  await pasangCetakAm('#view .am-total','beforebegin',semua);
+ await pasangVerifikasiAm();
  const kartu=[...$('#view').querySelectorAll('.am-kls')];
  $('#view .am-total').style.bottom=($('#tabs').offsetHeight+10)+'px';
  const tampil=c=>{const v=isi[c.dataset.kl];c.querySelector('input').value=v?titikAm(v):'';c.classList.toggle('terisi',v>0);
