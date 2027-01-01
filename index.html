@@ -60,6 +60,11 @@ html.hemat #login::before{animation:none;will-change:auto}
 .was-kal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0;text-align:center}.was-kal button{padding:8px 0}.was-kal button.ada{background:var(--p);color:#fff}.was-kal button.pilih{outline:3px solid var(--emas)}
 .was-guru{max-height:180px;overflow:auto}.was-guru input{width:auto}
 .was-dua{display:grid;grid-template-columns:1fr 1fr;gap:8px}.was-hari{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center}.was-hari input{padding:8px 2px;text-align:center}
+.wr{border:1.5px solid var(--l);border-radius:14px;margin:8px 0;padding:10px 12px}
+.wr summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer}
+.wr summary span{color:var(--m);font-size:13px}
+.wr li{margin:8px 0}.wr li small{display:block;color:var(--m)}
+.wr[open]{animation:wasNaik .35s ease both}
 .was-lini{margin:6px 0}.was-lini em{color:var(--r)}.was-lini>div{position:relative;height:28px;border-radius:8px;background:var(--soft);overflow:hidden}
 .was-lini i{position:absolute;top:0;bottom:0;display:grid;place-items:center;font-style:normal;font-size:12px;color:#fff;border-radius:6px}.was-lini .u{background:linear-gradient(135deg,#16936c,#0b4d39);border:1px solid #fff}.was-lini .r{background:var(--emas)}
 .was-rekap{background:#fff;border:1px solid var(--l);border-radius:16px;padding:14px;margin:12px 0}.was-rekap>div{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-top:8px}.was-rekap i{grid-column:1/-1;height:10px;border-radius:9px;background:var(--soft);overflow:hidden}.was-rekap u{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#0b4d39,#16936c,#c79a3b)}
@@ -5682,6 +5687,23 @@ function wasSesi(f,n){let t=wasAngka(f.get('datang'));const D=+f.get('durasi'),J
  for(let i=0;i<n&&D>0;i++){if(I!==null&&L>0&&t<I+L&&t+D>I)t=I+L;if(t+D>1439)break;l.push([t,t+D]);t+=D+J}return l}
 function wasRekap(list,guru){const a=guru.filter(g=>g.akunId).map(g=>{const l=list.filter(x=>!x.batal&&(x.pengawas||[]).includes(g.id));return[g.nama,l.length,l.reduce((s,x)=>s+wasMenit(x),0)]}).sort((p,q)=>q[1]-p[1]||p[0].localeCompare(q[0])),maks=Math.max(1,...a.map(x=>x[1]));
  return a.some(x=>x[1])?`<div class="was-rekap"><h2>Rekap pengawas</h2>${a.map(([n,k,m],i)=>`<div style="--i:${Math.min(i,15)}"><span>${esc(n)}</span><b>${k} kali · ${m} mnt</b><i><u style="width:${k/maks*100}%"></u></i></div>`).join('')}</div>`:''}
+/* rekap per kelas: pelajaran diujikan, waktu, total, dan yang tidak diujikan */
+function wasRekapKelas(semua,jad){const aktif=semua.filter(x=>!x.batal),
+ kls=x=>String(x.kelas||'').toUpperCase().match(/[1-6][A-Z]/g)||[String(x.kelas||'-')],
+ lama=n=>n<60?n+' menit':Math.floor(n/60)+' jam'+(n%60?' '+n%60+' menit':''),
+ rapi=m=>String(m||'').trim().toLowerCase();
+ return[...new Set(aktif.map(x=>x.ujian))].map(u=>{const a=aktif.filter(x=>x.ujian===u).sort(wasUrut),K=[...new Set(a.flatMap(kls))].sort((p,q)=>p.localeCompare(q,'id',{numeric:true}));
+  return`<h2>${esc(u)}</h2>`+K.map(k=>{const l=a.filter(x=>kls(x).includes(k)),total=l.reduce((t,x)=>t+wasMenit(x),0),diuji=new Set(l.map(x=>rapi(x.mapel))),
+   tidak=[...new Set(jad.filter(x=>x.kelas===k).map(x=>String(x.mapel||'').trim()).filter(m=>m&&!/upacara|istirahat|senam/i.test(m)&&!diuji.has(rapi(m))))].sort();
+   return`<details class="wr"><summary><b>Kelas ${esc(k)}</b><span>${diuji.size} pelajaran · ${lama(total)}</span></summary>
+    <ol>${l.map(x=>`<li><b>${esc(x.mapel)}</b><small>${esc(tglID(x.tanggal))} · ${esc(x.mulai)}–${esc(x.selesai)} · ${wasMenit(x)} menit</small></li>`).join('')}</ol>
+    <p><b>Total waktu ujian:</b> ${lama(total)} dalam ${new Set(l.map(x=>x.tanggal)).size} hari</p>
+    <p><b>Tidak diujikan (${tidak.length}):</b> ${esc(tidak.join(', ')||'tidak ada')}</p></details>`}).join('')}).join('')||'<p class="ket">Belum ada jadwal.</p>'}
+/* tolak pelajaran yang sama dua kali untuk satu kelas dalam satu ujian */
+function wasDobel(baru,lama){const r=v=>String(v||'').trim().replace(/\s+/g,' ').toLowerCase(),kunci=x=>[x.ujian,String(x.kelas).replace(/\s/g,''),x.mapel].map(r).join('|'),ada=new Map(),o=[];
+ for(const x of lama)if(!x.batal)ada.set(kunci(x),x);
+ for(const x of baru){const y=ada.get(kunci(x));if(y)o.push(`Kelas ${x.kelas}: ${x.mapel} (${tglID(y.tanggal)} dan ${tglID(x.tanggal)})`);else ada.set(kunci(x),x)}
+ return o.length?'Tidak disimpan, pelajaran dobel:\n'+o.join('\n'):''}
 /* tukar dua pengawas; tolak bila jadi ganda atau bentrok */
 function wasTukar(semua,ia,na,ib,nb){
  if(ia===ib)throw Error('Pilih dua jadwal yang berbeda.');
@@ -5813,7 +5835,7 @@ async function wasAuto(guru,semua,selesai){
   if(b.dataset.hk)khusus.splice(+b.dataset.hk,1);else{const[i,k]=b.dataset.kk.split('.'),ada=khusus[i].kelas.includes(k);khusus.forEach(x=>x.kelas=x.kelas.filter(c=>c!==k));if(!ada)khusus[i].kelas.push(k)}
   gambarK();lihat()};
  wadahK.oninput=e=>{if(!e.target.dataset.kh)return;const[i,n]=e.target.dataset.kh.split('.');khusus[i][n]=e.target.value};
- wadahK.onchange=gambarK;
+ wadahK.onchange=()=>khusus.forEach((x,i)=>{const t=wadahK.children[i]?.querySelector('small');if(t)t.textContent=(x.ist&&+x.lama?'Ada istirahat':'Tanpa istirahat')+(x.kelas.length?'':' · pilih kelasnya dulu')});
  /* penyusun manual: hari > sesi > pelajaran (bisa beda per kelas) */
  let hari=[];
  const sesiBaru=(m='')=>({mapel:m,lain:[]}),kelasIkut=()=>new FormData(fm).getAll('k'),susun=$('#was-susun');
@@ -5853,26 +5875,26 @@ async function wasAuto(guru,semua,selesai){
  fm.onsubmit=async e=>{e.preventDefault();try{
   const f=new FormData(e.target),ujian=f.get('ujian').trim();
   if(!f.getAll('k').length)throw Error('Centang minimal satu kelas.');
-  const slot=[],ulang=new Set();
+  const slot=[];
   if(f.get('mode')==='manual'){
-   const K=f.getAll('k'),sudah=new Set();
+   const K=f.getAll('k');
    if(!hari.length)throw Error('Tambah minimal satu hari ujian.');
    if(hari.some(h=>!h.tgl)||new Set(hari.map(h=>h.tgl)).size<hari.length)throw Error('Tiap hari harus punya tanggal yang berbeda.');
    for(const h of [...hari].sort((a,b)=>a.tgl.localeCompare(b.tgl))){const W=kelompok(f,K).map(g=>({...g,l:jamSesi(g,h.sesi.length,h.tgl)}));
     h.sesi.forEach((x,j)=>{const daftar=K.map((k,i)=>{const g=x.lain.find(g=>g.kelas.includes(k));return{ruang:f.get('pr')==='tanpa'?'':String(i+1),kelas:k,mapel:(g?g.mapel:x.mapel).trim()}}).filter(r=>r.mapel);
      if(!daftar.length)throw Error(`Isi pelajaran untuk jam ke-${j+1}, ${tglID(h.tgl)}, atau hapus jam itu.`);
-     daftar.forEach(r=>{const k=r.kelas+' '+r.mapel;if(sudah.has(k))ulang.add(k);sudah.add(k)});
      for(const g of W){const d=daftar.filter(r=>g.kelas.includes(r.kelas));if(d.length)slot.push({ujian,tanggal:h.tgl,mulai:wasJam(g.l[j][0]),selesai:wasJam(g.l[j][1]),daftar:d,sesi:String(j+1),catatan:''})}})}
   }else{const susunan=otomatis(f);
    for(const tanggal of [...new Set(susunan.map(x=>x[0]))]){const h=susunan.filter(x=>x[0]===tanggal),W=kelompok(f,f.getAll('k')).map(g=>({...g,l:jamSesi(g,h.length,tanggal)}));
     h.forEach(([,m],i)=>{for(const g of W){const d=ruangUntuk(f,m).filter(r=>g.kelas.includes(r.kelas));if(d.length)slot.push({ujian,tanggal,mulai:wasJam(g.l[i][0]),selesai:wasJam(g.l[i][1]),mapel:m,daftar:d,sesi:String(i+1),catatan:''})}})}}
   if(semua.some(y=>y.ujian===ujian&&slot.some(s=>s.tanggal===y.tanggal&&s.mulai===y.mulai)))throw Error('Sebagian sesi ujian ini sudah ada jadwalnya.');
   const{jadi,beban}=wasBagi(slot,null,f.getAll('g'),+f.get('per'),semua.filter(y=>!y.batal));
+  const dobel=wasDobel(jadi,semua);if(dobel)throw Error(dobel);
   const ringkas=Object.entries(beban).map(([i,m])=>`${guru.find(g=>g.id===i).nama}: ${jadi.filter(x=>x.pengawas.includes(i)).length} kali (${m} menit)`).join('\n');
-  if(!confirm(`${ulang.size?'PERHATIAN, diujikan dua kali: '+[...ulang].join(', ')+'\n\n':''}${slot.length} sesi, ${jadi.length} tugas pengawas.\n\nTotal waktu mengawas:\n${ringkas}\n\nSimpan sebagai draft?`))return;
+  if(!confirm(`${slot.length} sesi, ${jadi.length} tugas pengawas.\n\nTotal waktu mengawas:\n${ringkas}\n\nSimpan sebagai draft?`))return;
   for(let i=0;i<jadi.length;i+=450)await db.batch(jadi.slice(i,i+450).map(x=>['was_draf',uuid(),x]));d.close();await selesai()}catch(er){alert(er.message)}}}
 let wasPilih='';
-async function wasOperator(){const[draf,terbit,guru]=await Promise.all([db.list('was_draf'),db.list('was'),db.list('guru')]),v=$('#view');
+async function wasOperator(){const[draf,terbit,guru,jad]=await Promise.all([db.list('was_draf'),db.list('was'),db.list('guru'),db.list('jadwal')]),v=$('#view');
  const semua=[...draf.map(x=>({...x,draf:true})),...terbit.filter(x=>!draf.some(d=>d.id===x.id))].sort(wasUrut);
  const lengkapi=x=>({...x,nama:(x.pengawas||[]).map(i=>guru.find(g=>g.id===i)?.nama||'?')});
  /* susun operasi terbit untuk satu draf */
@@ -5887,7 +5909,7 @@ async function wasOperator(){const[draf,terbit,guru]=await Promise.all([db.list(
  if(!hari.includes(wasPilih))wasPilih=hari.find(t=>t>=today())||hari[hari.length-1]||'';
  const daftar=hari.length?`<div class="was-tab">${hari.map(t=>{const d=new Date(t+'T00:00');return`<button type="button" data-tg="${esc(t)}"><small>${d.toLocaleDateString('id-ID',{weekday:'short'})}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString('id-ID',{month:'short'})}</small></button>`}).join('')}</div><input id="was-cari" type="search" placeholder="🔎 Cari kelas, guru, atau mapel" aria-label="Cari jadwal"><div id="was-panel"></div>`:'';
  v.innerHTML=`<h1>Jadwal Pengawasan Ujian</h1><div class="was-hero"><div class="was-donat" style="--a:${pa}%;--b:${pa+pd}%"><span><b>${semua.length}</b>jadwal</span></div><div class="was-angka">${[['Terbit',aktif.length,'#5ee0a8'],['Draft',draf.length,'#ffd166'],['Dibatalkan',batal,'#ff8a8a']].map(([n,j,w])=>`<div><i style="background:${w}"></i><b>${j}</b><small>${n}</small></div>`).join('')}</div></div>
- <div class="bar"><button id="was-auto">✨ Buat Otomatis</button><button class="s" id="was-baru">Tambah jadwal</button><button class="s" id="was-tukar">🔁 Tukar pengawas</button><button class="s" id="was-cetak">🖨️ Cetak jadwal</button><button id="was-terbit"${draf.length?'':' disabled'}>Terbitkan Jadwal (${draf.length})</button><button class="d" id="was-batal-semua"${aktif.length?'':' disabled'}>Batalkan semua</button><button class="d" id="was-hapus-semua"${semua.length?'':' disabled'}>Hapus semua</button></div><details class="was-lipat"><summary>📊 Rekap pengawas</summary>${wasRekap(semua,guru)}</details>${daftar||'<div class="was-kosong"><span>🗓️</span><p class="ket">Belum ada jadwal.</p></div>'}`;
+ <div class="bar"><button id="was-auto">✨ Buat Otomatis</button><button class="s" id="was-baru">Tambah jadwal</button><button class="s" id="was-tukar">🔁 Tukar pengawas</button><button class="s" id="was-cetak">🖨️ Cetak jadwal</button><button id="was-terbit"${draf.length?'':' disabled'}>Terbitkan Jadwal (${draf.length})</button><button class="d" id="was-batal-semua"${aktif.length?'':' disabled'}>Batalkan semua</button><button class="d" id="was-hapus-semua"${semua.length?'':' disabled'}>Hapus semua</button></div><details class="was-lipat"><summary>📊 Rekap pengawas</summary>${wasRekap(semua,guru)}</details><details class="was-lipat"><summary>📋 Rekap per kelas</summary>${wasRekapKelas(semua,jad)}</details>${daftar||'<div class="was-kosong"><span>🗓️</span><p class="ket">Belum ada jadwal.</p></div>'}`;
  const kirim=async o=>{for(let i=0;i<o.length;i+=450)await db.batch(o.slice(i,i+450))},hapus=id=>['was_draf','was','was_siswa'].filter(c=>c==='was_draf'?draf.some(x=>x.id===id):terbit.some(x=>x.id===id)).map(c=>[c,id,null]);
  $('#was-batal-semua').onclick=()=>confirm(`Batalkan ${aktif.length} jadwal yang sudah terbit? Guru akan diberi tahu.`)&&jalan(()=>kirim(aktif.flatMap(x=>[['was',x.id,{batal:true,versi:Date.now()}],['was_siswa',x.id,{batal:true}]])));
  $('#was-hapus-semua').onclick=()=>confirm(`Hapus PERMANEN ${semua.length} jadwal (draft, terbit, dan dibatalkan)? Tidak bisa dikembalikan.`)&&jalan(()=>kirim([...new Set([...draf,...terbit].map(x=>x.id))].flatMap(hapus)));
@@ -5923,6 +5945,7 @@ async function wasOperator(){const[draf,terbit,guru]=await Promise.all([db.list(
    const bentrok=semua.find(y=>y.id!==id&&!y.batal&&y.tanggal===o.tanggal&&y.mulai<o.selesai&&o.mulai<y.selesai&&y.pengawas.some(i=>pengawas.includes(i)));
    if(bentrok&&!confirm(`Bentrok dengan ${bentrok.ujian} ${bentrok.ruang?'ruang '+bentrok.ruang:'kelas '+bentrok.kelas} pada jam yang sama. Tetap simpan?`))return;
    const isi={...o,id,pengawas},terbitkan=e.submitter?.value==='terbit';
+   const dobel=wasDobel([isi],semua.filter(y=>y.id!==id));if(dobel)return alert(dobel);
    jalan(async()=>{await db.batch(terbitkan?ops(isi):[['was_draf',id,(({id,...r})=>r)(isi)]]);d.close()})}};
  $('#was-baru').onclick=()=>form();
  $('#was-auto').onclick=()=>wasAuto(guru,semua.map(x=>({...x,pengawas:x.pengawas||[]})),wasOperator);
