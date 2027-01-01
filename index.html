@@ -575,6 +575,25 @@ body{font-size:15px}
 .iv-menu{grid-template-columns:repeat(3,1fr)}.iv2 .iv-aksi{min-width:0;padding:12px 10px}
 @media(max-width:520px){.iv-ringkas{grid-template-columns:1fr 1fr}.iv-ringkas>div:nth-child(2){grid-column:1/-1;order:-1}}
 </style>
+<style id="unit-baru">
+.du2{color:#14211c}.du2 small{display:block;font-size:12px}
+.du-hero{display:flex;gap:18px;align-items:center;padding:20px;border-radius:24px;color:#fff;background:linear-gradient(130deg,#062f22,#0f6b4f 60%,#1f9d75);box-shadow:0 18px 30px -20px #062f22}.du-hero b{display:block;font-size:21px}
+@property --isi{syntax:'<number>';inherits:false;initial-value:0}
+.du-ring{--isi:var(--p);flex:none;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(closest-side,#0b4d39 76%,transparent 78%),conic-gradient(#f3d27a calc(var(--isi)*1%),#ffffff2e 0);font-size:21px;font-weight:800;animation:duisi 1.1s ease-out}
+@keyframes duisi{from{--isi:0}}
+.du2 .du-cetak{width:100%;margin:12px 0;padding:14px;border-radius:16px;background:#f3d27a;color:#1f2a10;font-weight:800}
+.du2 #duq{width:100%;box-sizing:border-box;padding:14px 16px;border-radius:16px;margin:0}
+.du-baris{display:flex;gap:8px;margin:10px 0 14px}.du2 .du-chip{flex:1;margin:0;padding:10px 4px;border-radius:99px;background:#fff;color:#14211c;border:1px solid #d6e5de;font-size:13px}.du2 .du-chip[aria-pressed=true]{background:#0b4d39;color:#fff;border-color:#0b4d39}
+.du-kartu{background:#fff;border:1px solid #e0eae5;border-radius:22px;padding:16px;margin-bottom:14px;box-shadow:0 14px 28px -22px #0b4d39;animation:dunaik .5s calc(var(--i)*90ms) backwards}.du-kartu h3{margin:0;font-size:18px}.du-kartu p{margin:4px 0 12px;font-size:12px;color:#5d7068;overflow-wrap:anywhere}
+.du-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px}
+.du2 .du-u{margin:0;padding:0;min-width:0;height:46px;border-radius:14px;font-weight:800;font-size:14px;box-shadow:none;animation:dupop .35s calc(var(--j)*25ms) backwards;transition:transform .15s}
+.du2 .du-u:active{transform:scale(.9)}.du2 .du-u.ada{background:#e4f3ec;color:#0b4d39;border:1px solid #bfe0d0}.du2 .du-u.pakai{background:#c62828;color:#fff;border:1px solid #c62828;animation:dupop .35s calc(var(--j)*25ms) backwards,dudenyut 1.8s 1s 3}.du2 .du-u.aju{background:#fdefd2;color:#7a4b00;border:1px solid #efd08a}.du2 .du-u.pilih{outline:3px solid #c79a3b;outline-offset:2px}
+.du-info{margin-top:12px;padding:10px 12px;border-radius:14px;background:#f4f8f6;font-size:13px;overflow-wrap:anywhere}
+.du-orang{display:flex;gap:12px;align-items:center;margin-top:10px;padding:12px;border-radius:16px;background:#fdecec;font-size:14px}.du-orang.aju{background:#fff5df}.du-orang i{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;background:#c62828}.du-orang.aju i{background:#b7791f}
+.du2 #duk{width:100%}
+@keyframes dunaik{from{opacity:0;transform:translateY(16px)}}@keyframes dupop{from{opacity:0;transform:scale(.5)}}@keyframes dudenyut{50%{box-shadow:0 0 0 6px #c6282833}}
+@media(prefers-reduced-motion:reduce){.du2 *{animation:none!important;transition:none!important}}
+</style>
 <script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -3858,20 +3877,21 @@ async function menuPinjam(){
   try{if(a==='batal'){if(!confirm('Batalkan ajuan?'))return;await db.del('pinjam_barang',p.id)}else await db.set('pinjam_barang',p.id,o);menuPinjam()}catch(e){alert('Gagal: '+e.message)}});
 }
 function pjCetak(semua){
- const d=ivDialog(`<h1>Laporan peminjaman</h1><label>Periode<select id="pjp"><option value="minggu">Mingguan</option><option value="bulan">Bulanan</option><option value="aktif">Sedang dipinjam</option><option value="semua">Semua riwayat</option></select></label><label>Tanggal dalam minggu / bulan itu<input id="pjd" type="date" value="${today()}"></label><div class="bar"><button data-f="pdf">PDF A4</button><button data-f="png">PNG</button><button class="s" id="batal">Tutup</button></div>`);
+ const d=ivDialog(`<h1>Laporan peminjaman</h1><label>Siapa<select id="pjo"><option value="">Semua orang</option>${[...new Set(semua.map(p=>p.peminjam))].sort().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label><label>Status<select id="pjs"><option value="">Semua status</option><option value="Dipinjam">Sedang dipinjam</option><option value="Dikembalikan">Sudah dikembalikan</option></select></label><label>Periode<select id="pjp"><option value="semua">Semua waktu</option><option value="minggu">Mingguan</option><option value="bulan">Bulanan</option></select></label><label>Tanggal dalam minggu / bulan itu<input id="pjd" type="date" value="${today()}"></label><div class="bar"><button data-f="pdf">PDF A4</button><button data-f="png">PNG</button><button class="s" id="batal">Tutup</button></div>`);
  d.querySelectorAll('[data-f]').forEach(btn=>btn.onclick=async()=>{
   const j=$('#pjp').value,t=$('#pjd').value||today(),iso=v=>`${v.getFullYear()}-${pad(v.getMonth()+1)}-${pad(v.getDate())}`;let a='0000',b='9999';
   if(j==='minggu'){const v=new Date(t+'T00:00');v.setDate(v.getDate()-(v.getDay()+6)%7);a=iso(v);v.setDate(v.getDate()+6);b=iso(v)}
   if(j==='bulan'){a=t.slice(0,7)+'-01';b=t.slice(0,7)+'-31'}
-  const l=semua.filter(p=>{if(j==='aktif')return p.status==='Dipinjam';const m=p.tglPinjam||p.tglAju,n=p.status==='Dipinjam'?today():p.tglKembali||m;return m<=b&&n>=a});
-  if(!l.length)return alert('Tidak ada data peminjaman pada periode ini.');
+  const orang=$('#pjo').value,st=$('#pjs').value;
+  const l=semua.filter(p=>{if(orang&&p.peminjam!==orang||st&&p.status!==st)return false;const m=p.tglPinjam||p.tglAju,n=p.status==='Dipinjam'?today():p.tglKembali||m;return m<=b&&n>=a});
+  if(!l.length)return alert('Tidak ada data peminjaman untuk pilihan ini.');
   let kepsek='';try{const k=(await db.list('guru')).find(g=>g.mapel==='Kepala Madrasah');if(k)kepsek=k.nama+(k.gelar?', '+k.gelar:'')}catch{}
-  await tbUnduh({datar:true,skala:btn.dataset.f==='png'?2:1,judul:j==='aktif'?'BARANG SEDANG DIPINJAM':'RIWAYAT PEMINJAMAN BARANG',
-   info:['Periode: '+(j==='minggu'||j==='bulan'?pjTgl(a)+' s.d. '+(j==='minggu'?pjTgl(b):'akhir bulan'):j==='aktif'?'Per '+pjTgl(today()):'Seluruh riwayat'),'Tanggal laporan: '+pjTgl(today())],
+  await tbUnduh({datar:true,skala:btn.dataset.f==='png'?2:1,judul:st==='Dipinjam'?'BARANG SEDANG DIPINJAM':st?'BARANG SUDAH DIKEMBALIKAN':'RIWAYAT PEMINJAMAN BARANG',
+   info:['Periode: '+(j==='minggu'||j==='bulan'?pjTgl(a)+' s.d. '+(j==='minggu'?pjTgl(b):'akhir bulan'):'Semua waktu'),'Peminjam: '+(orang||'Semua orang'),'Tanggal laporan: '+pjTgl(today())],
    kolom:[['No',50],['Peminjam',240],['Nama barang',210],['Merk',130],['Kode',210],['Jml',60],['Pinjam',170],['Rencana',170],['Kembali',170],['Status',204]],
    baris:l.map((p,i)=>[i+1,p.peminjam,p.nama||p.barang,p.merk||'-',p.unit?.join(', ')||p.kode||'-',p.jumlah,pjTgl(p.tglPinjam),pjTgl(p.rencana),pjTgl(p.tglKembali),p.status+(pjLewat(p)?' (terlambat)':'')+(p.kondisiKembali?' · '+p.kondisiKembali:'')]),
    kepala:[`Total: ${l.length} catatan · masih dipinjam ${l.filter(p=>p.status==='Dipinjam').reduce((n,p)=>n+p.jumlah,0)} unit`],
-   ttd:[['Operator',user.role==='operator'?user.nama:''],['Mengetahui, Kepala Madrasah',kepsek]]},btn.dataset.f==='pdf','peminjaman-'+j+'-'+t);
+   ttd:[['Operator',user.role==='operator'?user.nama:''],['Mengetahui, Kepala Madrasah',kepsek]]},btn.dataset.f==='pdf','peminjaman-'+(st||'semua')+(orang?'-'+orang.replace(/\W+/g,'_'):'')+'-'+t);
  });
 }
 /* label tempel A4: 2 x 5, 300 dpi, garis potong putus-putus */
@@ -3958,13 +3978,30 @@ async function menuUnit(){
  if(page!=='barang')return;
  rows.sort((a,b)=>a.nama.localeCompare(b.nama));
  const unit=ivDaftarUnit(rows,p),n=t=>unit.filter(r=>r.st===t).length;
- $('#view').innerHTML=`<h1>Daftar Unit & Peminjam</h1><div class="stats">${stat('Total unit',unit.length)}${stat('Sedang dipinjam',n('Dipinjam'))}${stat('Menunggu persetujuan',n('Diajukan'))}</div><div class="bar"><button class="s" id="duk">← Inventaris</button></div><div class="bar"><input id="duq" type="search" placeholder="Cari barang, kode unit, atau nama peminjam" style="flex:1 0 100%"><select id="duf"><option value="">Semua unit</option><option value="Dipinjam">Sedang dipinjam</option><option value="Tersedia">Tersedia</option></select></div><div id="dud"></div>`;
- const gambar=()=>{const q=ivQ($('#duq').value),f=$('#duf').value,asli=$('#duq').value.trim().toLowerCase();
+ p.sort((a,b)=>String(b.tglAju).localeCompare(String(a.tglAju)));
+ const pinjam=n('Dipinjam'),siap=n('Tersedia'),persen=unit.length?Math.round(siap/unit.length*100):0;
+ let f='';
+ const chip=(v,t,j)=>`<button type="button" class="du-chip" data-f="${v}" aria-pressed="${v===''}">${t} <b>${j}</b></button>`;
+ $('#view').innerHTML=`<div class="du2"><h1>Daftar Unit & Peminjam</h1>
+ <div class="du-hero"><div class="du-ring" style="--p:${persen}"><span>${persen}%</span></div><div><b>${siap} dari ${unit.length} unit</b><small>siap dipakai</small><small>${pinjam} dipinjam · ${n('Diajukan')} menunggu</small></div></div>
+ <button type="button" class="du-cetak" id="duc">🖨️ Cetak riwayat PDF / PNG</button>
+ <input id="duq" type="search" aria-label="Cari" placeholder="🔍 Cari barang, kode, atau nama">
+ <div class="du-baris">${chip('','Semua',unit.length)}${chip('Dipinjam','Dipinjam',pinjam)}${chip('Tersedia','Tersedia',siap)}</div>
+ <div id="dud"></div><button type="button" class="s" id="duk">← Inventaris</button></div>`;
+ const warna=st=>st==='Tersedia'?'ada':st==='Diajukan'?'aju':'pakai';
+ const ket=r=>r.st==='Dipinjam'?`Dipinjam <b>${esc(r.y.peminjam)}</b><small>sejak ${pjTgl(r.y.tglPinjam)}, kembali ${pjTgl(r.y.rencana)}${pjLewat(r.y)?' · Terlambat':''}</small>`:r.st==='Diajukan'?`Diajukan <b>${esc(r.y.peminjam)}</b><small>menunggu persetujuan</small>`:r.st==='Hilang'?`Dilaporkan hilang<small>peminjam terakhir ${esc(r.hilang.peminjam)}</small>`:'Tersedia';
+ const gambar=()=>{const q=ivQ($('#duq').value),asli=$('#duq').value.trim().toLowerCase();
   const l=unit.filter(r=>(!f||r.st===f)&&([r.x.nama,r.x.merk,r.u,ivRuang(r.x),r.y?.peminjam].join(' ').toLowerCase().includes(asli)||asli.includes('?brg=')&&r.u.toLowerCase().startsWith(q)));
-  $('#dud').innerHTML=l.map(r=>{const w=r.st==='Tersedia'?'#12805c':r.st==='Diajukan'?'#c48a12':'#c62828';
-   const ket=r.st==='Dipinjam'?`Dipinjam <b>${esc(r.y.peminjam)}</b><br><small>sejak ${pjTgl(r.y.tglPinjam)}, rencana kembali ${pjTgl(r.y.rencana)}${pjLewat(r.y)?' · <b style="color:#c62828">Terlambat</b>':''}</small>`:r.st==='Diajukan'?`Diajukan <b>${esc(r.y.peminjam)}</b><br><small>menunggu persetujuan, ${pjTgl(r.y.tglAju)}</small>`:r.st==='Hilang'?`Dilaporkan hilang<br><small>peminjam terakhir ${esc(r.hilang.peminjam)}, ${pjTgl(r.hilang.tglKembali)}</small>`:'Tersedia';
-   return`<div class="card" style="border-left:5px solid ${w};margin:0 0 10px;overflow-wrap:anywhere"><b>${esc(r.u)}</b><br><small>${esc([r.x.nama,r.x.merk].filter(Boolean).join(' '))} · ${esc(ivRuang(r.x))}</small><div style="color:${w};margin-top:4px">${ket}</div></div>`}).join('')||'<div class="card">Tidak ada unit yang cocok.</div>'};
- $('#duq').oninput=$('#duf').onchange=gambar;gambar();
+  const grup=new Map();for(const r of l){const k=r.x.id;if(!grup.has(k))grup.set(k,[]);grup.get(k).push(r)}
+  $('#dud').innerHTML=[...grup.values()].map((g,i)=>{const x=g[0].x;
+   return `<section class="du-kartu" style="--i:${Math.min(i,8)}"><h3>${esc([x.nama,x.merk].filter(Boolean).join(' '))}</h3><p>📍 ${esc(ivRuang(x))} · ${esc(x.kode||'-')}</p>
+   <div class="du-grid">${g.map((r,j)=>`<button type="button" class="du-u ${warna(r.st)}" style="--j:${Math.min(j,30)}" data-u="${unit.indexOf(r)}" aria-label="${esc(r.u)}, ${r.st}">${/-(\d+)$/.test(r.u)&&r.u!==x.kode?r.u.match(/-(\d+)$/)[1]:'1×'}</button>`).join('')}</div>
+   <div class="du-info" aria-live="polite">Ketuk nomor untuk melihat rincian.</div>
+   ${g.filter(r=>r.st!=='Tersedia').map(r=>`<div class="du-orang ${warna(r.st)}"><i>${esc((r.y?.peminjam||'?')[0])}</i><div>${ket(r)}</div></div>`).join('')}</section>`}).join('')||'<div class="card">Tidak ada unit yang cocok.</div>';
+  $('#dud').querySelectorAll('.du-u').forEach(b=>b.onclick=()=>{const r=unit[b.dataset.u],k=b.closest('section');k.querySelectorAll('.du-u').forEach(o=>o.classList.toggle('pilih',o===b));k.querySelector('.du-info').innerHTML=`<b>${esc(r.u)}</b><br>${ket(r)}`})};
+ $('#view').querySelectorAll('.du-chip').forEach(c=>c.onclick=()=>{f=c.dataset.f;$('#view').querySelectorAll('.du-chip').forEach(o=>o.setAttribute('aria-pressed',o===c));gambar()});
+ $('#duq').oninput=gambar;gambar();
+ $('#duc').onclick=()=>pjCetak(p);
  $('#duk').onclick=menuInv;
 }
 /* menerima kode, kode unit (-03) maupun tautan hasil pindai QR */
@@ -7349,7 +7386,7 @@ const mundur=()=>{
  const p=$('#portal');
  if(p)return!!window.psKembali?.();
  if($('#app').classList.contains('open')){$('#app').classList.remove('open');return true}
- if(page!=='beranda'){go('beranda');return true}
+ if(page!=='beranda'||jejak.length>1){kembali();return true}
  return false};
 addEventListener('popstate',()=>{
  if(!user&&!$('#portal'))return history.back();
@@ -7359,6 +7396,31 @@ kel.onclick=e=>{const k=e.target.dataset.k;
  if(k==='batal'){kel.hidden=true;jaga()}
  if(k==='ya'){window.close();history.back();setTimeout(()=>kel.querySelector('p').textContent='Tekan tombol kembali HP sekali lagi untuk keluar.',400)}};
 new MutationObserver(hias).observe($('#view'),{childList:true,subtree:true});
+/* ===== TOMBOL KEMBALI: ke menu yang dibuka sebelumnya ===== */
+let jejak=[],sibuk=false,pemilik;
+const tmb=document.createElement('button');tmb.type='button';tmb.id='kembali';tmb.className='s';tmb.textContent='← Kembali';tmb.hidden=true;$('#burger').after(tmb);
+const kunciMenu=()=>page+'|'+String(refresh||'');
+function catat(){
+ if(!user){jejak=[];tmb.hidden=true;return}
+ if(pemilik!==user.uid){pemilik=user.uid;jejak=[]}
+ if(sibuk||!$('#view h1'))return;
+ const k=kunciMenu(),e={k,page,fn:refresh};
+ if(jejak.at(-1)?.k===k)jejak[jejak.length-1]=e;
+ else if(jejak.at(-2)?.k===k)jejak.pop();
+ else{jejak.push(e);if(jejak.length>30)jejak.shift()}
+ tmb.hidden=jejak.length<2&&page==='beranda';
+}
+async function kembali(){
+ if(sibuk)return;
+ if(dirty&&!confirm('Perubahan belum disimpan. Tetap kembali?'))return;
+ if(jejak.at(-1)?.k===kunciMenu())jejak.pop();
+ const t=jejak.at(-1);sibuk=true;
+ try{if(!t)await go('beranda');else{await go(t.page);if(t.fn&&kunciMenu()!==t.k)await t.fn()}}
+ finally{sibuk=false;catat()}
+}
+tmb.onclick=kembali;
+new MutationObserver(catat).observe($('#view'),{childList:true,subtree:true});
+
 })();
 </script><script>
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
