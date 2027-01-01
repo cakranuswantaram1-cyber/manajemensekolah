@@ -5829,7 +5829,8 @@ async function wasAuto(guru,semua,selesai){
   $('#was-pratinjau').innerHTML=z>a?['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'].map((nm,i)=>{const n=+f.get('n'+(i+1));if(!n)return'';const l=wasSesi(f,n);
    return`<div class="was-lini"><small>${nm}: ${l.map(x=>wasJam(x[0])+'–'+wasJam(x[1])).join(', ')}${l.length<n?' <em>(hanya muat '+l.length+')</em>':''}${l.length?` · <b>🏠 Pulang ${wasJam(l[l.length-1][1])}</b>`:''}</small><div>${l.map((x,j)=>blok(x[0],x[1],'u',j+1)).join('')}${I!==null&&L>0&&I>=a&&I<z?blok(I,I+L,'r','☕'):''}</div></div>`}).join(''):'';
   $('#was-pratinjau').innerHTML+=khusus.filter(x=>x.kelas.length).map(x=>{const n=Math.max(0,...[1,2,3,4,5,6].map(d=>+f.get('n'+d)));return`<div class="was-lini"><small>Kelas ${esc(x.kelas.join(', '))}: ${wasSesi(atur(f,x),n).map(s=>wasJam(s[0])+'–'+wasJam(s[1])).join(', ')}</small></div>`}).join('')};
- const punyaMapel=(k,m)=>{const l=jad.filter(x=>x.kelas===k);return!l.length||l.some(x=>String(x.mapel).trim()===m)};
+ const kecil=v=>String(v||'').trim().toLowerCase(),dikenal=m=>mapel.some(x=>kecil(x)===kecil(m));
+ const punyaMapel=(k,m)=>jad.some(x=>x.kelas===k&&kecil(x.mapel)===kecil(m));
  const ruangUntuk=(f,m)=>{const a=f.getAll('k').map((k,i)=>({ruang:f.get('pr')==='tanpa'?'':String(i+1),kelas:k}));return mapel.includes(m)?a.filter(r=>punyaMapel(r.kelas,m)):a};
  const tglIso=t=>`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
  /* susunan otomatis: [tanggal, mapel] */
@@ -5862,10 +5863,11 @@ async function wasAuto(guru,semua,selesai){
  const terpakai=K=>hari.flatMap((h,i)=>h.sesi.flatMap((x,j)=>{const beda=x.lain.flatMap(g=>g.kelas);
   return[{id:i+'.'+j,mapel:x.mapel,kelas:K.filter(k=>!beda.includes(k))},...x.lain.map((g,n)=>({id:i+'.'+j+'.'+n,mapel:g.mapel,kelas:g.kelas}))]}));
  const isiMapel=(v,a,t,id,kelas,semua)=>{const sudah=semua.filter(y=>y.id!==id&&y.mapel&&y.kelas.some(k=>kelas.includes(k))).map(y=>y.mapel),
-  l=mapel.filter(m=>m===v||!sudah.includes(m));if(v&&!l.includes(v))l.push(v);
+  l=mapel.filter(m=>m===v||(!sudah.includes(m)&&kelas.some(k=>punyaMapel(k,m))));if(v&&!l.includes(v))l.push(v);
   return`<select aria-label="${t}" ${a}><option value="">${t}</option>${l.map(m=>`<option value="${esc(m)}"${m===v?' selected':''}>${esc(m)}</option>`).join('')}<option value="+">✍️ Ketik pelajaran lain…</option></select>`};
  const gambar=()=>{const K=kelasIkut(),T=terpakai(K);
-  susun.innerHTML=hari.map((h,i)=>`<div class="wf-hari"><div class="wf-kop"><b>Hari ${i+1}${h.tgl?' · '+esc(tglID(h.tgl)):''}</b><button type="button" data-buang="${i}" aria-label="Hapus hari">✕</button></div><input type="date" data-tgl="${i}" value="${esc(h.tgl)}" aria-label="Tanggal ujian">
+  const kosong=K.filter(k=>!jad.some(x=>x.kelas===k));
+  susun.innerHTML=(kosong.length?`<p class="am-ket">⚠ Kelas ${esc(kosong.join(', '))} belum punya Jadwal Pelajaran, jadi tidak ikut dijadwalkan.</p>`:'')+hari.map((h,i)=>`<div class="wf-hari"><div class="wf-kop"><b>Hari ${i+1}${h.tgl?' · '+esc(tglID(h.tgl)):''}</b><button type="button" data-buang="${i}" aria-label="Hapus hari">✕</button></div><input type="date" data-tgl="${i}" value="${esc(h.tgl)}" aria-label="Tanggal ujian">
    ${h.sesi.map((x,j)=>{const beda=x.lain.flatMap(g=>g.kelas),sisa=K.filter(k=>!beda.includes(k));return`<div class="wf-sesi"><div class="wf-kop"><em>Jam ke-${j+1}</em><button type="button" data-bs="${i}.${j}" aria-label="Hapus jam">✕</button></div>${isiMapel(x.mapel,`data-m="${i}.${j}"`,'Pilih pelajaran',i+'.'+j,sisa,T)}<small>${x.lain.length?'Berlaku untuk: '+esc(sisa.join(', ')||'-'):'Berlaku untuk semua kelas'}</small>
     ${x.lain.map((g,n)=>`<div class="wf-beda">${isiMapel(g.mapel,`data-g="${i}.${j}.${n}"`,'Tidak ujian',i+'.'+j+'.'+n,g.kelas,T)}<div class="wf-kelas">${K.map(k=>`<button type="button" data-k="${i}.${j}.${n}.${k}" class="${g.kelas.includes(k)?'on':''}">${k}</button>`).join('')}</div><button type="button" class="wf-link" data-bg="${i}.${j}.${n}">Hapus pengecualian</button></div>`).join('')}
     <button type="button" class="wf-link" data-tg="${i}.${j}">＋ Kelas tertentu pelajarannya beda</button></div>`}).join('')}
@@ -5880,7 +5882,9 @@ async function wasAuto(guru,semua,selesai){
   gambar()};
  susun.onchange=e=>{const a=e.target.dataset;if(a.tgl){hari[+a.tgl].tgl=e.target.value;gambar();return}
   const kunci=a.m||a.g;if(!kunci)return;const[i,j,n]=ambil(kunci),x=a.m?hari[i].sesi[j]:hari[i].sesi[j].lain[n];
-  let v=e.target.value;if(v==='+')v=(prompt('Nama pelajaran:')||'').trim().slice(0,120);x.mapel=v;gambar()};
+  let v=e.target.value;if(v==='+')v=(prompt('Nama pelajaran:')||'').trim().slice(0,120);x.mapel=v;
+  if(a.m&&v&&dikenal(v)){const beda=x.lain.flatMap(g=>g.kelas),tidak=kelasIkut().filter(k=>!beda.includes(k)&&!punyaMapel(k,v));if(tidak.length)x.lain.push({mapel:'',kelas:tidak})}
+  gambar()};
  $('#was-tambah').onclick=()=>{if(!hari.length&&!fm.mulai.value)return alert('Isi tanggal mulai ujian dulu.');hari.push({tgl:hariBaru(),sesi:[sesiBaru(),sesiBaru()]});gambar();susun.lastElementChild.scrollIntoView({block:'nearest'})};
  $('#was-isi').onclick=()=>{try{const l=otomatis(new FormData(fm)),K=kelasIkut();if(hari.length&&!confirm('Ganti susunan yang sudah ada?'))return;
   hari=[...new Set(l.map(x=>x[0]))].map(tgl=>({tgl,sesi:l.filter(x=>x[0]===tgl).map(([,m])=>{const tidak=K.filter(k=>!punyaMapel(k,m));return{mapel:m,lain:tidak.length?[{mapel:'',kelas:tidak}]:[]}})}));gambar()}catch(er){alert(er.message)}};
@@ -5899,7 +5903,7 @@ async function wasAuto(guru,semua,selesai){
    if(!hari.length)throw Error('Tambah minimal satu hari ujian.');
    if(hari.some(h=>!h.tgl)||new Set(hari.map(h=>h.tgl)).size<hari.length)throw Error('Tiap hari harus punya tanggal yang berbeda.');
    for(const h of [...hari].sort((a,b)=>a.tgl.localeCompare(b.tgl))){const W=kelompok(f,K).map(g=>({...g,l:jamSesi(g,h.sesi.length,h.tgl)}));
-    h.sesi.forEach((x,j)=>{const daftar=K.map((k,i)=>{const g=x.lain.find(g=>g.kelas.includes(k));return{ruang:f.get('pr')==='tanpa'?'':String(i+1),kelas:k,mapel:(g?g.mapel:x.mapel).trim()}}).filter(r=>r.mapel);
+    h.sesi.forEach((x,j)=>{const daftar=K.map((k,i)=>{const g=x.lain.find(g=>g.kelas.includes(k));return{ruang:f.get('pr')==='tanpa'?'':String(i+1),kelas:k,mapel:(g?g.mapel:x.mapel).trim()}}).filter(r=>r.mapel&&(!dikenal(r.mapel)||punyaMapel(r.kelas,r.mapel)));
      if(!daftar.length)throw Error(`Isi pelajaran untuk jam ke-${j+1}, ${tglID(h.tgl)}, atau hapus jam itu.`);
      for(const g of W){const d=daftar.filter(r=>g.kelas.includes(r.kelas));if(d.length)slot.push({ujian,tanggal:h.tgl,mulai:wasJam(g.l[j][0]),selesai:wasJam(g.l[j][1]),daftar:d,sesi:String(j+1),catatan:''})}})}
   }else{const susunan=otomatis(f);
@@ -5958,8 +5962,13 @@ async function wasOperator(){const[draf,terbit,guru,jad]=await Promise.all([db.l
   d.showModal();$('#batal').onclick=()=>d.close();
   const fj=d.querySelector('form'),hitung=()=>{const m=fj.mulai.value?wasAngka(fj.mulai.value)+ +fj.durasi.value:0;fj.selesai.value=m&&m<1440?wasJam(m):''};
   fj.mulai.oninput=fj.mulai.onchange=fj.durasi.oninput=hitung;hitung();
+  /* saran pelajaran mengikuti Jadwal Pelajaran kelas yang diawasi */
+  const kc=v=>String(v||'').trim().toLowerCase(),klsJ=()=>String(fj.kelas.value).replace(/\s/g,'').toUpperCase(),
+   saran=()=>{$('#was-mk').innerHTML=[...new Set(jad.filter(y=>y.kelas===klsJ()).map(y=>String(y.mapel||'').trim()).filter(m=>m&&!/upacara|istirahat|senam/i.test(m)))].sort().map(m=>`<option value="${esc(m)}">`).join('')};
+  fj.insertAdjacentHTML('beforeend','<datalist id="was-mk"></datalist>');fj.mapel.setAttribute('list','was-mk');fj.kelas.addEventListener('input',saran);saran();
   fj.onsubmit=e=>{e.preventDefault();const{p0,p1,durasi,...o}=Object.fromEntries(new FormData(e.target)),id=x.id||uuid(),pengawas=[...new Set([p0,p1].filter(Boolean))];
    if(!o.selesai||o.selesai<=o.mulai)return alert('Periksa jam mulai dan lama ujian.');
+   if(jad.some(y=>kc(y.mapel)===kc(o.mapel))&&!jad.some(y=>y.kelas===klsJ()&&kc(y.mapel)===kc(o.mapel)))return alert(`Kelas ${klsJ()} tidak punya pelajaran ${o.mapel} di Jadwal Pelajaran.`);
    const bentrok=semua.find(y=>y.id!==id&&!y.batal&&y.tanggal===o.tanggal&&y.mulai<o.selesai&&o.mulai<y.selesai&&y.pengawas.some(i=>pengawas.includes(i)));
    if(bentrok&&!confirm(`Bentrok dengan ${bentrok.ujian} ${bentrok.ruang?'ruang '+bentrok.ruang:'kelas '+bentrok.kelas} pada jam yang sama. Tetap simpan?`))return;
    const isi={...o,id,pengawas},terbitkan=e.submitter?.value==='terbit';
