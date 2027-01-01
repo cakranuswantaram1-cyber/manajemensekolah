@@ -3004,6 +3004,18 @@ h.insertBefore(b,document.getElementById('bel'))})();
 @media(max-width:800px){tbody tr.grup{padding:9px 14px}tr.grup td{display:block;background:none;text-align:left;padding:0}tr.grup td::before{content:none}tbody tr.grup{background:var(--soft)}}
 </style></noscript>
 <script>
+/* hemat baca: data yang sudah diambil dipakai ulang. Satu pemantau per data,
+   sehingga server hanya mengirim dokumen yang berubah */
+function buatSimpanan(F,fs){const m=new Map();
+ const lupa=c=>{for(const[k,e]of m)if(!c||e.c===c){e.stop?.();m.delete(k)}};
+ const buka=(c,uid,k)=>{const r=F.collection(fs,c),q=uid?F.query(r,F.where('uid','==',uid)):r,e={c};m.set(k,e);
+  e.siap=new Promise((ok,no)=>{
+   /* bila server lambat menjawab, ambil langsung seperti cara lama */
+   const jeda=setTimeout(()=>{if(m.get(k)===e)m.delete(k);e.stop?.();F.getDocs(q).then(s=>{e.s=s;ok()},no)},8000);
+   e.stop=F.onSnapshot(q,{includeMetadataChanges:true},s=>{e.s=s;if(!s.metadata.fromCache){clearTimeout(jeda);ok()}},
+    x=>{clearTimeout(jeda);if(m.get(k)===e)m.delete(k);no(x)})});
+  return e};
+ return{lupa,ambil:async(c,uid)=>{const k=c+'|'+(uid||''),e=m.get(k)||buka(c,uid,k);await e.siap;return e.s.docs.map(d=>({...d.data(),id:d.id}))}}}
 function galat(m){var b=document.getElementById('lb');if(b&&!document.getElementById('go'))b.innerHTML='<p></p>',b.firstChild.textContent='Galat: '+m}
 window.onerror=function(m,f,l){galat(m+' (baris '+l+')')};
 window.onunhandledrejection=function(e){galat(e.reason&&e.reason.message||e.reason)};
@@ -3052,6 +3064,7 @@ if(!CONFIG.apiKey){
  /* sesi berakhir saat aplikasi ditutup; buka lagi harus memasukkan sandi */
  await U.setPersistence(auth,U.browserSessionPersistence);
  try{if(!sessionStorage.getItem('ms_sesi')){await U.signOut(auth);sessionStorage.setItem('ms_sesi','1')}}catch{await U.signOut(auth)}
+ const simpanan=buatSimpanan(F,fs);
  db={
   token:()=>auth.currentUser.getIdToken(),
   cari:async(c,w)=>(await F.getDocs(F.query(F.collection(fs,c),...Object.entries(w).map(([k,v])=>F.where(k,'==',v))))).docs.map(d=>({...d.data(),id:d.id})),
@@ -3060,16 +3073,16 @@ if(!CONFIG.apiKey){
   invPinjam:async()=>(await F.getDocs(F.query(F.collection(fs,'inventaris'),F.where('bisaPinjam','==',true)))).docs.map(d=>({...d.data(),id:d.id})),
   pantauWas:(u,cb,err)=>F.onSnapshot(F.query(F.collection(fs,'was'),F.where('uids','array-contains',u)),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),err),
    invKelas:async k=>(await F.getDocs(F.query(F.collection(fs,'inventaris'),F.where('kelas','==',k)))).docs.map(d=>({...d.data(),id:d.id})),
-  list:async(c,uid)=>{const r=F.collection(fs,c);const s=await F.getDocs(uid?F.query(r,F.where('uid','==',uid)):r);return s.docs.map(d=>({...d.data(),id:d.id}))},
+  list:(c,uid)=>simpanan.ambil(c,uid),
   set:(c,id,d)=>F.setDoc(id?F.doc(fs,c,id):F.doc(F.collection(fs,c)),d,{merge:true}),
   del:(c,id)=>F.deleteDoc(F.doc(fs,c,id)),
   batch:ops=>{const b=F.writeBatch(fs);for(const[c,id,d]of ops){const r=F.doc(fs,c,id);d?b.set(r,d,{merge:true}):b.delete(r)}return b.commit()},
-  baru:ops=>F.runTransaction(fs,async t=>{const r=ops.map(([c,id])=>F.doc(fs,c,id));if((await t.get(r[0])).exists())throw Error('Data sudah ada.');ops.forEach((o,i)=>t.set(r[i],o[2],{merge:true}))}),
+  baru:ops=>F.runTransaction(fs,async t=>{const r=ops.map(([c,id])=>F.doc(fs,c,id));if((await t.get(r[0])).exists())throw Error('Data sudah ada.');ops.forEach((o,i)=>t.set(r[i],o[2],{merge:true}))}).then(x=>{ops.forEach(o=>simpanan.lupa(o[0]));return x}),
   versi:async id=>{try{const d=await F.getDoc(F.doc(fs,'login',id));return d.exists()?d.data().v:0}catch{return 0}},
   login:(e,p)=>U.signInWithEmailAndPassword(auth,e,p),
   buat:async(e,p)=>{const x=A.initializeApp(CONFIG,'buat'+Date.now()+Math.random()),a=U.getAuth(x);await U.setPersistence(a,U.inMemoryPersistence);try{return(await U.createUserWithEmailAndPassword(a,e,p)).user.uid}finally{await A.deleteApp(x)}},
   reset:e=>U.sendPasswordResetEmail(auth,e),
-  logout:()=>{user=null;clearInterval(ntimer);subs.forEach(f=>f());subs=[];return U.signOut(auth)},
+  logout:()=>{user=null;clearInterval(ntimer);subs.forEach(f=>f());subs=[];simpanan.lupa();return U.signOut(auth)},
   watch:cb=>['guru','siswa','jadwal','pengumuman','pengaturan','absen','absen_siswa','transaksi'].map(c=>F.onSnapshot(c==='absen'&&(user.role==='guru'||user.role==='keuangan')?F.query(F.collection(fs,c),F.where('uid','==',user.uid)):F.collection(fs,c),s=>cb(c,s.docs.map(d=>({...d.data(),id:d.id}))),e=>{console.warn('Sinkron',c,e.code);if(c==='transaksi'&&e.code==='permission-denied'&&!['keuangan','kepsek'].includes(user.role))return;/* akun ini memang tidak berhak membaca kas */status('Sinkron '+c+' gagal')}))};
  U.onAuthStateChanged(auth,async u=>{
   if(!u){$('#app').hidden=true;$('#login').hidden=false;return}
