@@ -5720,7 +5720,7 @@ function wasLembar({datar,judul,sub,kolom,baris,ttd,draf,muat}){
  let W=datar?1754:1240,H=datar?1240:1754;const M=50,F=h=>`${h} "Plus Jakarta Sans",sans-serif`,ukur=document.createElement('canvas').getContext('2d');
  const total=kolom.reduce((a,k)=>a+k[1],0);
  const pecah=(t,w,f)=>{ukur.font=f;const o=[];let b='';for(let k of String(t).split(/\s+/)){while(k.length>1&&ukur.measureText(k).width>w){let n=k.length-1;while(n>1&&ukur.measureText(k.slice(0,n)).width>w)n--;if(b){o.push(b);b=''}o.push(k.slice(0,n));k=k.slice(n)}const c=b?b+' '+k:k;if(b&&ukur.measureText(c).width>w){o.push(b);b=k}else b=c}if(b)o.push(b);return o};
- const siapkan=()=>{const L=kolom.map(k=>k[1]/total*(W-2*M));return{L,isi:baris.map(r=>{if(r.pita)return{pita:r.pita,h:38};const sel=r.sel.map((c,i)=>({w:c.w,a:pecah(c.t??'',L[i]-16,F('800 17px')),b:c.s?pecah(c.s,L[i]-16,F('500 15px')):[]}));return{sel,h:Math.max(54,16+Math.max(...sel.map(c=>c.a.length*21+c.b.length*19)))}})}};
+ const siapkan=()=>{const L=kolom.map(k=>k[1]/total*(W-2*M));return{L,isi:baris.map(r=>{if(r.pita)return{pita:r.pita,h:38};const sel=r.sel.map((c,i)=>({w:c.w,a:pecah(c.t??'',L[i]-16,F('800 17px')),b:c.s?[].concat(c.s).flatMap(v=>pecah(v,L[i]-16,F('500 15px'))):[]}));return{sel,h:Math.max(r.min||54,16+Math.max(...sel.map(c=>c.a.length*21+c.b.length*19)))}})}};
  let T=siapkan();
  const butuh=210+50+T.isi.reduce((a,r)=>a+r.h,0)+(ttd?230:40);
  /* sedikit lebih tinggi dari kertas: perkecil agar tetap satu halaman */
@@ -5753,6 +5753,11 @@ function wasHalaman(l,guru,jenis,siapa,ujian){
  if(jenis==='kelas'){const K=siapa?[siapa]:[...new Set(a.map(x=>x.kelas))].sort(nomorKelas);
   return K.flatMap(c=>lembar({judul:'JADWAL UJIAN KELAS '+c,kolom:[['Jam',180],['Mata pelajaran',360],['Pengawas',400],...(R?[['Ruang',100]]:[])],
    baris:perHari(a.filter(x=>x.kelas===c),h=>h.map(x=>({sel:[{t:jam(x)},{t:x.mapel,w:wasRupa(x.mapel)[2]},{t:x.nama.join(', ')},...(R?[{t:x.ruang||'-'}]:[])]})))}))}
+ /* daftar hadir: satu lembar per hari, satu baris tanda tangan per pengawas */
+ if(jenis==='hadir'){const T=[...new Set(a.map(x=>x.tanggal))].sort();
+  return T.flatMap((t,i)=>{const h=a.filter(x=>x.tanggal===t),P=guru.filter(g=>h.some(x=>(x.pengawas||[]).includes(g.id))).sort((p,q)=>p.nama.localeCompare(q.nama,'id'));
+   return lembar({muat:true,judul:'DAFTAR HADIR PENGAWAS',sub:ujian+' · Hari ke-'+(i+1),kolom:[['No',70],['Nama pengawas',340],['Jam · kelas · pelajaran',420],['Tanda tangan',310]],
+    baris:[{pita:wasNamaPanjang(t)},...P.flatMap(p=>{const m=h.filter(x=>(x.pengawas||[]).includes(p.id));return[...new Set(m.map(jam))].map(j=>({p,j,m:m.filter(x=>jam(x)===j)}))}).map((r,n)=>({min:72,sel:[{t:n+1},{t:r.p.nama+(r.p.gelar?', '+r.p.gelar:'')},{t:r.j,s:r.m.map(x=>x.kelas+(x.ruang?' (R.'+x.ruang+')':'')+' · '+x.mapel)},{t:(n+1)+'. ..................'}]}))]})})}
  const G=guru.filter(g=>(!siapa||g.id===siapa)&&a.some(x=>(x.pengawas||[]).includes(g.id)));
  return G.flatMap(p=>lembar({judul:'JADWAL MENGAWAS',sub:p.nama+(p.gelar?', '+p.gelar:'')+' · '+ujian,kolom:[['Jam',180],['Kelas',100],['Mata pelajaran',380],...(R?[['Ruang',100]]:[]),['Paraf',180]],
   baris:perHari(a.filter(x=>(x.pengawas||[]).includes(p.id)),h=>h.map(x=>({sel:[{t:jam(x)},{t:x.kelas},{t:x.mapel,w:wasRupa(x.mapel)[2]},...(R?[{t:x.ruang||'-'}]:[]),{t:''}]})))}))}
@@ -5761,14 +5766,14 @@ function wasCetak(semua,guru){
  const ujian=[...new Set(l.map(x=>x.ujian))];
  d.innerHTML=`<form class="wf"><div class="wf-hero"><span>🖨️</span><div><h1>Cetak jadwal</h1><small>Tabel A4 siap cetak</small></div></div>
  <label>Ujian<select name="u">${ujian.map(u=>`<option>${esc(u)}</option>`).join('')}</select></label>
- <div class="wf-mode wf-tiga">${[['semua','📋 Semua kelas'],['kelas','🏫 Per kelas'],['guru','👤 Per pengawas']].map(([v,t],i)=>`<label><input type="radio" name="j" value="${v}"${i?'':' checked'}><span>${t}</span></label>`).join('')}</div>
+ <div class="wf-mode wf-tiga">${[['semua','📋 Semua kelas'],['kelas','🏫 Per kelas'],['guru','👤 Per pengawas'],['hadir','✍️ Daftar hadir']].map(([v,t],i)=>`<label><input type="radio" name="j" value="${v}"${i?'':' checked'}><span>${t}</span></label>`).join('')}</div>
  <label id="wc-siapa" hidden>Pilih<select name="s"></select></label><div id="wc-lihat"></div>
  <button type="button" data-f="pdf">📄 Unduh PDF</button><button type="button" class="s" data-f="png">🖼️ Unduh PNG</button><button type="button" class="s" id="batal">Tutup</button></form>`;
  d.showModal();$('#batal').onclick=()=>d.close();
  const fm=d.querySelector('form'),buat=()=>{const f=new FormData(fm);return wasHalaman(l,guru,f.get('j'),f.get('s')||'',f.get('u'))};
  const lihat=async()=>{await document.fonts?.ready;const h=buat(),w=$('#wc-lihat');if(!w)return;w.innerHTML=h.length?`<img alt="Pratinjau halaman 1" src="${dok_bingkai(h[0]).toDataURL('image/jpeg',.8)}"><small>Pratinjau halaman 1 dari ${h.length}</small>`:'<p class="ket">Tidak ada jadwal.</p>'};
  const pilihan=()=>{const f=new FormData(fm),j=f.get('j'),a=l.filter(x=>x.ujian===f.get('u')),o=j==='kelas'?[...new Set(a.map(x=>x.kelas))].sort().map(c=>[c,'Kelas '+c]):guru.filter(g=>a.some(x=>(x.pengawas||[]).includes(g.id))).map(g=>[g.id,g.nama]);
-  $('#wc-siapa').hidden=j==='semua';fm.s.innerHTML=j==='semua'?'':`<option value="">Semua (satu halaman per ${j==='kelas'?'kelas':'guru'})</option>`+o.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')};
+  const tanpa=j==='semua'||j==='hadir';$('#wc-siapa').hidden=tanpa;fm.s.innerHTML=tanpa?'':`<option value="">Semua (satu halaman per ${j==='kelas'?'kelas':'guru'})</option>`+o.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')};
  fm.onchange=e=>{if(e.target.name!=='s')pilihan();lihat()};pilihan();lihat();
  d.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>proses(b,async()=>{await document.fonts?.ready;const h=buat(),f=new FormData(fm),nama='jadwal-ujian-'+f.get('j');if(!h.length)return;
   if(b.dataset.f==='pdf')simpanBerkas(jadiPDF(h),nama+'.pdf');else for(const[i,c]of h.entries()){simpanBerkas(await new Promise(ok=>dok_bingkai(c,i,h.length).toBlob(ok,'image/png')),nama+(h.length>1?'-'+(i+1):'')+'.png');await new Promise(ok=>setTimeout(ok,400))}}))}
