@@ -6706,6 +6706,28 @@ async function muatAmal(){
  if(w&&j<0)l.splice(3,0,['amalw','Setor Amal Jumat']);else if(!w&&j>=0)l.splice(j,1);
 }
 /* ===== MBG ===== */
+let mbCakup='';
+/* lembar rekap A4 HD: per tanggal atau per kelas */
+function kanvasMbg(data,mode,periode,lingkup,kepala){
+ const W=1240,T=1754,c=kanvasHD(),g=c.getContext('2d');c.width=W;c.height=T;
+ const kotak=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(x,y,w,h)};
+ const tulis=(t,x,y,uk,tebal=500,warna='#14211c',lebar)=>{g.fillStyle=warna;g.textAlign='center';g.textBaseline='middle';g.font=`${tebal} ${uk}px "Plus Jakarta Sans",sans-serif`;g.fillText(t,x,y,lebar)};
+ const jml=(l,f)=>l.reduce((n,x)=>n+(Number(x[f])||0),0),persen=(a,b)=>b?Math.round(a/b*100)+'%':'0%';
+ kotak(0,0,W,T,'#fff');kotak(0,0,W,150,'#0b4d39');kotak(0,150,W,8,'#c79a3b');
+ tulis('REKAP MAKAN BERGIZI GRATIS (MBG)',W/2,60,40,800,'#fff',W-80);
+ tulis([kopNama(NAMA_SEKOLAH)?NAMA_SEKOLAH:'',lingkup,periode].filter(Boolean).join('  ·  '),W/2,114,24,500,'#dcefe6',W-80);
+ [['Porsi diambil',jml(data,'ambil')],['Tidak diambil',jml(data,'hadir')-jml(data,'ambil')],['Pengambilan',persen(jml(data,'ambil'),jml(data,'hadir'))],['Hari tercatat',new Set(data.map(x=>x.tanggal)).size]].forEach(([l,v],i)=>{const x=70+i*280;kotak(x,188,260,112,'#f1f6f3');tulis(l,x+130,218,20);tulis(String(v),x+130,262,40,800,'#0b4d39')});
+ const f=mode==='kelas'?'kelas':'tanggal',lebar=[70,290,148,148,148,148,148];
+ const baris=(y,isi,latar,warna='#14211c',tebal=500)=>{let x=70;isi.forEach((t,i)=>{kotak(x,y,lebar[i],34,latar);g.strokeStyle=DOK.garis;g.strokeRect(x,y,lebar[i],34);tulis(String(t),x+lebar[i]/2,y+18,18,tebal,warna,lebar[i]-8);x+=lebar[i]})};
+ const angka=l=>{const s=jml(l,'jumlahSiswa'),h=jml(l,'hadir'),a=jml(l,'ambil');return[s,h,a,h-a,persen(a,h)]};
+ const kel=[...new Set(data.map(x=>x[f]))].sort();
+ baris(330,['No',f==='kelas'?'Kelas':'Tanggal',f==='kelas'?'Siswa*':'Siswa',f==='kelas'?'Hadir*':'Hadir','Ambil','Tidak','%'],DOK.kepala,'#fff',700);
+ kel.forEach((k,i)=>baris(364+i*34,[i+1,f==='kelas'?'Kelas '+k:tglID(k),...angka(data.filter(x=>x[f]===k))],i%2?DOK.selang:'#fff'));
+ let y=364+kel.length*34;baris(y,['','TOTAL',...angka(data)],'#fdf0cf','#14211c',800);y+=54;
+ if(f==='kelas'){tulis('*Jumlah kumulatif selama periode',W/2,y,17);y+=20}
+ [['Mengetahui,','Kepala Madrasah',kepala,320],['Dibuat oleh,',user.role==='operator'?'Operator':'Wali Kelas',user.nama,W-320]].forEach(([a,b,n,x])=>dok_ttd(g,x,y+20,[a,b],n));
+ return c;
+}
 async function mbg(tgl=today(),kls,bln=tgl.slice(0,7)){
  refresh=()=>mbg(tgl,kls,bln);
  let boleh,siswa,absen,semua;
@@ -6713,7 +6735,8 @@ async function mbg(tgl=today(),kls,bln=tgl.slice(0,7)){
   [siswa,absen,semua]=await Promise.all([db.list('siswa'),db.cari('absen_siswa',{tanggal:tgl}),db.list('mbg')])}catch(e){$('#view').innerHTML='<h1>MBG</h1>'+galatAturan(e);return}
  kls=boleh.includes(kls)?kls:boleh[0];
  const murid=siswa.filter(x=>x.kelas===kls),ids=new Set(murid.map(x=>x.id)),catat=absen.filter(x=>ids.has(x.siswaId)),hadir=catat.filter(x=>x.status==='Hadir').length,ada=semua.find(x=>x.id===tgl+'_'+kls);
- const data=semua.filter(x=>x.tanggal.startsWith(bln)&&boleh.includes(x.kelas)),jml=(l,f)=>l.reduce((n,x)=>n+(Number(x[f])||0),0),persen=(a,b)=>b?Math.round(a/b*100):0;
+ if(!boleh.includes(mbCakup))mbCakup='';
+ const data=semua.filter(x=>x.tanggal.startsWith(bln)&&boleh.includes(x.kelas)&&(!mbCakup||x.kelas===mbCakup)),jml=(l,f)=>l.reduce((n,x)=>n+(Number(x[f])||0),0),persen=(a,b)=>b?Math.round(a/b*100):0;
  const porsi=jml(data,'ambil'),hdr=jml(data,'hadir'),total=jml(data,'jumlahSiswa'),pa=persen(porsi,hdr);
  const kelompok=f=>[...new Set(data.map(x=>x[f]))].sort().map(v=>[v,data.filter(x=>x[f]===v)]);
  const hari=kelompok('tanggal'),maks=Math.max(1,...hari.map(([,l])=>jml(l,'hadir')));
@@ -6732,11 +6755,20 @@ async function mbg(tgl=today(),kls,bln=tgl.slice(0,7)){
  <div class="am-petugas"><label>Tanggal<input type="date" id="mb-tg" value="${tgl}" max="${today()}"></label><label>Kelas<select id="mb-kl">${boleh.map(k=>`<option ${k===kls?'selected':''}>${k}</option>`).join('')}</select></label>
  <p>Jumlah siswa <b>${murid.length}</b> · Hadir <b>${hadir}</b></p>
  ${catat.length?`<label>Siswa yang mengambil MBG<input type="number" id="mb-ambil" inputmode="numeric" min="0" max="${hadir}" value="${ada?ada.ambil:hadir}"></label><label>Keterangan (opsional)<input id="mb-ket" value="${esc(ada?.ket||'')}" placeholder="Contoh: 1 porsi dikembalikan"></label><button id="mb-simpan">${ada?'Perbarui':'Simpan'}</button>`:'<p class="am-ket">Absensi siswa tanggal ini belum diisi. Isi absensi dulu.</p>'}</div>
- <h2 class="am-judul">Analisis MBG</h2><div class="bar"><input type="month" id="mb-bln" value="${bln}" aria-label="Bulan"></div>
- ${data.length?`<div class="mb-grid">${[['Porsi diambil',porsi,'#16a36a','#0f766e'],['Tidak diambil',Math.max(0,hdr-porsi),'#f59e0b','#c2410c'],['Kehadiran',persen(hdr,total)+'%','#3b82f6','#4338ca'],['Hari tercatat',hari.length,'#a855f7','#7e22ce']].map(([l,v,a,b],i)=>`<div class="mb-k" style="--a:${a};--b:${b};--d:${i*90}ms"><small>${l}</small><b>${v}</b></div>`).join('')}</div>
+ <h2 class="am-judul">Analisis MBG</h2><div class="bar"><input type="month" id="mb-bln" value="${bln}" aria-label="Bulan">${boleh.length>1?`<select id="mb-ck" aria-label="Kelas yang direkap"><option value="">Semua kelas</option>${boleh.map(k=>`<option value="${k}" ${k===mbCakup?'selected':''}>Kelas ${k}</option>`).join('')}</select>`:''}</div>
+ ${data.length?`<div class="am-petugas am-cetak"><b>🖨 Cetak rekap (A4 HD)</b><select id="mb-mode" aria-label="Susunan rekap"><option value="tanggal">Rincian per tanggal</option><option value="kelas">Rekap per kelas</option></select><div><button type="button" data-mb="pdf">Unduh PDF</button><button type="button" class="s" data-mb="png">Unduh PNG HD</button></div></div><div class="mb-grid">${[['Porsi diambil',porsi,'#16a36a','#0f766e'],['Tidak diambil',Math.max(0,hdr-porsi),'#f59e0b','#c2410c'],['Kehadiran',persen(hdr,total)+'%','#3b82f6','#4338ca'],['Hari tercatat',hari.length,'#a855f7','#7e22ce']].map(([l,v,a,b],i)=>`<div class="mb-k" style="--a:${a};--b:${b};--d:${i*90}ms"><small>${l}</small><b>${v}</b></div>`).join('')}</div>
  <div class="mb-box"><b>Pengambilan dari siswa hadir</b><svg class="mb-cincin" viewBox="0 0 120 120" role="img" aria-label="${pa} persen"><circle cx="60" cy="60" r="50" stroke="#e8efec"/><circle class="isi" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="${pa} 100" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" font-size="24" font-weight="800" fill="#14211c">${pa}%</text></svg></div>
  <div class="mb-box"><b>Tren harian</b><br><small>Abu-abu: hadir · Hijau: ambil MBG</small><div class="mb-hari">${hari.map(([t,l],i)=>`<div><b>${jml(l,'ambil')}</b><s><i style="height:${jml(l,'hadir')/maks*100}%;background:#dbe5e0;--d:${i*40}ms"></i><i style="height:${jml(l,'ambil')/maks*100}%;background:#16a36a;--d:${i*40+150}ms"></i></s>${+t.slice(8)}</div>`).join('')}</div></div>
- <div class="mb-box"><b>Perbandingan per kelas</b>${kelompok('kelas').map(([k,l])=>{const v=persen(jml(l,'ambil'),jml(l,'hadir'));return`<div class="mb-baris">Kelas ${esc(k)} · ${jml(l,'ambil')} porsi · ${v}%<span><i style="width:${v}%"></i></span></div>`}).join('')}</div>`:'<p>Belum ada data MBG pada bulan ini.</p>'}`;
+ <div class="mb-box"><b>Perbandingan per kelas</b>${kelompok('kelas').map(([k,l])=>{const v=persen(jml(l,'ambil'),jml(l,'hadir'));return`<div class="mb-baris">Kelas ${esc(k)} · ${jml(l,'ambil')} porsi · ${v}%<span><i style="width:${v}%"></i></span></div>`}).join('')}</div>
+ <h2 class="am-judul">Riwayat</h2>${[...data].sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||a.kelas.localeCompare(b.kelas)).map(x=>`<div class="card"><b>${tglID(x.tanggal)} · Kelas ${esc(x.kelas)}</b><p class="ket">Siswa ${Number(x.jumlahSiswa)} · Hadir ${Number(x.hadir)} · Ambil ${Number(x.ambil)} · Tidak ${x.hadir-x.ambil}<br>${x.ket?esc(x.ket)+' · ':''}Dicatat oleh ${esc(x.oleh)}</p><button class="s" data-ubah="${esc(x.id)}">Ubah</button></div>`).join('')}`:'<p>Belum ada data MBG pada bulan ini.</p>'}`;
+ const ck=$('#mb-ck');if(ck)ck.onchange=e=>{mbCakup=e.target.value;mbg(tgl,kls,bln)};
+ $('#view').querySelectorAll('[data-ubah]').forEach(b=>b.onclick=async()=>{const x=data.find(y=>y.id===b.dataset.ubah);await mbg(x.tanggal,x.kelas,bln);scrollTo({top:0,behavior:'smooth'})});
+ $('#view').querySelectorAll('[data-mb]').forEach(b=>b.onclick=async()=>{try{
+  let kepala='';try{const k=(await db.list('guru')).find(x=>x.mapel==='Kepala Madrasah');if(k)kepala=k.nama+(k.gelar?', '+k.gelar:'')}catch{}
+  await document.fonts?.ready;const mode=$('#mb-mode').value,png=b.dataset.mb==='png',lingkup=mbCakup||boleh.length===1?'Kelas '+(mbCakup||boleh[0]):'Semua kelas';
+  const c=kanvasMbg(data,mode,'Bulan '+blnAm(bln+'-01',{month:'long',year:'numeric'}),lingkup,kepala);
+  const blob=png?await new Promise(r=>dok_bingkai(c).toBlob(r,'image/png')):jadiPDF(c);
+  simpanBerkas(blob,`rekap-mbg-${bln}-${lingkup}-${mode}.${png?'png':'pdf'}`)}catch(e){alert('Gagal membuat berkas: '+e.message)}});
  $('#mb-tg').onchange=e=>{const t=e.target.value;if(t&&t<=today())mbg(t,kls)};
  $('#mb-kl').onchange=e=>mbg(tgl,e.target.value,bln);
  $('#mb-bln').onchange=e=>mbg(tgl,kls,e.target.value||bln);
