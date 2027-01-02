@@ -6159,7 +6159,7 @@ async function menuProfil(){
  if($('#pr-scan'))$('#pr-scan').onclick=()=>prScan(siswa);
  $('#pr-cetak').onclick=async e=>{if(!list.length)return alert('Belum ada siswa.');const b=e.target;b.disabled=true;
   try{const lembar=[];for(let h=0;h*10<list.length;h++){const c=document.createElement('canvas');c.width=2480;c.height=3508;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
-   const bagian=list.slice(h*10,h*10+10);for(let i=0;i<bagian.length;i++)g.drawImage(await prKartu(bagian[i],peta.get(bagian[i].id)),180+(i%2)*1100,100+Math.floor(i/2)*668);
+   const bagian=list.slice(h*10,h*10+10);for(let i=0;i<bagian.length;i++)g.drawImage(await prKartu(bagian[i],peta.get(bagian[i].id)),180+(i%2)*1100,100+Math.floor(i/2)*668,1011,638);
    c.ukuranAsli=true;lembar.push(c)}
    simpanBerkas(jadiPDF(lembar),`KartuSiswa_Kelas${prKelas}.pdf`)}catch(er){alert('Gagal membuat kartu: '+er.message)}b.disabled=false};
  kunci($('#pr-cetak'));
@@ -6195,22 +6195,30 @@ async function prKartu(s,p){
  await document.fonts?.ready;
  const c=kanvasHD();c.width=1011;c.height=638;const g=c.getContext('2d');
  const tulis=(t,x,y,u,w,maks,tebal=400)=>{g.fillStyle=w;do{g.font=`${tebal} ${u}px sans-serif`}while(g.measureText(t).width>maks&&--u>16);g.fillText(t,x,y)};
+ const kotak=(x,y,w,h,r,warna)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();g.fillStyle=warna;g.fill()};
+ const hijau=(y,h)=>{const gr=g.createLinearGradient(0,0,1011,h);gr.addColorStop(0,'#063a2b');gr.addColorStop(1,'#138a65');g.fillStyle=gr;g.fillRect(0,y,1011,h)};
  g.fillStyle='#fff';g.fillRect(0,0,1011,638);
- const gr=g.createLinearGradient(0,0,1011,150);gr.addColorStop(0,'#0b4d39');gr.addColorStop(1,'#16906a');g.fillStyle=gr;g.fillRect(0,0,1011,150);
- g.fillStyle='#c79a3b';g.fillRect(0,150,1011,12);g.fillStyle='#0b4d39';g.fillRect(0,590,1011,48);
- g.textAlign='center';tulis('KARTU PELAJAR',505,62,42,'#fff',720,800);tulis(id?.nama||'MIS Islamiyah Purwawinangun',505,115,34,'#f7e2b0',720,600);
- const K=window.DOK_KOP;if(K?.img){const r=Math.min(104/K.img.width,104/K.img.height);g.fillStyle='#fff';g.fillRect(24,20,112,112);g.drawImage(K.img,28,24,K.img.width*r,K.img.height*r)}
- if(K?.alamat)tulis(K.alamat,505,622,22,'#fff',960);
- g.strokeStyle='#9aa8a2';g.lineWidth=2;g.strokeRect(1,1,1009,636);
+ hijau(0,158);
+ g.save();g.beginPath();g.rect(0,0,1011,158);g.clip();g.strokeStyle='#ffffff18';g.lineWidth=26;for(const r of[90,160]){g.beginPath();g.arc(1000,0,r,0,7);g.stroke()}g.restore();
+ g.fillStyle='#d4a63f';g.fillRect(0,158,1011,10);
+ const K=window.DOK_KOP;kotak(28,22,116,116,22,'#fff');
+ if(K?.img){const r=Math.min(100/K.img.width,100/K.img.height),w=K.img.width*r,h=K.img.height*r;g.drawImage(K.img,86-w/2,80-h/2,w,h)}
+ g.textAlign='left';tulis('KARTU PELAJAR',172,76,48,'#fff',800,800);tulis(id?.nama||'MIS Islamiyah Purwawinangun',172,122,30,'#f7e2b0',800,600);
+ kotak(36,196,252,346,22,'#d4a63f');kotak(42,202,240,334,18,'#e8f3ee');
  const foto=p?.foto&&await prGambar(p.foto);
- if(foto)g.drawImage(foto,40,196,240,320);else{g.fillStyle='#e8f3ee';g.fillRect(40,196,240,320);tulis(String(s.nama).slice(0,1).toUpperCase(),160,395,120,'#0f6b4f',200,800)}
- g.textAlign='left';tulis(s.nama,310,235,42,'#14211c',660,800);
- [['NISN',s.nisn||'-'],['Kelas',s.kelas],['Lahir',[p?.tempat,p?.lahir?tglID(p.lahir):''].filter(Boolean).join(', ')||'-'],['Wali',s.wali||p?.ayah||'-']].forEach(([l,v],i)=>{tulis(l,310,300+i*62,26,'#66756e',110);tulis(String(v),420,300+i*62,28,'#14211c',300,700)});
- const q=qrcode(0,'M');q.addData('SISWA:'+s.id);q.make();const n=q.getModuleCount(),u=Math.floor(230/n),x0=745,y0=300;
+ if(foto){g.save();kotak(42,202,240,334,18,'#fff');g.clip();const r=Math.max(240/foto.width,334/foto.height),w=foto.width*r,h=foto.height*r;g.drawImage(foto,162-w/2,369-h/2,w,h);g.restore()}
+ else{g.textAlign='center';tulis(String(s.nama).slice(0,1).toUpperCase(),162,410,120,'#0f6b4f',200,800)}
+ g.textAlign='left';tulis(s.nama,320,238,42,'#0b3d2e',655,800);
+ g.fillStyle='#d4a63f';g.fillRect(320,258,90,6);
+ [['NISN',s.nisn||'-'],['TEMPAT, TANGGAL LAHIR',[p?.tempat,p?.lahir?tglID(p.lahir):''].filter(Boolean).join(', ')||'-'],['ORANG TUA / WALI',s.wali||p?.ayah||'-']].forEach(([l,v],i)=>{tulis(l,320,312+i*86,20,'#6b7d75',390,700);tulis(String(v),320,348+i*86,31,'#14211c',390,700)});
+ const q=qrcode(0,'M');q.addData('SISWA:'+s.id);q.make();const n=q.getModuleCount(),u=Math.floor(210/n),sisi=n*u,x0=857-Math.round(sisi/2),y0=296;
+ kotak(x0-18,y0-18,sisi+36,sisi+36,18,'#d5e5dd');kotak(x0-15,y0-15,sisi+30,sisi+30,16,'#fff');
  g.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect(x0+x*u,y0+y*u,u,u);
- g.textAlign='center';tulis('Scan untuk absen',x0+n*u/2,y0+n*u+38,22,'#66756e',240);
- tulis('Berlaku selama menjadi siswa',505,622,22,'#fff',900);
- g.strokeStyle='#9bb0a7';g.strokeRect(0,0,1011,638);return c;
+ g.textAlign='center';tulis('Scan untuk absen',857,y0+sisi+48,22,'#0f6b4f',240,700);
+ hijau(562,76);
+ if(K?.alamat)tulis(K.alamat,505,594,21,'#fff',960);
+ tulis('Berlaku selama menjadi siswa',505,K?.alamat?624:608,19,'#f7e2b0',900);
+ g.strokeStyle='#9bb0a7';g.lineWidth=2;g.strokeRect(1,1,1009,636);return c;
 }
 const prUnduh=(c,nama)=>new Promise(ok=>c.toBlob(b=>{simpanBerkas(b,nama);setTimeout(ok,600)}));
 async function prScan(siswa){
