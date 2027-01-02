@@ -3957,9 +3957,9 @@ async function menuInv(){
  <details><summary>Lihat detail & kelola</summary>
  <dl>${[['Merk',x.merk],['Tahun beli',x.tahun],['Kategori',x.kategori],['Nomor seri',x.seri],['Kode barang',x.kode||'Dibuat saat operator membuka menu'],['Harga satuan',x.harga===''||x.harga==null?'Belum diisi':rp(x.harga)],['Total nilai',rp(ivNilai(x))],['Catatan',x.catatan],['Keterangan',x.ket]].filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
  ${pj.map(y=>`<p><b>Dipinjam ${esc(y.peminjam)}</b>: ${esc(y.unit?.join(', ')||y.jumlah+' unit')}</p>`).join('')}
- <footer>${op||guru?tombol('ubah',x,ok?'Ajukan perubahan':'Ubah data'):''}${(op||guru&&ok)&&!x.usulan?tombol('pindah',x,'Pindahkan'):''}${op?tombol('boleh',x,x.bisaPinjam?'✓ Bisa dipinjam':'Izinkan dipinjam'):''}${x.kode?tombol('label',x,'Cetak label'):''}${x.riwayat?.length?tombol('log',x,'Riwayat'):''}${(op||guru)&&!ok?tombol('hapus',x,'Hapus'):''}</footer></details></article>`};
+ <footer>${op||guru?tombol('ubah',x,ok?'Ajukan perubahan':'Ubah data'):''}${(op||guru&&ok)&&!x.usulan?tombol('pindah',x,'Pindahkan'):''}${op?tombol('boleh',x,x.bisaPinjam?'✓ Bisa dipinjam':'Izinkan dipinjam'):''}${x.kode?tombol('label',x,'Cetak label'):''}${x.riwayat?.length?tombol('log',x,'Riwayat'):''}${op||guru&&!ok?tombol('hapus',x,'Hapus'):''}</footer></details></article>`};
  $('#view').innerHTML=`<div class="iv2">
- <div class="iv-atas"><div><h1>Inventaris</h1><p>Barang milik madrasah: cari, pinjam, dan kelola di sini.</p></div>${op||guru?'<button type="button" id="ivb">+ Tambah barang</button>':''}</div>
+ <div class="iv-atas"><div><h1>Inventaris</h1><p>Barang milik madrasah: cari, pinjam, dan kelola di sini.</p></div>${op||guru?'<button type="button" id="ivb">+ Tambah barang</button>':''}${op&&rows.length?' <button type="button" id="ivh-data" style="background:#fdecec;color:#b3261e">🗑 Hapus data</button>':''}</div>
  <div class="iv-ringkas"><div><small>Jumlah barang</small><b>${l.length} jenis</b><span>${unit} unit</span></div><div><small>Total perkiraan nilai</small><b>${rp(ivTotal(l))}</b><span>${rp(ivTotal(l.filter(x=>x.status===IV_ST[1])))} sudah disetujui${kosong?` · ${kosong} belum ada harga`:''}</span></div><div class="${tunggu?'awas':''}"><small>Belum beres</small><b>${tunggu} barang</b><span>menunggu, perlu perbaikan, atau ada usulan</span></div></div>
  <h2>Mau melakukan apa?</h2>
  <div class="iv-menu">${aksi('lkb','🔎','Cari & pinjam','Temukan lokasi barang')}${aksi('ivp','🤝','Peminjaman','Ajukan dan lihat riwayat')}${aksi('ivu','🏷️','Per unit','Siapa memegang apa')}</div>
@@ -3978,6 +3978,17 @@ async function menuInv(){
   $('#ivh2').hidden=!q;$('#ivh2').innerHTML=peta.size?'<b>Lokasi barang</b><br>'+[...peta].map(([k,v])=>`${esc(k)}: ${v.n} ${esc(v.s)} (${esc([...v.k].join(', '))})`).join('<br>')+`<br><b>Total: ${kena.reduce((n,x)=>n+(Number(x.jumlah)||0),0)} unit · perkiraan nilai ${rp(ivTotal(kena))}</b>`+(kena.some(x=>x.harga===''||x.harga==null)?'<br><small>Sebagian barang belum ada harga.</small>':''):'Barang tidak ditemukan.'};
  $('#ivq').oninput=cari;cari();
  $('#view').querySelectorAll('.iv-chip').forEach(b=>b.onclick=()=>{if(b.dataset.k!==undefined)ivKelas=b.dataset.k;else ivStatus=b.dataset.s;menuInv()});
+ if($('#ivh-data'))$('#ivh-data').onclick=()=>{
+  const d=ivDialog(`<form><h1>Hapus data barang</h1><label><input type="checkbox" id="ivh-semua" style="width:auto"> <b>Pilih semua (${rows.length})</b></label>${rows.map(x=>`<label style="display:block;margin-top:8px"><input type="checkbox" data-pilih="${esc(x.id)}" style="width:auto"> ${esc(x.nama)} · ${esc(ivRuang(x))} · ${esc(x.jumlah)} ${esc(x.satuan)}</label>`).join('')}<div class="bar"><button>Hapus terpilih</button><button type="button" class="s" id="batal">Batal</button></div></form>`);
+  const kotak=[...d.querySelectorAll('[data-pilih]')];
+  d.querySelector('#ivh-semua').onchange=e=>kotak.forEach(c=>c.checked=e.target.checked);
+  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const ids=kotak.filter(c=>c.checked).map(c=>c.dataset.pilih),t=e.submitter;
+   if(!ids.length)return alert('Pilih barang yang akan dihapus.');
+   if(!confirm(`Hapus ${ids.length} barang beserta riwayat peminjamannya? Tidak bisa dikembalikan.`))return;
+   t.disabled=true;try{const pj=(await db.list('pinjam_barang')).filter(y=>ids.includes(y.itemId));
+    const ops=[...pj.map(y=>['pinjam_barang',y.id,null]),...ids.map(i=>['inventaris',i,null])];
+    for(let i=0;i<ops.length;i+=400)await db.batch(ops.slice(i,i+400));
+    d.close();await menuInv();alert('Data barang dihapus.')}catch(er){t.disabled=false;alert('Gagal menghapus: '+er.message)}}};
  if($('#ivb'))$('#ivb').onclick=()=>ivForm({kelas:daftar.includes(ivKelas)?ivKelas:daftar[0]},daftar);
  $('#ivp').onclick=menuPinjam;$('#lkb').onclick=menuLacak;$('#ivu').onclick=menuUnit;
  $('#ivc').onclick=()=>ivLabel(rows);
